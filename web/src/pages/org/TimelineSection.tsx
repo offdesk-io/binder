@@ -20,9 +20,11 @@ interface Props {
   limit?: number
   /** Where "Show all" goes when a limit hides entries. */
   moreHref?: string
+  /** A Log button in the section's heading row (the drawer's; the page has its own). */
+  onLog?: () => void
 }
 
-export function TimelineSection({ items, contacts, onEdit, limit, moreHref }: Props) {
+export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLog }: Props) {
   const { owners } = useSession().meta
   const names = new Map(contacts.map((c) => [c.id, c.name]))
   const { hash } = useLocation()
@@ -33,7 +35,11 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref }: Pr
   }, [hash, items.data])
 
   return (
-    <Section id="timeline" title="Timeline">
+    <Section
+      id="timeline"
+      title="Timeline"
+      action={onLog && <Button size="sm" variant="primary" onClick={onLog}>Log</Button>}
+    >
       {items.error ? (
         <Alert tone="error">{items.error.message}</Alert>
       ) : !items.data ? (

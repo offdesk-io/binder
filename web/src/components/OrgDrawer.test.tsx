@@ -29,7 +29,7 @@ test('a slug loads the organisation into a drawer named after it', async () => {
   expect(screen.getByText('Retail')).toBeInTheDocument()
 })
 
-test('the stage picker, Log, Edit and Open page sit in the drawer head, not its body', async () => {
+test('Edit and Open page sit in the drawer head, Log in the Timeline heading; the stage slider is at the top of the body', async () => {
   stubFetch(routes)
   renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
   const dialog = await screen.findByRole('dialog', { name: 'Acme' })
@@ -38,11 +38,28 @@ test('the stage picker, Log, Edit and Open page sit in the drawer head, not its 
   const open = await within(head).findByRole('link', { name: 'Open page' })
   expect(open).toHaveAttribute('href', '/o/acme')
   expect(open).toHaveClass('tenon-button')
-  for (const name of ['Status', 'Log', 'Edit']) {
+  for (const name of ['Edit']) {
     expect(within(head).getByRole('button', { name })).toBeInTheDocument()
     expect(within(body).queryByRole('button', { name })).toBeNull()
   }
   expect(within(body).queryByRole('link', { name: 'Open page' })).toBeNull()
+  expect(within(head).queryByRole('button', { name: 'Status' })).toBeNull()
+  expect(within(head).queryByRole('button', { name: 'Log' })).toBeNull()
+  const timeline = body.querySelector('#timeline') as HTMLElement
+  expect(within(timeline).getByRole('button', { name: 'Log' }).closest('summary')).not.toBeNull()
+  const stage = within(body).getByRole('slider', { name: 'Status' })
+  expect(stage).toHaveAttribute('aria-valuetext', 'Lead')
+  expect(body.querySelector('.tenon-drawer-section')!.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+})
+
+test('type, handler and website are fields in Overview, with no meta line above', async () => {
+  stubFetch({ ...routes, 'GET /api/orgs/by-slug/acme': () => org({ ...acme, website: 'https://acme.test' }) })
+  renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
+  const overview = (await screen.findByRole('heading', { level: 3, name: 'Overview' })).closest('details')!
+  expect(within(overview).getByText('Type')).toBeInTheDocument()
+  expect(within(overview).getByText('Handled by')).toBeInTheDocument()
+  expect(within(overview).getByRole('link', { name: 'https://acme.test' })).toHaveAttribute('href', 'https://acme.test')
+  expect(screen.queryByText(/handled by/)).toBeNull()
 })
 
 test('Log in the head opens the log form owned by the detail', async () => {
@@ -58,8 +75,7 @@ test('a status change in the drawer is reported to the page behind', async () =>
   const onChanged = vi.fn()
   stubFetch({ ...routes, 'PATCH /api/orgs/1': () => org({ ...acme, status: 'contacted' }) })
   renderApp(<OrgDrawer slug="acme" onClose={() => {}} onChanged={onChanged} />)
-  await user.click(await screen.findByRole('button', { name: 'Status' }))
-  await user.click(screen.getByRole('menuitemradio', { name: 'Contacted' }))
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Status' }), 'Contacted')
   await vi.waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ status: 'contacted' })))
 })
 
@@ -97,4 +113,14 @@ test('while loading the title is the slug, and a failed load offers Retry', asyn
   ok = true
   await user.click(retry)
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
+})
+
+test('the drawer can be resized and its sections are Tenon drawer sections', async () => {
+  stubFetch(routes)
+  renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
+  const dialog = await screen.findByRole('dialog', { name: 'Acme' })
+  expect(within(dialog).getByRole('separator')).toBeInTheDocument()
+  await within(dialog).findByRole('heading', { level: 3, name: 'Overview' })
+  expect(dialog.querySelector('details.tenon-drawer-section#overview')).not.toBeNull()
+  expect(dialog.querySelector('.tenon-drawer-fields__col--side #timeline')).not.toBeNull()
 })

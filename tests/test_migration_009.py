@@ -58,7 +58,14 @@ def test_a_v8_database_keeps_every_row(tmp_path, monkeypatch):
     # contacts gained two columns at the end, both empty
     assert [r[:-2] for r in after["contacts"]] == before["contacts"]
     assert [r[-2:] for r in after["contacts"]] == [(0, None), (0, None)]
-    for t in ("organisations", "interactions", "interaction_contacts", "status_history", "search"):
+    # organisations may gain columns in later migrations (012: phone), all empty here; the search body may gain
+    # their separators, so it is compared by its words
+    width = len(before["organisations"][0])
+    assert [r[:width] for r in after["organisations"]] == before["organisations"]
+    assert all(v is None for r in after["organisations"] for v in r[width:])
+    words = lambda rows: [r[:4] + (r[4].split(),) for r in rows]
+    assert words(after["search"]) == words(before["search"])
+    for t in ("interactions", "interaction_contacts", "status_history"):
         assert after[t] == before[t]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     assert conn.execute("SELECT count(*) FROM thanks").fetchone()[0] == 0

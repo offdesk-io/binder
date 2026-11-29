@@ -196,7 +196,7 @@ export function PipelinePage() {
 
   return (
     <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Leads pipeline</h1>
+      <h1 className="tn-custom-sr-only">Pipeline</h1>
       <div className="tn-custom-filterbar">
         <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
           options={ownerOptions(orgs.data, me.email, owner, meta.owners)} />

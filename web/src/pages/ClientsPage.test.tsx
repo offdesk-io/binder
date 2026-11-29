@@ -178,8 +178,7 @@ test('on a phone, a card opens the drawer too', async () => {
 
 async function changeStatus(user: ReturnType<typeof userEvent.setup>, to: string) {
   const drawer = within(await screen.findByRole('dialog', { name: 'Acme' }))
-  await user.click(await drawer.findByRole('button', { name: 'Status' }))
-  await user.click(screen.getByRole('menuitemradio', { name: to }))
+  await user.selectOptions(await drawer.findByRole('combobox', { name: 'Status' }), to)
 }
 
 test('a change in the drawer updates the row without loading the list again', async () => {

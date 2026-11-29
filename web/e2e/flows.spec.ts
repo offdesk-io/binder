@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { newOrg, unique } from './helpers'
 
 test('search finds an organisation and opens it', async ({ page, request }) => {
@@ -46,6 +46,14 @@ test('status changes on the organisation page', async ({ page, request }) => {
   expect(saved.status).toBe('contacted')
 })
 
+/** The drawer's Stage control: a native select on the phone, the slider's labelled stops on the desktop. */
+async function pickStage(drawer: Locator, label: string) {
+  await drawer.locator('.tenon-step-slider-pick').first().waitFor() // the record has loaded
+  const select = drawer.locator('select[aria-label="Status"]')
+  if (await select.isVisible()) await select.selectOption({ label })
+  else await drawer.locator('.tenon-step-slider__stop', { hasText: new RegExp(`^${label}$`) }).click()
+}
+
 test('the pipeline moves a lead to the next stage', async ({ page, request }) => {
   const name = unique('Pipeline Partners')
   const org = await newOrg(request, name)
@@ -54,8 +62,7 @@ test('the pipeline moves a lead to the next stage', async ({ page, request }) =>
   await expect(stage('Lead').getByRole('link', { name })).toBeVisible()
   await page.getByRole('link', { name }).click()
   const drawer = page.getByRole('dialog', { name })
-  await drawer.getByRole('button', { name: 'Status', exact: true }).click()
-  await page.getByRole('menuitemradio', { name: 'Contacted' }).click()
+  await pickStage(drawer, 'Contacted')
   await drawer.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(stage('Contacted').getByRole('link', { name })).toBeVisible()
@@ -113,10 +120,10 @@ test('the old List address lands on Clients, and Clients holds clients only', as
   await expect(page.getByRole('link', { name: lead })).toHaveCount(0)
 })
 
-test('the top menu is Overview, Leads pipeline and Clients', async ({ page }) => {
+test('the top menu is Overview, Pipeline and Clients', async ({ page }) => {
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Main' }).or(page.getByRole('banner'))
-  await expect(nav.getByRole('link', { name: 'Leads pipeline' }).first()).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Pipeline' }).first()).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Clients' }).first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'List', exact: true })).toHaveCount(0)
 })
@@ -145,8 +152,7 @@ test('a lead moved to Won in the drawer shows in the Won group and on Clients', 
   await page.goto('/pipeline')
   await page.getByRole('link', { name }).click()
   const drawer = page.getByRole('dialog', { name })
-  await drawer.getByRole('button', { name: 'Status', exact: true }).click()
-  await page.getByRole('menuitemradio', { name: 'Won' }).click()
+  await pickStage(drawer, 'Won')
   await drawer.getByRole('button', { name: 'Close' }).click()
   const won = page.locator('tbody', { has: page.getByRole('button', { name: /^Won/ }) })
   await expect(won.getByRole('link', { name })).toBeVisible()
@@ -216,7 +222,8 @@ test('a company made in the form takes a handler, a sector by name and what they
   const drawer = page.getByRole('dialog', { name })
   await expect(drawer).toBeVisible()
   await expect(drawer.getByText('Sells kilns online')).toBeVisible()
-  await expect(drawer.getByText(/handled by Ana/)).toBeVisible()
+  const handledBy = drawer.getByText('Handled by', { exact: true }).locator('xpath=..')
+  await expect(handledBy.getByText('Ana')).toBeVisible()
   await expect(drawer.getByText('Retail and e-commerce')).toBeVisible()
 })
 

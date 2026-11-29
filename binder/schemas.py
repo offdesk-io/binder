@@ -54,6 +54,14 @@ def web_url(v: Optional[str]) -> Optional[str]:
     return v
 
 
+def blank_to_none(v: Optional[str]) -> Optional[str]:
+    """An empty or all-space value is stored as null, so a cleared field reads as unset."""
+    return v if v is None or v.strip() else None
+
+
+PHONE_MAX = 50
+
+
 def not_null(v):
     if v is None:
         raise ValueError("cannot be null")
@@ -79,6 +87,7 @@ class OrgCreate(_Body):
     description: Optional[str] = None
     size: Optional[str] = None
     location: Optional[str] = None
+    phone: Optional[str] = Field(default=None, max_length=PHONE_MAX)
     owner_email: Optional[str] = None
     source: Optional[str] = None
     value_estimate: Optional[float] = Field(default=None, allow_inf_nan=False, ge=0)
@@ -92,6 +101,7 @@ class OrgCreate(_Body):
     _due = field_validator("next_step_due")(iso_date)
     _owner = field_validator("owner_email")(lower_email)
     _site = field_validator("website")(web_url)
+    _phone = field_validator("phone")(blank_to_none)
 
 
 class OrgPatch(_Body):
@@ -104,6 +114,7 @@ class OrgPatch(_Body):
     description: Optional[str] = None
     size: Optional[str] = None
     location: Optional[str] = None
+    phone: Optional[str] = Field(default=None, max_length=PHONE_MAX)
     owner_email: Optional[str] = None
     source: Optional[str] = None
     value_estimate: Optional[float] = Field(default=None, allow_inf_nan=False, ge=0)
@@ -118,6 +129,7 @@ class OrgPatch(_Body):
     _due = field_validator("next_step_due")(iso_date)
     _owner = field_validator("owner_email")(lower_email)
     _site = field_validator("website")(web_url)
+    _phone = field_validator("phone")(blank_to_none)
 
 
 class ContactCreate(_Body):

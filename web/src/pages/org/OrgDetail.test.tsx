@@ -35,3 +35,126 @@ test('in the drawer, saving a log reports the reloaded record with its new last 
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
   expect(onChanged.mock.calls[0][0].last_contact).toBe(AT)
 })
+
+const detailRoutes = {
+  'GET /api/orgs/by-slug/acme': () => org({ tags: ['warm'] }),
+  'GET /api/orgs/1/contacts': () => [],
+  'GET /api/orgs/1/timeline': () => [],
+  'GET /api/orgs/1/research': () => [],
+  'GET /api/orgs/1/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
+}
+
+test('in the drawer, picking a kind saves it and says where the record moved', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ ...detailRoutes, 'PATCH /api/orgs/1': () => org({ kind: 'partner', status: 'identified' }) })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Partner')
+  expect(await screen.findByText('Acme moved to Identified as a partner.')).toBeInTheDocument()
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toEqual({ kind: 'partner', updated_at: expect.any(String) })
+  await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+  expect(screen.queryByText(/moved to/)).toBeNull()
+})
+
+test('in the drawer, a move to referrer names what it cleared, and only that', async () => {
+  const user = userEvent.setup()
+  const before = org({ website: 'https://acme.example.com', sector: 'retail_ecommerce', size: null, introduced_by_id: 7,
+                       introduced_by: { id: 7, slug: 'pat', name: 'Pat', kind: 'partner' } })
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': () => before,
+    'PATCH /api/orgs/1': () => org({ kind: 'referrer', status: 'identified' }),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Referrer')
+  expect(await screen.findByText('Acme moved to Identified as a referrer. Cleared: website, sector, introducer.')).toBeInTheDocument()
+})
+
+test('in the drawer, a partner moved to lead says how many records lost their link to it', async () => {
+  const user = userEvent.setup()
+  const introduced = [1, 2].map((i) => ({ id: 10 + i, slug: `o${i}`, name: `Org ${i}`, kind: 'lead' as const, status: 'lead' }))
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': () => org({ kind: 'partner', status: 'active', introduced }),
+    'PATCH /api/orgs/1': () => org(),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Lead')
+  expect(await screen.findByText('Acme moved to Lead as a lead. Cleared: the link from 2 records it introduced.')).toBeInTheDocument()
+})
+
+test('in the drawer, a refused kind shows the message and the slider stays on the old kind', async () => {
+  const user = userEvent.setup()
+  stubFetch({
+    ...detailRoutes,
+    'PATCH /api/orgs/1': () => new Response(JSON.stringify({ detail: 'A record that introduces others cannot become a lead' }), { status: 422 }),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Referrer')
+  expect(await screen.findByText(/cannot become a lead/)).toBeInTheDocument()
+  expect(screen.getByRole('slider', { name: 'Kind' })).toHaveAttribute('aria-valuetext', 'Lead')
+})
+
+test('in the drawer, Next step, its date and Tags save through PATCH', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ ...detailRoutes, 'PATCH /api/orgs/1': () => org({ next_step: 'Call' }) })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.type(await screen.findByLabelText('Next step'), 'Call{Enter}')
+  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1))
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toMatchObject({ next_step: 'Call' })
+  await user.clear(screen.getByLabelText('Tags'))
+  await user.type(screen.getByLabelText('Tags'), 'a, b')
+  await user.tab()
+  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(2))
+  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')[1].body).toMatchObject({ tags: ['a', 'b'] })
+})
+
+test('in the drawer, an edit made while another save runs is kept and saved when it ends', async () => {
+  const user = userEvent.setup()
+  const LATER = '2026-11-10T12:05:00.000000+00:00'
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let patches = 0
+  const calls = stubFetch({
+    ...detailRoutes,
+    'PATCH /api/orgs/1': async () => {
+      if (++patches > 1) return org({ next_step: 'Call', tags: ['warm', 'x'], updated_at: LATER })
+      await held
+      return org({ next_step: 'Call', tags: ['warm'], updated_at: LATER })
+    },
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.type(await screen.findByLabelText('Next step'), 'Call{Enter}')
+  await user.type(screen.getByLabelText('Tags'), ', x')
+  await user.tab()
+  expect(screen.getByLabelText('Tags')).toHaveValue('warm, x')
+  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1)
+  release()
+  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(2))
+  // Sent against the record the first save brought back, and the first field's Enter and blur saved it once.
+  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')[1].body).toEqual({ tags: ['warm', 'x'], updated_at: LATER })
+  await waitFor(() => expect(screen.getByLabelText('Tags')).toHaveValue('warm, x'))
+  expect(screen.getByLabelText('Next step')).toHaveValue('Call')
+})
+
+test('in the drawer, the organisation’s phone sits beside its website, and a referrer shows none', async () => {
+  stubFetch({ ...detailRoutes, 'GET /api/orgs/by-slug/acme': () => org({ website: 'acme.example.com', phone: '210 111 111' }) })
+  const { unmount } = renderApp(<Drawer onChanged={() => {}} />)
+  expect(await screen.findByRole('link', { name: '210 111 111' })).toHaveAttribute('href', 'tel:210 111 111')
+  expect(screen.getByText('Phone')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'acme.example.com' })).toBeInTheDocument()
+  unmount()
+
+  stubFetch({ ...detailRoutes, 'GET /api/orgs/by-slug/acme': () => org({ phone: '210 111 111' }) })
+  const second = renderApp(<Drawer onChanged={() => {}} />)
+  expect(await screen.findByRole('link', { name: '210 111 111' })).toBeInTheDocument()
+  second.unmount()
+
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': () => org({ kind: 'referrer', status: 'identified', phone: '210 111 111',
+                                              person: { contact_id: 4, email: null, phone: '912 000 000', linkedin_url: null } }),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  expect(await screen.findByRole('link', { name: '912 000 000' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '210 111 111' })).toBeNull()
+})

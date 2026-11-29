@@ -12,7 +12,7 @@ import { Wordmark } from './Wordmark'
 
 const NAV = [
   { to: '/', label: 'Overview', end: true },
-  { to: '/pipeline', label: 'Leads pipeline', end: false },
+  { to: '/pipeline', label: 'Pipeline', end: false },
   { to: '/clients', label: 'Clients', end: false },
 ]
 

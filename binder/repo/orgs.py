@@ -9,7 +9,7 @@ from ..errors import Conflict, Invalid, NotFound
 from ..statuses import INTRODUCER_KINDS, SECTORS, check_transition, initial_status
 from . import row
 
-FIELDS = ("name", "website", "sector", "description", "size", "location", "owner_email", "source",
+FIELDS = ("name", "website", "sector", "description", "size", "location", "phone", "owner_email", "source",
           "value_estimate", "tags", "summary", "next_step", "next_step_due", "introduced_by_id")
 # A referrer is a person: these fields live on its primary contact, and these are refused on the record.
 PERSON_FIELDS = ("email", "phone", "linkedin_url")

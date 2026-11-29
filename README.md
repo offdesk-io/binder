@@ -150,7 +150,8 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   `id`, `slug`, `name`, `kind` (`lead`, `client`, `partner` or `referrer`),
   `status`, `website`, `sector` (one of meta's `sectors`, or null),
   `description` (what they do, or for a referrer where they work), `size`,
-  `location`, `owner_email` (one of meta's `owners` on write, or null for nobody; left out of a POST it is the creator when they are on the list; an older
+  `location`, `phone` (the organisation's own number, on every kind, up to 50 characters; an empty one is
+  stored as null), `owner_email` (one of meta's `owners` on write, or null for nobody; left out of a POST it is the creator when they are on the list; an older
   value off the list stays until it is changed), `source`, `value_estimate`,
   `tags` (list), `summary`, `next_step`, `next_step_due`, `introduced_by_id`,
   `introduced_by`, `introduced`, `won_at`, `person`, `last_contact`,

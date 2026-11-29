@@ -1,3 +1,4 @@
+from binder.db import MIGRATIONS as REAL_MIGRATIONS, connect, migrate
 from tests.conftest import TEAM
 
 
@@ -172,3 +173,82 @@ def test_website_must_be_http_or_bare(client, org):
     assert bad.status_code == 422
     ok = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": org["updated_at"], "website": None})
     assert ok.status_code == 200
+
+
+# Phone
+
+
+def test_phone_is_null_by_default(client, org):
+    assert org["phone"] is None
+    assert client.get("/api/orgs/%d" % org["id"]).json()["phone"] is None
+
+
+def test_create_with_phone(client):
+    r = client.post("/api/orgs", json={"name": "Ring Co", "phone": "+351 912 345 678"})
+    assert r.status_code == 201
+    assert r.json()["phone"] == "+351 912 345 678"
+    assert client.get("/api/orgs/by-slug/ring-co").json()["phone"] == "+351 912 345 678"
+
+
+def test_patch_and_clear_phone(client, org):
+    r = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": org["updated_at"], "phone": "210 000 000"})
+    assert r.status_code == 200 and r.json()["phone"] == "210 000 000"
+    r = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": r.json()["updated_at"], "phone": None})
+    assert r.status_code == 200 and r.json()["phone"] is None
+
+
+def test_empty_phone_is_stored_as_null(client, org):
+    assert client.post("/api/orgs", json={"name": "Blank", "phone": ""}).json()["phone"] is None
+    o = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": org["updated_at"], "phone": "210"}).json()
+    r = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": o["updated_at"], "phone": "  "})
+    assert r.status_code == 200 and r.json()["phone"] is None
+
+
+def test_phone_too_long_is_422(client, org):
+    assert client.post("/api/orgs", json={"name": "A", "phone": "1" * 51}).status_code == 422
+    assert client.post("/api/orgs", json={"name": "B", "phone": "1" * 50}).status_code == 201
+    r = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": org["updated_at"], "phone": "1" * 51})
+    assert r.status_code == 422
+
+
+def test_a_referrer_keeps_its_own_phone_apart_from_the_record(client):
+    r = client.post("/api/orgs", json={"name": "Rita Example", "kind": "referrer", "phone": "210 111 111",
+                                       "person": {"phone": "912 222 222"}})
+    assert r.status_code == 201
+    assert (r.json()["phone"], r.json()["person"]["phone"]) == ("210 111 111", "912 222 222")
+
+
+def test_search_finds_phone(client, org):
+    client.patch("/api/orgs/%d" % org["id"], json={"updated_at": org["updated_at"], "phone": "912345678"})
+    assert [h["id"] for h in client.get("/api/search?q=912345678").json()] == [org["id"]]
+
+
+def test_migration_009_adds_phone_to_a_populated_database(tmp_path, monkeypatch):
+    path = str(tmp_path / "l.db")
+    conn = connect(path)
+    mig = tmp_path / "migs8"
+    mig.mkdir()
+    for f in REAL_MIGRATIONS.glob("*.sql"):
+        if int(f.name[:3]) <= 8:
+            (mig / f.name).write_text(f.read_text())
+    monkeypatch.setattr("binder.db.MIGRATIONS", mig)
+    migrate(conn, path)
+    for i in range(3):
+        conn.execute("INSERT INTO organisations(slug,name,kind,status,location,created_at,updated_at,updated_by)"
+                     " VALUES (?,?,'lead','lead','Braga','t','t','u')", ("o%d" % i, "Org %d" % i))
+    conn.execute("INSERT INTO contacts(org_id,name,phone,created_at,updated_at,updated_by)"
+                 " VALUES (1,'Bo','912','t','t','u')")
+
+    monkeypatch.setattr("binder.db.MIGRATIONS", REAL_MIGRATIONS)
+    migrate(conn, path)
+
+    assert conn.execute("PRAGMA user_version").fetchone()[0] >= 9
+    assert [r[0] for r in conn.execute("SELECT phone FROM organisations ORDER BY id")] == [None, None, None]
+    assert conn.execute("SELECT phone FROM contacts").fetchone()[0] == "912"
+    # Existing rows are still found, and the recreated triggers index a phone written later.
+    assert conn.execute("SELECT count(*) FROM search WHERE kind = 'org'").fetchone()[0] == 3
+    assert conn.execute("SELECT count(*) FROM search WHERE search MATCH 'braga'").fetchone()[0] == 3
+    conn.execute("UPDATE organisations SET phone = '210999' WHERE id = 2")
+    assert conn.execute("SELECT ref_id FROM search WHERE search MATCH '210999'").fetchone()[0] == 2
+    triggers = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='organisations'")}
+    assert triggers == {"org_ai", "org_au", "org_ad"}

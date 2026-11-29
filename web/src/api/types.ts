@@ -34,6 +34,8 @@ export interface Org {
   sector: string | null
   size: string | null
   location: string | null
+  /** The organisation's own number, on every kind. A referrer's own phone is `person.phone`. */
+  phone: string | null
   owner_email: string | null
   source: string | null
   value_estimate: number | null
@@ -216,6 +218,8 @@ export interface OrgFields {
   sector: string | null
   size: string | null
   location: string | null
+  /** The organisation's own number, on every kind. A referrer's own phone is `person.phone`. Optional until the form sends it. */
+  phone?: string | null
   owner_email: string | null
   source: string | null
   value_estimate: number | null

@@ -135,3 +135,26 @@ test('in the drawer, an edit made while another save runs is kept and saved when
   await waitFor(() => expect(screen.getByLabelText('Tags')).toHaveValue('warm, x'))
   expect(screen.getByLabelText('Next step')).toHaveValue('Call')
 })
+
+test('in the drawer, the organisation’s phone sits beside its website, and a referrer shows none', async () => {
+  stubFetch({ ...detailRoutes, 'GET /api/orgs/by-slug/acme': () => org({ website: 'acme.example.com', phone: '210 111 111' }) })
+  const { unmount } = renderApp(<Drawer onChanged={() => {}} />)
+  expect(await screen.findByRole('link', { name: '210 111 111' })).toHaveAttribute('href', 'tel:210 111 111')
+  expect(screen.getByText('Phone')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'acme.example.com' })).toBeInTheDocument()
+  unmount()
+
+  stubFetch({ ...detailRoutes, 'GET /api/orgs/by-slug/acme': () => org({ phone: '210 111 111' }) })
+  const second = renderApp(<Drawer onChanged={() => {}} />)
+  expect(await screen.findByRole('link', { name: '210 111 111' })).toBeInTheDocument()
+  second.unmount()
+
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': () => org({ kind: 'referrer', status: 'identified', phone: '210 111 111',
+                                              person: { contact_id: 4, email: null, phone: '912 000 000', linkedin_url: null } }),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  expect(await screen.findByRole('link', { name: '912 000 000' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '210 111 111' })).toBeNull()
+})

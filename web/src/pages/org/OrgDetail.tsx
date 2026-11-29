@@ -151,6 +151,9 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   const siteHref = safeHref(org.website)
   const siteLink = siteHref ? <a href={siteHref} target="_blank" rel="noreferrer">{org.website}</a> : org.website
   const primary = contacts.data?.find((c) => c.is_primary)
+  const isReferrer = org.kind === 'referrer'
+  // The organisation's own number. A referrer's is the person's, in its person card.
+  const orgPhone = !isReferrer && org.phone ? <a href={`tel:${org.phone}`}>{org.phone}</a> : null
 
   // Every new record reaches onChanged, whichever path brought it. The ref keeps the effect off the caller's
   // callback identity; `seen` skips the first record, and a StrictMode re-run with the same one.
@@ -214,6 +217,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
       {label(org.kind)} · handled by {ownerName(meta.owners, org.owner_email)}
       {org.introduced_by && <> · Introduced by <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></>}
       {org.website && <> · {siteLink}</>}
+      {orgPhone && <> · {orgPhone}</>}
     </p>
   )
 
@@ -221,7 +225,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   const about = org.description && org.kind !== 'referrer'
     ? <p className="tenon-body tn-custom-body">{org.description}</p>
     : null
-  const isReferrer = org.kind === 'referrer'
 
   const overview = (
     <Section id="overview" title="Overview">
@@ -231,7 +234,16 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <DrawerField label="Type">{label(org.kind)}</DrawerField>
             <DrawerField label="Handled by">{ownerName(meta.owners, org.owner_email)}</DrawerField>
           </DrawerFieldRow>
-          {org.website && <DrawerField label="Website">{siteLink}</DrawerField>}
+          {org.website && orgPhone ? (
+            <DrawerFieldRow>
+              <DrawerField label="Website">{siteLink}</DrawerField>
+              <DrawerField label="Phone">{orgPhone}</DrawerField>
+            </DrawerFieldRow>
+          ) : org.website ? (
+            <DrawerField label="Website">{siteLink}</DrawerField>
+          ) : orgPhone && (
+            <DrawerField label="Phone">{orgPhone}</DrawerField>
+          )}
           {org.introduced_by && (
             <DrawerField label="Introduced by"><Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></DrawerField>
           )}

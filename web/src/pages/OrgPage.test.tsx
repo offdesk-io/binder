@@ -315,3 +315,21 @@ test('a company still has its People section and no person card', async () => {
   expect(await screen.findByRole('heading', { name: 'People' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Contact details' })).toBeNull()
 })
+
+test('the organisation’s own phone shows beside its website, as a link to call', async () => {
+  stubs({ 'GET /api/orgs/by-slug/acme': () => ({ ...acme, phone: '210 111 111' }) })
+  page()
+  expect(await screen.findByRole('link', { name: '210 111 111' })).toHaveAttribute('href', 'tel:210 111 111')
+  expect(screen.getByRole('link', { name: 'acme.example.com' })).toBeInTheDocument()
+})
+
+test('a referrer’s page shows the person’s phone only, never the record’s own', async () => {
+  const rui = org({
+    id: 1, name: 'Rui Costa', kind: 'referrer', status: 'identified', phone: '210 111 111',
+    person: { contact_id: 4, email: null, phone: '+351 900 000 000', linkedin_url: null },
+  })
+  stubs({ 'GET /api/orgs/by-slug/acme': () => rui })
+  page()
+  expect(await screen.findByRole('link', { name: '+351 900 000 000' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '210 111 111' })).toBeNull()
+})

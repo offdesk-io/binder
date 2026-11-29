@@ -5,7 +5,7 @@ import { OrgForm } from '../components/OrgForm'
 import { isEmbedded } from '../lib/embedded'
 import { useIsPhone } from '../lib/useIsPhone'
 import type { Org } from '../api/types'
-import type { NewOrgContext } from './newOrg'
+import type { NewOrgContext, NewOrgPreset } from './newOrg'
 import { SearchBox } from './SearchBox'
 import { useSession } from './session'
 import { Wordmark } from './Wordmark'
@@ -36,9 +36,10 @@ export function Layout() {
   const embedded = isEmbedded()
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
+  const [preset, setPreset] = useState<NewOrgPreset>()
   // A page that lists organisations registers here what to do with a new one; with none, it gets its own page.
   const created = useRef<((org: Org) => void) | null>(null)
-  const context: NewOrgContext = { open: () => setCreating(true), created }
+  const context: NewOrgContext = { open: (p) => { setPreset(p); setCreating(true) }, created }
   return (
     <>
       <a className="tn-skip-link" href="#main">Skip to content</a>
@@ -53,7 +54,7 @@ export function Layout() {
         signOut={!embedded}
         actions={
           <>
-            <Button size="sm" variant="secondary" onClick={() => setCreating(true)}>New</Button>
+            <Button size="sm" variant="secondary" onClick={() => context.open()}>New</Button>
             {!embedded && !phone && <span className="tenon-caption tn-custom-me">{me.name}</span>}
           </>
         }
@@ -64,6 +65,7 @@ export function Layout() {
       {phone && <Nav />}
       <OrgForm
         open={creating}
+        preset={preset}
         onClose={() => setCreating(false)}
         onSaved={(o) => {
           setCreating(false)

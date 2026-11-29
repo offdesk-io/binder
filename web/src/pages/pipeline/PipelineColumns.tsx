@@ -1,4 +1,4 @@
-import { BoardView, type BoardMove } from '@tiagopedras/tenon'
+import { BoardView, ColumnAdd, type BoardMove } from '@tiagopedras/tenon'
 import type { Org } from '../../api/types'
 import { OrgCard } from '../../components/OrgCard'
 import { label, moneyShort } from '../../lib/format'
@@ -15,12 +15,14 @@ interface Props {
   onOpen: (org: Org) => void
   /** A card was dropped on another stage's column. */
   onMove: (org: Org, status: string) => void
+  /** The add button at the foot of a column: a new organisation in that stage. Left out, no column has one. */
+  onAdd?: (status: string) => void
 }
 
 /** The Pipeline as Tenon's BoardView: one column per stage, each holding its organisations as cards. On a phone the
  * columns sit side by side and the board scrolls sideways, snapping to a column. Dragging a card to another column
  * changes its status; keyboard users move a held card with the arrow keys or change it from the drawer. */
-export function PipelineColumns({ stages, noun, title, locked, onOpen, onMove }: Props) {
+export function PipelineColumns({ stages, noun, title, locked, onOpen, onMove, onAdd }: Props) {
   const orgs = stages.flatMap((s) => s.orgs.map((o) => ({ org: o, status: s.status })))
   return (
     <BoardView
@@ -32,6 +34,9 @@ export function PipelineColumns({ stages, noun, title, locked, onOpen, onMove }:
         label: label(s.status),
         count: s.total > 0 ? `${s.orgs.length} · ${moneyShort(s.total)}` : s.orgs.length,
         muted: FOLDED_BY_DEFAULT.has(s.status),
+        footer: onAdd && s.status !== locked
+          ? <ColumnAdd aria-label={`Add to ${label(s.status)}`} onClick={() => onAdd(s.status)}>Add organisation</ColumnAdd>
+          : undefined,
         empty: s.status === locked ? 'No clients won yet' : `No ${noun}`,
       }))}
       items={orgs}

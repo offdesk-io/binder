@@ -562,6 +562,38 @@ test('Columns cards show no stage tag and open the drawer from anywhere on the c
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
 })
 
+test('a column\'s add button opens the form with that status and the page\'s kind, and saves both', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({
+    ...routes,
+    ...cobaltRoutes,
+    'PATCH /api/orgs/3': () => ({ ...cobalt, status: 'contacted', updated_at: 'later' }),
+  })
+  localStorage.setItem('binder.pipeline.view', 'columns')
+  inLayout()
+  await screen.findByRole('link', { name: 'Acme' })
+  expect(screen.queryByRole('button', { name: 'Add to Won' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Add to Contacted' }))
+  const dialog = await screen.findByRole('dialog')
+  await user.type(within(dialog).getByLabelText(/^Name/), 'Cobalt')
+  await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(calls.some((c) => c.key === 'PATCH /api/orgs/3')).toBe(true))
+  expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Cobalt', kind: 'lead' })
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/3')!.body).toMatchObject({ status: 'contacted' })
+  await waitFor(() => expect(within(columnOf('Contacted')).getByRole('link', { name: 'Cobalt' })).toBeInTheDocument())
+})
+
+test('a column\'s add button on Partners opens the form as a partner', async () => {
+  const user = userEvent.setup()
+  stubFetch({ ...segmentRoutes })
+  localStorage.setItem('binder.pipeline.view', 'columns')
+  localStorage.setItem('binder.pipeline.kind', 'partner')
+  inLayout()
+  await screen.findByRole('link', { name: 'Pixel Partners' })
+  await user.click(screen.getByRole('button', { name: 'Add to Active' }))
+  expect(within(await screen.findByRole('dialog')).getByRole('radio', { name: 'Partner' })).toHaveAttribute('aria-checked', 'true')
+})
+
 // Segments and the Won column
 
 const pixel = org({ id: 11, name: 'Pixel Partners', slug: 'pixel', kind: 'partner', status: 'identified' })

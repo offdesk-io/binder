@@ -1,9 +1,8 @@
-import { Column, ColumnEmpty } from '@tiagopedras/tenon'
+import { BoardView, ColumnAdd, type BoardMove } from '@tiagopedras/tenon'
 import type { Org } from '../../api/types'
 import { OrgCard } from '../../components/OrgCard'
 import { label, moneyShort } from '../../lib/format'
 import { FOLDED_BY_DEFAULT, type Stage } from '../../lib/pipeline'
-import { useColumnDrag } from '../../lib/useColumnDrag'
 
 interface Props {
   stages: Stage[]
@@ -16,41 +15,40 @@ interface Props {
   onOpen: (org: Org) => void
   /** A card was dropped on another stage's column. */
   onMove: (org: Org, status: string) => void
+  /** The add button at the foot of a column: a new organisation in that stage. Left out, no column has one. */
+  onAdd?: (status: string) => void
 }
 
-/** The Pipeline as one Tenon Column per stage, each holding its organisations as cards. Dragging a card to another
- * column changes its status; keyboard users change it from the drawer. */
-export function PipelineColumns({ stages, noun, title, locked, onOpen, onMove }: Props) {
-  const drag = useColumnDrag<number, string>({
-    onMove: (id, from, to) => {
-      if (from === locked) return
-      const org = stages.flatMap((s) => s.orgs).find((o) => o.id === id)
-      if (org) onMove(org, to)
-    },
-  })
+/** The Pipeline as Tenon's BoardView: one column per stage, each holding its organisations as cards. On a phone the
+ * columns sit side by side and the board scrolls sideways, snapping to a column. Dragging a card to another column
+ * changes its status; keyboard users move a held card with the arrow keys or change it from the drawer. */
+export function PipelineColumns({ stages, noun, title, locked, onOpen, onMove, onAdd }: Props) {
+  const orgs = stages.flatMap((s) => s.orgs.map((o) => ({ org: o, status: s.status })))
   return (
-    <div className="tn-custom-pipeline-columns" aria-label={title}>
-      {stages.map((s) => {
-        const col = drag.column(s.status)
-        return (
-          <Column
-            key={s.status}
-            className="tn-custom-pipeline-column"
-            title={label(s.status)}
-            titleAs="h2"
-            count={s.total > 0 ? `${s.orgs.length} · ${moneyShort(s.total)}` : s.orgs.length}
-            muted={FOLDED_BY_DEFAULT.has(s.status)}
-            dropState={col.dropState}
-            bodyProps={col.bodyProps}
-            data-stage={s.status}
-          >
-            {s.orgs.length === 0 ? <ColumnEmpty>{s.status === locked ? 'No clients won yet' : `No ${noun}`}</ColumnEmpty> : s.orgs.map((o) => (
-              <OrgCard key={o.id} org={o} onOpen={onOpen} showStatus={false} openOnCard
-                {...(s.status === locked ? {} : drag.card(o.id, s.status))} />
-            ))}
-          </Column>
-        )
-      })}
-    </div>
+    <BoardView
+      aria-label={title}
+      columnTitleAs="h2"
+      reorder={false}
+      columns={stages.map((s) => ({
+        key: s.status,
+        label: label(s.status),
+        count: s.total > 0 ? `${s.orgs.length} · ${moneyShort(s.total)}` : s.orgs.length,
+        muted: FOLDED_BY_DEFAULT.has(s.status),
+        footer: onAdd && s.status !== locked
+          ? <ColumnAdd aria-label={`Add to ${label(s.status)}`} onClick={() => onAdd(s.status)}>Add organisation</ColumnAdd>
+          : undefined,
+        empty: s.status === locked ? 'No clients won yet' : `No ${noun}`,
+      }))}
+      items={orgs}
+      getKey={(i) => String(i.org.id)}
+      getColumn={(i) => i.status}
+      canDrop={(_i, to, from) => from === to || from !== locked}
+      onOpen={(i) => onOpen(i.org)}
+      onMove={(m: BoardMove<(typeof orgs)[number]>) => {
+        if (m.from === m.to || m.from === locked) return false
+        onMove(m.item.org, m.to)
+      }}
+      renderCard={(i) => <OrgCard org={i.org} onOpen={onOpen} showStatus={false} openOnCard />}
+    />
   )
 }

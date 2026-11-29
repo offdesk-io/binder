@@ -3,6 +3,7 @@ import { useEffect, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { Kind, Org, OrgFields, OrgPatch, Owner, PersonFields, Who } from '../api/types'
+import type { NewOrgPreset } from '../app/newOrg'
 import { useSession } from '../app/session'
 import { changed, orNull, saveErrorText, text } from '../lib/forms'
 import { ownerName } from '../lib/owners'
@@ -97,6 +98,8 @@ interface Props {
   open: boolean
   /** Left out for a new organisation. */
   org?: Org
+  /** For a new organisation: the kind and stage it starts with. The stage is set right after it is created. */
+  preset?: NewOrgPreset
   onClose: () => void
   onSaved: (org: Org) => void
   /** Given only where deleting makes sense; the Delete button shows only then. */
@@ -132,7 +135,7 @@ function sectorOptions(sectors: string[], base: Org | undefined) {
   return [{ value: '', label: 'None' }, ...list]
 }
 
-export function OrgForm({ open, org, onClose, onSaved, onDeleted }: Props) {
+export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Props) {
   const { me, meta } = useSession()
   const [base, setBase] = useState(org)
   const [form, setForm] = useState(() => orgForm(org, me, meta.owners))
@@ -155,10 +158,11 @@ export function OrgForm({ open, org, onClose, onSaved, onDeleted }: Props) {
   useEffect(() => {
     if (!open) return
     setBase(org)
-    setForm(orgForm(org, me, meta.owners))
+    const fresh = orgForm(org, me, meta.owners)
+    setForm(!org && preset?.kind ? { ...fresh, kind: preset.kind } : fresh)
     setError(undefined)
     setNameError(undefined)
-  }, [open, org, me, meta.owners])
+  }, [open, org, preset, me, meta.owners])
 
   const referrer = form.kind === 'referrer'
   const set = (k: keyof OrgFormState) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -199,6 +203,13 @@ export function OrgForm({ open, org, onClose, onSaved, onDeleted }: Props) {
           ...(introducer === null ? {} : { introduced_by_id: introducer }),
           ...(form.kind === 'referrer' && Object.keys(given).length > 0 ? { person: given } : {}),
         })
+        // The API starts every record at its kind's first stage, so a column's stage is a second, small save. If it
+        // fails the record still exists, in the first stage, and the form closes on it.
+        if (preset?.status && form.kind === preset.kind && preset.status !== saved.status) {
+          try {
+            saved = await api.patchOrg(saved.id, { status: preset.status, updated_at: saved.updated_at })
+          } catch { /* keep the created record */ }
+        }
       }
       onSaved(saved)
     } catch (e) {

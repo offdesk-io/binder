@@ -206,7 +206,7 @@ export function PipelinePage() {
         <div className="tn-custom-filterbar-end">
           <Input type="search" className="tn-custom-find" aria-label="Filter organisations" placeholder="Filter organisations…"
             value={find} onChange={(e) => setFind(e.target.value)} />
-          <Button size="sm" variant="secondary" onClick={addOrganisation}>+ Add organisation</Button>
+          <Button size="sm" variant="secondary" onClick={() => addOrganisation()}>+ Add organisation</Button>
         </div>
       </div>
       {notice && <Alert tone="success">{notice}</Alert>}
@@ -215,7 +215,8 @@ export function PipelinePage() {
         <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : `No ${NOUN[segment]} yet.`}</ColumnEmpty>
       ) : view === 'columns' ? (
         <PipelineColumns stages={groups} noun={NOUN[segment]} title={TITLE[segment]} locked={locked}
-          onOpen={(o) => drawer.open(o.slug)} onMove={moveTo} />
+          onOpen={(o) => drawer.open(o.slug)} onMove={moveTo}
+          onAdd={(status) => addOrganisation({ kind: segment, status })} />
       ) : (
         <div className="tn-table-wrap">
           <table className="tn-custom-table tn-custom-pipeline-table" aria-label={TITLE[segment]}>

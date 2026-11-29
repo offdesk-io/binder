@@ -166,7 +166,7 @@ test('a lead dragged to Won on the Board becomes a client', async ({ page, reque
   await page.goto('/pipeline')
   await page.getByRole('radio', { name: 'Board' }).click()
   const card = page.locator('[draggable="true"]', { has: page.getByRole('link', { name }) })
-  const wonBody = page.locator('[data-stage="won"] .tenon-column__body')
+  const wonBody = page.locator('[data-board-column="won"] .tenon-column__body')
   // Seven columns are wider than the screen, so the drag is sent as events rather than pointer moves: a real
   // pointer would need the board to scroll while it drags.
   const dataTransfer = await page.evaluateHandle(() => new DataTransfer())
@@ -177,6 +177,22 @@ test('a lead dragged to Won on the Board becomes a client', async ({ page, reque
   await expect.poll(async () => (await (await request.get(`/api/orgs/${org.id}`)).json()).kind).toBe('client')
   await page.reload()
   await expect(wonBody.getByRole('link', { name })).toBeVisible()
+})
+
+test('the Board scrolls sideways and snaps to a column on a phone', async ({ page }, info) => {
+  await page.goto('/pipeline')
+  await page.getByRole('radio', { name: 'Board' }).click()
+  const board = page.locator('.tenon-board')
+  await expect(board).toBeVisible()
+  const wide = await board.evaluate((el) => el.scrollWidth > el.clientWidth)
+  expect(wide).toBe(true)
+  if (info.project.name !== 'phone') return
+  const first = await board.locator('[data-board-column]').nth(1).evaluate((el) => el.getBoundingClientRect().left)
+  expect(first).toBeGreaterThan(300)
+  expect(await board.evaluate((el) => getComputedStyle(el).scrollSnapType)).toContain('x')
+  await board.evaluate((el) => el.scrollBy({ left: 300 }))
+  await expect.poll(() => board.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+  await page.screenshot({ path: 'test-results/board-390.png' })
 })
 
 test('the Organisation page shows who introduced a lead, and the partner lists it', async ({ page, request }) => {

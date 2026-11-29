@@ -562,6 +562,38 @@ test('Columns cards show no stage tag and open the drawer from anywhere on the c
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
 })
 
+test('a column\'s add button opens the form with that status and the page\'s kind, and saves both', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({
+    ...routes,
+    ...cobaltRoutes,
+    'PATCH /api/orgs/3': () => ({ ...cobalt, status: 'contacted', updated_at: 'later' }),
+  })
+  localStorage.setItem('binder.pipeline.view', 'columns')
+  inLayout()
+  await screen.findByRole('link', { name: 'Acme' })
+  expect(screen.queryByRole('button', { name: 'Add to Won' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Add to Contacted' }))
+  const dialog = await screen.findByRole('dialog')
+  await user.type(within(dialog).getByLabelText(/^Name/), 'Cobalt')
+  await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(calls.some((c) => c.key === 'PATCH /api/orgs/3')).toBe(true))
+  expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Cobalt', kind: 'lead' })
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/3')!.body).toMatchObject({ status: 'contacted' })
+  await waitFor(() => expect(within(columnOf('Contacted')).getByRole('link', { name: 'Cobalt' })).toBeInTheDocument())
+})
+
+test('a column\'s add button on Partners opens the form as a partner', async () => {
+  const user = userEvent.setup()
+  stubFetch({ ...segmentRoutes })
+  localStorage.setItem('binder.pipeline.view', 'columns')
+  localStorage.setItem('binder.pipeline.kind', 'partner')
+  inLayout()
+  await screen.findByRole('link', { name: 'Pixel Partners' })
+  await user.click(screen.getByRole('button', { name: 'Add to Active' }))
+  expect(within(await screen.findByRole('dialog')).getByRole('radio', { name: 'Partner' })).toHaveAttribute('aria-checked', 'true')
+})
+
 // Segments and the Won column
 
 const pixel = org({ id: 11, name: 'Pixel Partners', slug: 'pixel', kind: 'partner', status: 'identified' })
@@ -669,14 +701,16 @@ test('a segment with nobody in it says so', async () => {
   expect(await screen.findByText('No referrers yet.')).toBeInTheDocument()
 })
 
-test('Board: Won is the last column, its cards open the drawer but cannot be dragged', async () => {
-  stubFetch(segmentRoutes)
+test('Board: Won is the last column, its cards open the drawer but cannot be dragged out', async () => {
+  const calls = stubFetch(segmentRoutes)
   await openColumns()
   const columns = screen.getAllByRole('heading', { level: 2 })
   expect(columns[columns.length - 1]).toHaveTextContent('Won')
-  const card = within(columnOf('Won')).getByRole('link', { name: 'Winner' }).closest('.tenon-card') as HTMLElement
-  expect(card.closest('[draggable="true"]')).toBeNull()
-  expect(card.getAttribute('draggable')).not.toBe('true')
+  expect(within(columnOf('Won')).getByRole('link', { name: 'Winner' })).toBeInTheDocument()
+  // The board lifts the card, but Won takes no card out: the drop is refused and nothing is saved.
+  drag('Winner', 'Lead')
+  expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
+  expect(within(columnOf('Won')).getByRole('link', { name: 'Winner' })).toBeInTheDocument()
   expect(within(columnOf('Lead')).getByRole('link', { name: 'Acme' }).closest('[draggable="true"]')).not.toBeNull()
 })
 

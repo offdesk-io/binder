@@ -223,13 +223,13 @@ def test_search_finds_phone(client, org):
     assert [h["id"] for h in client.get("/api/search?q=912345678").json()] == [org["id"]]
 
 
-def test_migration_009_adds_phone_to_a_populated_database(tmp_path, monkeypatch):
+def test_migration_012_adds_phone_to_a_populated_database(tmp_path, monkeypatch):
     path = str(tmp_path / "l.db")
     conn = connect(path)
-    mig = tmp_path / "migs8"
+    mig = tmp_path / "migs11"
     mig.mkdir()
     for f in REAL_MIGRATIONS.glob("*.sql"):
-        if int(f.name[:3]) <= 8:
+        if int(f.name[:3]) <= 11:
             (mig / f.name).write_text(f.read_text())
     monkeypatch.setattr("binder.db.MIGRATIONS", mig)
     migrate(conn, path)
@@ -242,7 +242,7 @@ def test_migration_009_adds_phone_to_a_populated_database(tmp_path, monkeypatch)
     monkeypatch.setattr("binder.db.MIGRATIONS", REAL_MIGRATIONS)
     migrate(conn, path)
 
-    assert conn.execute("PRAGMA user_version").fetchone()[0] >= 9
+    assert conn.execute("PRAGMA user_version").fetchone()[0] >= 12
     assert [r[0] for r in conn.execute("SELECT phone FROM organisations ORDER BY id")] == [None, None, None]
     assert conn.execute("SELECT phone FROM contacts").fetchone()[0] == "912"
     # Existing rows are still found, and the recreated triggers index a phone written later.

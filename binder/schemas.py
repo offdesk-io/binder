@@ -141,6 +141,8 @@ class ContactCreate(_Body):
     notes: Optional[str] = None
     is_primary: bool = False
     relationship: Optional[str] = None
+    connector: bool = False
+    postal_address: Optional[str] = Field(default=None, max_length=1000)
 
     _email = field_validator("email")(lower_email)
     _linkedin = field_validator("linkedin_url")(web_url)
@@ -156,8 +158,10 @@ class ContactPatch(_Body):
     notes: Optional[str] = None
     is_primary: Optional[bool] = None
     relationship: Optional[str] = None
+    connector: Optional[bool] = None
+    postal_address: Optional[str] = Field(default=None, max_length=1000)
 
-    _name = field_validator("name")(not_null)
+    _name = field_validator("name", "connector")(not_null)
     _email = field_validator("email")(lower_email)
     _linkedin = field_validator("linkedin_url")(web_url)
 
@@ -188,6 +192,17 @@ class InteractionPatch(_Body):
     _due = field_validator("next_step_due")(iso_date)
 
 
+class ThanksPut(_Body):
+    """Creates or changes one person's thanks for one year. `updated_at` is the
+    row's as it was loaded, left out (or null) when there was no row yet."""
+    updated_at: Optional[str] = None
+    what: Optional[str] = Field(default=None, max_length=200)
+    sent_on: Optional[str] = None
+    note: Optional[str] = Field(default=None, max_length=2000)
+
+    _sent = field_validator("sent_on")(iso_date)
+
+
 def not_blank(v: str) -> str:
     if not v.strip():
         raise ValueError("cannot be empty")
@@ -199,3 +214,25 @@ class SummariseBody(_Body):
     text: str = Field(min_length=1, max_length=30000)
 
     _text = field_validator("text")(not_blank)
+
+
+def subject_email(v: str) -> str:
+    """The email a person is found by: trimmed and lower case."""
+    v = v.strip().lower()
+    if "@" not in v or len(v) > 320:
+        raise ValueError("must be an email address")
+    return v
+
+
+def confirmed(v: Optional[bool]) -> bool:
+    if v is not True:
+        raise ValueError("must be true: erasing cannot be undone")
+    return v
+
+
+class SubjectErase(_Body):
+    email: str
+    confirm: Optional[bool] = Field(default=None, validate_default=True)
+
+    _email = field_validator("email")(subject_email)
+    _confirm = field_validator("confirm")(confirmed)

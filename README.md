@@ -33,7 +33,9 @@ real research call and one real summarise call about a made-up company: it
 costs money and never runs in CI.
 
 Binder reads Bench's `work` board to show each organisation's tasks: those
-tagged `[lead:: <slug>]`. On the server it uses its own sign-in token,
+tagged `[lead:: <slug>]`, or carrying the Offdesk core's generic reference
+`[ref:: binder:org/<slug>]`. A task that points at several organisations shows
+under the first (its lead, else its first such reference). On the server it uses its own sign-in token,
 `BINDER_BENCH_TOKEN`, against `BINDER_BENCH_URL` (default
 `https://bench.offdesk.io`) and `BINDER_BENCH_BOARD` (default `work`), and
 parses the board with Bench's `core/todo.py` from `BINDER_BENCH_CORE`. For
@@ -43,6 +45,76 @@ file, Bench is off and the Work section is hidden. Binder only ever reads the
 board; it never writes `todo.md`. A refresh runs every 10 minutes, and when the
 cache is more than a minute old as an organisation opens. While Bench is down,
 it retries at most once a minute.
+
+## The Offdesk core
+
+Binder is a module of the Offdesk core: the core's PA and agents read and
+write Binder through an MCP server that ships here, in `mcp/` (the
+`binder-mcp` package, Python 3.10 or newer, with `mcp` and `httpx` pinned to
+the core's versions). It never imports Binder: it calls Binder's HTTP API at
+`BINDER_URL` (default `http://127.0.0.1:8770`). Its tools are `find`, `org`,
+`pipeline`, `people` and `ref` (reads) and `log`, `next_step` and `move` (writes,
+no deletes); the core names them `binder.find` and so on. `ref` is the core's:
+it resolves a reference between modules, `binder:org/<slug>`, and answers with
+JSON, `{"title", "url", "summary"}` or `{"missing": true}`; its link is
+`<BINDER_WEB_URL>/o/<slug>`, from `BINDER_WEB_URL` in the tool's environment
+(none when unset). It includes Binder's base path when it has one: the Offdesk
+install, where Binder runs under `/binder` (`BINDER_BASE`), sets
+`https://os.offdesk.io/binder`, and the router's `o/:slug` sits under it. `mcp/HOWTO.md` tells
+the PA how to use them, and is copied into the core's install
+(`installs/offdesk/howto/binder.md`); change both together.
+
+Each call carries the core's signed token, which the MCP server passes on as
+`Authorization: Bearer`. Binder checks it with `BINDER_CORE_TOKEN_KEY` (the
+same hex as the core's `CORE_TOKEN_KEY`, `binder/tokens.py`) and acts for the
+person it names (`sub`), through the agent its `agent` claim names. A write
+is recorded (`updated_by`, `author_email`, `by_email`) as the person when the
+PA acts for them (`agent` is `pa`); as `agent:<name>` for an agent of the team
+(`sub` is `agent:<name>`); and as `<email> via <agent>` for a routine or a
+person's own agent, for example `ana@example.com via routine:r1` or
+`ana@example.com via agent:helper`, so the web can show both later. A request
+with a token never reads the sign-in headers, and writes still need
+`X-Binder: 1`. Without the key every token is refused.
+
+Events carry an `id`, their queue row's. Delivery is at least once (an event
+whose answer was lost is sent again), so a receiver drops a repeated id; the
+core does.
+
+Binder tells the core when a record changes status: `org.won` for a lead won,
+`org.moved` for any other move. Each event is queued in the same transaction
+as the move (`hook_queue`, migration 010) and sent by a background thread to
+`BINDER_CORE_HOOK_URL`, signed with `BINDER_CORE_HOOK_SECRET` as the core's
+webhooks expect (`X-Offdesk-Timestamp`, and `X-Offdesk-Signature` over
+`<timestamp>.<body>`). Failures are retried after 30 seconds, doubling up to
+an hour, for a day (`binder/hooks.py`). Without the URL nothing is queued.
+
+`GET /api/subject?email=` exports, and `POST /api/subject/erase` erases, what
+Binder holds about one person (see the API below). Through the core's token
+only someone in `BINDER_ADMINS` may; a signed-in team member may through
+Binder itself.
+
+The MCP server's tests run Binder's app in process, from their own venv:
+
+```
+python3.12 -m venv mcp/.venv && mcp/.venv/bin/pip install -e './mcp[dev]' -e '.[dev]'
+(cd mcp && .venv/bin/pytest -q)
+```
+
+On the server (the owner runs these):
+
+1. The core's set-up installs `mcp/` into the core's venv
+   (`/opt/core/app/.venv`) from a copy of `/opt/binder/app/mcp`, and again
+   whenever it changed: after a deploy that changes `mcp/`, run the core's
+   `setup-server.sh --apply`.
+2. Put the core's `CORE_TOKEN_KEY` (from `/etc/core/core.env`) in
+   `/etc/binder/binder.env` as `BINDER_CORE_TOKEN_KEY`, and the admins in
+   `BINDER_ADMINS`.
+3. For events: an agent in the core's install with the trigger
+   `{ webhook = "binder", secret_env = "HOOK_BINDER" }`; one new secret
+   (`openssl rand -hex 32`) as `HOOK_BINDER` in `/etc/core/core.env` and as
+   `BINDER_CORE_HOOK_SECRET` in `/etc/binder/binder.env`, with
+   `BINDER_CORE_HOOK_URL=http://127.0.0.1:8780/api/hooks/binder`.
+4. Restart both: `systemctl restart binder.service core.service`.
 
 ## Deploy
 
@@ -183,8 +255,31 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
 - **Contact** (`/api/orgs/{id}/contacts`, `/api/contacts/{id}`): `id`,
   `org_id`, `org_name`, `org_slug`, `name`, `role`, `email`, `phone`,
   `linkedin_url`, `notes`, `is_primary` (bool), `relationship` (or null),
-  `created_at`, `updated_at`, `updated_by`. The list and the single contact
-  return the same fields.
+  `connector` (bool: starred as a key connector), `postal_address` (or null,
+  up to 1000 characters), `is_referrer` (bool, read only: this is a referrer's
+  own person), `created_at`, `updated_at`, `updated_by`. The list and the
+  single contact return the same fields. POST and PATCH take `connector` and
+  `postal_address`.
+- **Key person** (`GET /api/people?q=`): a contact starred as a key connector,
+  or a referrer's own person. `id`, `org_id`, `name`, `role`, `email`,
+  `phone`, `linkedin_url`, `connector`, `postal_address`, `org_name`,
+  `org_slug`, `referrer` (`{id, slug, name, status}` for a referrer's person,
+  else null), `last_contact` (their newest log: one naming them, or for a
+  referrer's person any log on the referrer; null if none) and
+  `introduced_count` (the leads and clients their referrer introduced; 0 for
+  everyone else). A to Z by name. `q` matches part of the name, role or
+  organisation.
+- **Thanks** (`GET /api/thanks?year=`, `PUT /api/thanks/{contact_id}/{year}`):
+  a year's checklist, one item per key person, A to Z: `{person, thanks}`,
+  where `person` is a key person and `thanks` is their row for that year or
+  null. `year` defaults to this year in `BINDER_TZ`. A row is `id`,
+  `contact_id`, `year`, `what` (up to 200 characters), `sent_on` (a date, or
+  null), `note` (up to 2000), `created_at`, `updated_at`, `updated_by`; one
+  per person and year. `PUT` creates or changes it, writing only the fields
+  sent, and carries the row's `updated_at`, or null when there was none: a
+  stale one gets 409 with `current`, the row or null. Someone who is not a key
+  person is 422. A person who stops being key keeps their rows and leaves the
+  list; deleting them deletes their rows.
 - **Interaction** (`/api/orgs/{id}/interactions`, `/api/interactions/{id}`):
   `id`, `org_id`, `type`, `happened_at`, `summary`, `next_step`,
   `next_step_due`, `contact_ids`, `author_email`, `created_at`, `updated_at`,
@@ -192,7 +287,7 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
 - **Status change** (`/api/orgs/{id}/status-history`): `id`, `org_id`,
   `from_status`, `to_status`, `at`, `by_email`.
 - **Bench task** (`GET /api/orgs/{id}/work`, answering a **Work** record):
-  a task tagged `[lead:: <slug>]` with that organisation's slug. `task_key`,
+  a task tagged `[lead:: <slug>]` or `[ref:: binder:org/<slug>]` with that organisation's slug. `task_key`,
   `board`, `title`, `state` (`Done` for finished work, `Cancelled` for a
   cancelled one, otherwise the column it sits in), `done` (bool: finished work
   only), `cancelled` (bool: ticked and cancelled or archived in Bench), `done_on`
@@ -224,7 +319,7 @@ A record's `kind` is `lead`, `client`, `partner` or `referrer`, and only
 organisations have one. Leads and clients are the pipeline. A partner is an
 organisation OFFDESK has or seeks an agreement with; a referrer is a person who
 passes work on for a fee, kept as an organisation named after them. Partners
-and referrers never appear in needs attention or activity, and the Pipeline
+and referrers never appear as organisations in needs attention or activity, and the Pipeline
 asks for leads only. `introduced_by_id` may be set, on create or PATCH, only
 on a lead or client, and only to a partner or referrer other than itself;
 anything else is 422.
@@ -246,7 +341,8 @@ a status change can share an `id`.
 - **Search** (`/api/search?q=`): `kind` (`org`, `contact`, `interaction` or
   `research`), `id`, `org_id`, `org_name`, `org_slug`, `org_status` (the organisation's current status), `org_kind`, `title`, `snippet`
   (each match wrapped in the control characters `\u0002` and `\u0003`), and
-  `contact_id`: the person a research brief is about, null otherwise.
+  `contact_id`: the person a research brief is about, null otherwise, and
+  `key_person` (bool): a contact hit for a key person.
 - **Timeline** (`/api/orgs/{id}/timeline`) and **activity**
   (`/api/activity?limit=`): `kind` (`interaction` or `status`), `id`,
   `org_id`, `at`, `by_email`. Interaction items add `type` and `summary`;
@@ -258,7 +354,12 @@ a status change can share an `id`.
   also carry the interaction's other fields; activity items carry `org_name`
   and `org_slug`.
 - **Needs attention** (`/api/attention`): `{org, reasons}`, where `org` is an
-  organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`.
+  organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`;
+  then, A to Z, `{contact, reasons: ["quiet_connector"]}` for each key person
+  with no log in 90 days (counted from when they were added if they have
+  none), where `contact` is a key person as `/api/people` lists them. A
+  referrer's person counts only while the referrer is `active`; a starred
+  contact always does.
 
 ### Summarise
 
@@ -281,13 +382,40 @@ A partner moves freely between `identified`, `contacted`, `in_talks`, `terms_sen
 `active` and `paused`, and a referrer between the same steps without
 `terms_sent`.
 
+### A person's data
+
+- **Export** (`GET /api/subject?email=`): `{email, contacts, interactions,
+  research}`. `contacts` is every contact with that email (any case, on any
+  organisation), each as a Contact with its `thanks` rows; `interactions` is
+  every interaction naming one of them; `research` is every research brief
+  about one of them.
+- **Erase** (`POST /api/subject/erase`, `{email, confirm: true}`; without
+  `confirm: true` it is 422 and nothing changes): each such contact is
+  renamed `Erased`, loses its role, email, phone, LinkedIn, postal address,
+  relationship and star, and its notes say when it was erased; its thanks
+  rows lose `what` and `note`; its research briefs are deleted; each
+  interaction naming one of them keeps its type and date, and its summary
+  becomes a line saying when it was erased, with no next step; events for the
+  core that name them are dropped. It runs with SQLite's `secure_delete` on
+  and optimises the search index afterwards. Answers `{contacts,
+  interactions, research}`, the numbers erased. One line in `erasures` keeps
+  when, by whom and how many, never the data. An email nobody has changes
+  nothing. Not erased (known gaps until the core's step 7): a referrer kept
+  as an organisation named after the person, the person named in free text
+  elsewhere, and copies outside the live database (nightly copies for 30
+  days, the copies taken before each deploy and migration).
+- Both need a signed-in team member, or the core's token for someone in
+  `BINDER_ADMINS` acting through the PA (`agent` is `pa`); an agent's token,
+  or an admin's routine or own agent, is 403. An email without `@` is 422.
+
 ### Saves and errors
 
 Every PATCH carries the `updated_at` it loaded. A stale one gets 409.
 
 Every error body has `detail`, a sentence to show people:
 
-- 401 not signed in, 403 wrong team or missing `X-Binder`, 404 not found.
+- 401 not signed in, or a bad or expired core token; 403 wrong team or
+  missing `X-Binder`; 404 not found.
 - 409: a stale save adds `current`, the record as it is now.
 - 422: a broken rule. Request validation adds `errors`, a list of
   `{loc, msg, type}`, and `detail` joins them as `field: message`.

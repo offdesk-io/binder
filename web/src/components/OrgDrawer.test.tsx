@@ -98,3 +98,13 @@ test('while loading the title is the slug, and a failed load offers Retry', asyn
   await user.click(retry)
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
 })
+
+test('the drawer can be resized and its sections are Tenon drawer sections', async () => {
+  stubFetch(routes)
+  renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
+  const dialog = await screen.findByRole('dialog', { name: 'Acme' })
+  expect(within(dialog).getByRole('separator')).toBeInTheDocument()
+  await within(dialog).findByRole('heading', { level: 3, name: 'Overview' })
+  expect(dialog.querySelector('details.tenon-drawer-section#overview')).not.toBeNull()
+  expect(dialog.querySelector('.tenon-drawer-fields__col--side #timeline')).not.toBeNull()
+})

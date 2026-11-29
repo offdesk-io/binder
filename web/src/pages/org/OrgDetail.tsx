@@ -1,4 +1,4 @@
-import { Alert, Button, ColumnEmpty, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
+import { Alert, Button, ColumnEmpty, DrawerFields, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -184,13 +184,20 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           {caption}
           {(notice ?? refreshError) && <Alert tone="error">{notice ?? `Could not refresh: ${refreshError}`}</Alert>}
           {about}
-          {isReferrer && <PersonCard org={org} />}
-          {overview}
-          <IntroducedSection org={org} />
-          {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
-          <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} limit={5} moreHref={`/o/${org.slug}`} />
-          <ResearchSection subject={{ kind: 'org', id: org.id }} orgId={org.id} people={contacts} />
-          {meta.bench && <WorkSection orgId={org.id} slug={org.slug} />}
+          <DrawerFields
+            side={(
+              <>
+                <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} limit={5} moreHref={`/o/${org.slug}`} />
+                <ResearchSection subject={{ kind: 'org', id: org.id }} orgId={org.id} people={contacts} />
+                {meta.bench && <WorkSection orgId={org.id} slug={org.slug} />}
+              </>
+            )}
+          >
+            {isReferrer && <PersonCard org={org} />}
+            {overview}
+            <IntroducedSection org={org} />
+            {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
+          </DrawerFields>
         </div>
         {forms}
       </FrameContext.Provider>

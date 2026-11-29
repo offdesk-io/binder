@@ -1,5 +1,6 @@
-import { Column, type ColumnProps } from '@tiagopedras/tenon'
-import { createContext, useContext, useState, type DetailsHTMLAttributes, type ReactNode } from 'react'
+import { Column, DrawerSection, type ColumnProps } from '@tiagopedras/tenon'
+import { createContext, useContext, type ReactNode } from 'react'
+import { readChoice, writeChoice } from '../../lib/remembered'
 
 /** Where an organisation's sections are drawn: on its own page, or in the drawer over a list. */
 export type Frame = 'page' | 'drawer'
@@ -7,23 +8,7 @@ export const FrameContext = createContext<Frame>('page')
 export const useFrame = () => useContext(FrameContext)
 
 const key = (id: string) => `binder.drawer.${id}`
-
-function readOpen(id: string): boolean {
-  try {
-    return localStorage.getItem(key(id)) !== 'closed'
-  } catch {
-    return true
-  }
-}
-
-function writeOpen(id: string, open: boolean) {
-  try {
-    if (open) localStorage.removeItem(key(id))
-    else localStorage.setItem(key(id), 'closed')
-  } catch {
-    // Storage can be off (a private window); the section still folds, it just isn't remembered.
-  }
-}
+const FOLD = ['open', 'closed'] as const
 
 interface SectionProps extends Pick<ColumnProps, 'count' | 'titleAfter'> {
   /** The section's element id (a link like #research points at it), and the key its open state is remembered under
@@ -35,41 +20,27 @@ interface SectionProps extends Pick<ColumnProps, 'count' | 'titleAfter'> {
 }
 
 /**
- * One section of an organisation: a Tenon Column with an h2 on the page, and in the drawer a collapsible Column
- * with an h3 whose open state is kept per device.
+ * One section of an organisation: a Tenon Column with an h2 on the page, and in the drawer a Tenon DrawerSection
+ * (a collapsible h3, like Bench's) whose open state is kept per device.
  */
 export function Section({ id, title, action, count, titleAfter, children }: SectionProps) {
   const frame = useFrame()
-  // Only the drawer folds, so only the drawer touches storage.
-  const [open, setOpen] = useState(() => frame === 'drawer' ? readOpen(id) : true)
-  // Column spreads unknown props onto its <details>; its types are HTMLAttributes, which in React 18 lack onToggle.
-  const onToggle: Pick<DetailsHTMLAttributes<HTMLDetailsElement>, 'onToggle'> = {
-    onToggle: (e) => {
-      const now = e.currentTarget.open
-      setOpen(now)
-      writeOpen(id, now)
-    },
-  }
   if (frame === 'page') {
     return <Column id={id} titleAs="h2" title={title} action={action} count={count} titleAfter={titleAfter}>{children}</Column>
   }
+  // Only the drawer folds, so only the drawer touches storage. DrawerSection reports a change only when the reader
+  // makes one, so drawing a section never writes.
   return (
-    <Column
+    <DrawerSection
       id={id}
-      titleAs="h3"
-      title={title}
+      title={<>{title}{titleAfter}</>}
       count={count}
-      titleAfter={titleAfter}
-      // A click in the summary folds the section, so a button there would too. Cancelling the click on this wrapper
-      // stops the summary's toggle; the button's own onClick has already run. It also cancels the default of anything
-      // inside it (a link would not follow, a submit would not submit), so head actions must be plain onClick buttons.
-      action={action && <span onClick={(e) => e.preventDefault()}>{action}</span>}
-      collapsible
-      open={open}
+      action={action}
+      open={readChoice(key(id), FOLD, 'open') === 'open'}
       collapseKey={id}
-      {...onToggle}
+      onToggle={(now) => writeChoice(key(id), now ? 'open' : 'closed')}
     >
       {children}
-    </Column>
+    </DrawerSection>
   )
 }

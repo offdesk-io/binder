@@ -32,7 +32,7 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
     Array.from(document.querySelectorAll<HTMLElement>('[data-org-stage]')).find((el) => el.dataset.orgStage === org.data?.status) ??
     document.getElementById('main')
   return (
-    <Drawer open title={title} onClose={onClose} returnFocus={returnFocus}>
+    <Drawer open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">
       {org.error && !org.data ? (
         <div className="tn-stack">
           <Alert tone="error" title="Could not open this organisation">{org.error.message}</Alert>

@@ -61,35 +61,51 @@ function kindSteps(kind: Kind) {
 }
 
 /** A text or date field that saves what was typed when focus leaves it or Enter is pressed (a date, when it changes),
- * and only if it differs from the record. Shows the record's value again when the save is refused. */
-function SaveField({ label: name, hint, type, value, disabled, onSave }: {
+ * and only if it differs from the record. Shows the record's value again when the save is refused. While a save is
+ * running, this field's or another's (`busy`), the field stays open, and the latest value typed is saved once it
+ * ends, against the record that save brought back. */
+function SaveField({ label: name, hint, type, value, busy, onSave }: {
   label: string
   hint?: string
   type?: 'date'
   value: string
-  disabled?: boolean
+  busy?: boolean
   onSave: (value: string) => Promise<unknown>
 }) {
   const [draft, setDraft] = useState(value)
-  useEffect(() => setDraft(value), [value])
-  // Enter and then the blur it causes must save once.
+  const [queued, setQueued] = useState<string>()
+  const [running, setRunning] = useState(false)
+  // A new record shows its value, unless a value typed since is waiting to be saved.
+  useEffect(() => { if (queued === undefined) setDraft(value) }, [value])
+  // Enter and then the blur it causes must save once: the second waits, and is dropped if it matches the record.
   const inflight = useRef(false)
   const commit = async (v: string) => {
-    if (inflight.current || v.trim() === value.trim()) return
+    if (v.trim() === value.trim()) return
+    if (inflight.current || busy) {
+      setQueued(v)
+      return
+    }
     inflight.current = true
+    setRunning(true)
     try {
       if (!(await onSave(v))) setDraft(value)
     } finally {
       inflight.current = false
+      setRunning(false)
     }
   }
+  // Once nothing is saving, the waiting value goes, through this render's commit (the new record and its updated_at).
+  useEffect(() => {
+    if (queued === undefined || busy || running) return
+    setQueued(undefined)
+    void commit(queued)
+  }, [queued, busy, running])
   return (
     <Field
       label={name}
       hint={hint}
       type={type}
       value={draft}
-      disabled={disabled}
       onChange={(e) => {
         setDraft(e.target.value)
         if (type === 'date') void commit(e.target.value)
@@ -220,14 +236,14 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <DrawerField label="Introduced by"><Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></DrawerField>
           )}
           <DrawerFieldRow>
-            <SaveField label="Next step" value={org.next_step ?? ''} disabled={busy} onSave={(v) => save({ next_step: orNull(v) })} />
-            <SaveField label="Next step due" type="date" value={org.next_step_due ?? ''} disabled={busy} onSave={(v) => save({ next_step_due: v || null })} />
+            <SaveField label="Next step" value={org.next_step ?? ''} busy={busy} onSave={(v) => save({ next_step: orNull(v) })} />
+            <SaveField label="Next step due" type="date" value={org.next_step_due ?? ''} busy={busy} onSave={(v) => save({ next_step_due: v || null })} />
           </DrawerFieldRow>
           <SaveField
             label="Tags"
             hint="Separated by commas"
             value={org.tags.join(', ')}
-            disabled={busy}
+            busy={busy}
             onSave={(v) => save({ tags: v.split(',').map((t) => t.trim()).filter(Boolean) })}
           />
         </>

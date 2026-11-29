@@ -107,3 +107,31 @@ test('in the drawer, Next step, its date and Tags save through PATCH', async () 
   await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(2))
   expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')[1].body).toMatchObject({ tags: ['a', 'b'] })
 })
+
+test('in the drawer, an edit made while another save runs is kept and saved when it ends', async () => {
+  const user = userEvent.setup()
+  const LATER = '2026-11-10T12:05:00.000000+00:00'
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let patches = 0
+  const calls = stubFetch({
+    ...detailRoutes,
+    'PATCH /api/orgs/1': async () => {
+      if (++patches > 1) return org({ next_step: 'Call', tags: ['warm', 'x'], updated_at: LATER })
+      await held
+      return org({ next_step: 'Call', tags: ['warm'], updated_at: LATER })
+    },
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.type(await screen.findByLabelText('Next step'), 'Call{Enter}')
+  await user.type(screen.getByLabelText('Tags'), ', x')
+  await user.tab()
+  expect(screen.getByLabelText('Tags')).toHaveValue('warm, x')
+  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1)
+  release()
+  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(2))
+  // Sent against the record the first save brought back, and the first field's Enter and blur saved it once.
+  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')[1].body).toEqual({ tags: ['warm', 'x'], updated_at: LATER })
+  await waitFor(() => expect(screen.getByLabelText('Tags')).toHaveValue('warm, x'))
+  expect(screen.getByLabelText('Next step')).toHaveValue('Call')
+})

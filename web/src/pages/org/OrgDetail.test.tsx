@@ -55,6 +55,33 @@ test('in the drawer, picking a kind saves it and says where the record moved', a
   expect(screen.queryByText(/moved to/)).toBeNull()
 })
 
+test('in the drawer, a move to referrer names what it cleared, and only that', async () => {
+  const user = userEvent.setup()
+  const before = org({ website: 'https://acme.example.com', sector: 'retail_ecommerce', size: null, introduced_by_id: 7,
+                       introduced_by: { id: 7, slug: 'pat', name: 'Pat', kind: 'partner' } })
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': () => before,
+    'PATCH /api/orgs/1': () => org({ kind: 'referrer', status: 'identified' }),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Referrer')
+  expect(await screen.findByText('Acme moved to Identified as a referrer. Cleared: website, sector, introducer.')).toBeInTheDocument()
+})
+
+test('in the drawer, a partner moved to lead says how many records lost their link to it', async () => {
+  const user = userEvent.setup()
+  const introduced = [1, 2].map((i) => ({ id: 10 + i, slug: `o${i}`, name: `Org ${i}`, kind: 'lead' as const, status: 'lead' }))
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': () => org({ kind: 'partner', status: 'active', introduced }),
+    'PATCH /api/orgs/1': () => org(),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Lead')
+  expect(await screen.findByText('Acme moved to Lead as a lead. Cleared: the link from 2 records it introduced.')).toBeInTheDocument()
+})
+
 test('in the drawer, a refused kind shows the message and the slider stays on the old kind', async () => {
   const user = userEvent.setup()
   stubFetch({

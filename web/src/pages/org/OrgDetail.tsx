@@ -44,6 +44,16 @@ function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
   return all.filter(([k, v]) => v && !(inDrawer && (k === 'Next step' || k === 'Tags')))
 }
 
+/** What a kind change took off the record, read from it before and after: a referrer takes no website, size or
+ * sector, a partner or referrer no introducer, and a lead or client introduces nobody. */
+function clearedBy(before: Org, after: Org): string[] {
+  const out = (['website', 'size', 'sector'] as const).filter((f) => before[f] != null && after[f] == null) as string[]
+  if (before.introduced_by_id != null && after.introduced_by_id == null) out.push('introducer')
+  const unlinked = before.introduced.length - after.introduced.length
+  if (unlinked > 0) out.push(`the link from ${unlinked} record${unlinked === 1 ? '' : 's'} it introduced`)
+  return out
+}
+
 /** Kinds a drawer can switch between. A client shows as itself, as the last step, and picking it does nothing. */
 function kindSteps(kind: Kind) {
   const kinds: Kind[] = kind === 'client' ? ['lead', 'partner', 'referrer', 'client'] : ['lead', 'partner', 'referrer']
@@ -164,11 +174,15 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     await save({ status })
   }
 
-  /** A new kind takes that kind's first status, so say so. A client cannot be picked here. */
+  /** A new kind takes that kind's first status, so say so, and name what the move cleared. A client cannot be
+   * picked here. */
   async function changeKind(kind: string) {
     if (kind === org.kind || kind === 'client') return
     const saved = await save({ kind: kind as Kind })
-    if (saved) setMoved(`${saved.name} moved to ${label(saved.status)} as a ${KIND_LABEL[saved.kind].toLowerCase()}.`)
+    if (!saved) return
+    const cleared = clearedBy(org, saved)
+    setMoved(`${saved.name} moved to ${label(saved.status)} as a ${KIND_LABEL[saved.kind].toLowerCase()}.`
+      + (cleared.length ? ` Cleared: ${cleared.join(', ')}.` : ''))
   }
 
   /** Back to where this kind of record lives: Clients for a client, the Pipeline for the rest, on the segment

@@ -669,14 +669,16 @@ test('a segment with nobody in it says so', async () => {
   expect(await screen.findByText('No referrers yet.')).toBeInTheDocument()
 })
 
-test('Board: Won is the last column, its cards open the drawer but cannot be dragged', async () => {
-  stubFetch(segmentRoutes)
+test('Board: Won is the last column, its cards open the drawer but cannot be dragged out', async () => {
+  const calls = stubFetch(segmentRoutes)
   await openColumns()
   const columns = screen.getAllByRole('heading', { level: 2 })
   expect(columns[columns.length - 1]).toHaveTextContent('Won')
-  const card = within(columnOf('Won')).getByRole('link', { name: 'Winner' }).closest('.tenon-card') as HTMLElement
-  expect(card.closest('[draggable="true"]')).toBeNull()
-  expect(card.getAttribute('draggable')).not.toBe('true')
+  expect(within(columnOf('Won')).getByRole('link', { name: 'Winner' })).toBeInTheDocument()
+  // The board lifts the card, but Won takes no card out: the drop is refused and nothing is saved.
+  drag('Winner', 'Lead')
+  expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
+  expect(within(columnOf('Won')).getByRole('link', { name: 'Winner' })).toBeInTheDocument()
   expect(within(columnOf('Lead')).getByRole('link', { name: 'Acme' }).closest('[draggable="true"]')).not.toBeNull()
 })
 

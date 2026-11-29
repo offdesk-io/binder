@@ -14,11 +14,14 @@ const introducers = {
 }
 const writes = <C extends { key: string }>(calls: C[]) => calls.filter((c) => !c.key.startsWith('GET '))
 
-test('orgBody trims, splits tags and turns empty into null', () => {
-  const f = { ...orgForm(undefined, SESSION.me, SESSION.meta.owners), name: ' Acme ', tags: 'design, , retail', value: '1200', website: ' ' }
+test('orgBody trims and turns empty into null, and leaves tags and the next step to the drawer', () => {
+  const f = { ...orgForm(undefined, SESSION.me, SESSION.meta.owners), name: ' Acme ', value: '1200', website: ' ', phone: ' +44 1 ' }
   expect(orgBody(f)).toMatchObject({
-    name: 'Acme', tags: ['design', 'retail'], value_estimate: 1200, website: null, owner_email: 'ana@example.com',
+    name: 'Acme', phone: '+44 1', value_estimate: 1200, website: null, owner_email: 'ana@example.com',
   })
+  expect(orgBody(f)).not.toHaveProperty('tags')
+  expect(orgBody(f)).not.toHaveProperty('next_step')
+  expect(orgBody({ ...f, kind: 'referrer' })).not.toHaveProperty('phone')
   expect(orgBody({ ...f, value: '' }).value_estimate).toBeNull()
 })
 
@@ -30,7 +33,8 @@ test('a new organisation is posted as a lead owned by me', async () => {
   await user.type(screen.getByLabelText(/^Name/), 'Acme')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(onSaved).toHaveBeenCalled())
-  expect(writes(calls)[0].body).toMatchObject({ name: 'Acme', kind: 'lead', owner_email: 'ana@example.com', tags: [] })
+  expect(writes(calls)[0].body).toMatchObject({ name: 'Acme', kind: 'lead', owner_email: 'ana@example.com' })
+  expect(writes(calls)[0].body).not.toHaveProperty('tags')
   expect(writes(calls)[0].body).not.toHaveProperty('introduced_by_id')
 })
 
@@ -227,7 +231,27 @@ test('a referrer is a person: its form has email, phone, LinkedIn and Works at, 
   expect(screen.queryByRole('button', { name: 'Sector' })).toBeNull()
   await user.click(screen.getByRole('radio', { name: 'Lead' }))
   expect(screen.getByLabelText('Website')).toBeInTheDocument()
-  expect(screen.queryByLabelText('Phone')).toBeNull()
+  // A lead's phone is its own, not a person's.
+  expect(screen.getByLabelText('Phone')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Email')).toBeNull()
+})
+
+test('the form has no Next step, date or Tags, and its sections run General, Details, Contact, Owner', () => {
+  stubFetch(introducers)
+  renderApp(<OrgForm open onClose={() => {}} onSaved={() => {}} />)
+  for (const l of ['Next step', 'Next step due', 'Tags']) expect(screen.queryByLabelText(l)).toBeNull()
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['General', 'Details', 'Contact', 'Owner'])
+})
+
+test('a lead\'s phone is sent as its own phone', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ ...introducers, 'PATCH /api/orgs/1': () => org() })
+  const mine = org()
+  renderApp(<OrgForm open org={mine} onClose={() => {}} onSaved={() => {}} />)
+  await user.type(screen.getByLabelText('Phone'), '+44 20 7946 0000')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(writes(calls)).toHaveLength(1))
+  expect(writes(calls)[0].body).toEqual({ phone: '+44 20 7946 0000', updated_at: mine.updated_at })
 })
 
 test('a new referrer posts its person fields and works-at, and no website, size or sector', async () => {

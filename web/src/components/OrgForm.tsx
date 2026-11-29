@@ -1,4 +1,4 @@
-import { Alert, Button, Dropdown, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, Button, DrawerSection, Dropdown, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -16,15 +16,14 @@ export interface OrgFormState {
   introduced_by: string
   owner_email: string
   website: string
+  /** The organisation's own number; a referrer's is `person_phone`. */
+  phone: string
   sector: string
   size: string
   location: string
   source: string
   value: string
-  tags: string
   summary: string
-  next_step: string
-  next_step_due: string
   /** What they do; for a referrer, where they work. */
   description: string
   /** A referrer's own details, kept on its primary contact. */
@@ -41,15 +40,13 @@ export function orgForm(org: Org | undefined, me: Who, owners: Owner[]): OrgForm
     introduced_by: org?.introduced_by_id == null ? '' : String(org.introduced_by_id),
     owner_email: org ? text(org.owner_email) : owners.some((o) => o.email === me.email) ? me.email : '',
     website: text(org?.website),
+    phone: text(org?.phone),
     sector: text(org?.sector),
     size: text(org?.size),
     location: text(org?.location),
     source: text(org?.source),
     value: org?.value_estimate == null ? '' : String(org.value_estimate),
-    tags: (org?.tags ?? []).join(', '),
     summary: text(org?.summary),
-    next_step: text(org?.next_step),
-    next_step_due: text(org?.next_step_due),
     description: text(org?.description),
     person_email: text(org?.person?.email),
     person_phone: text(org?.person?.phone),
@@ -59,7 +56,8 @@ export function orgForm(org: Org | undefined, me: Who, owners: Owner[]): OrgForm
 
 /** What the form writes to the record. A referrer is a person: it has no website, size or sector, so the body
  * leaves them out rather than sending them. */
-export type OrgBody = Omit<OrgFields, 'website' | 'size' | 'sector'> & Partial<Pick<OrgFields, 'website' | 'size' | 'sector'>> & {
+export type OrgBody = Omit<OrgFields, 'website' | 'size' | 'sector' | 'phone' | 'tags' | 'next_step' | 'next_step_due'>
+  & Partial<Pick<OrgFields, 'website' | 'size' | 'sector' | 'phone'>> & {
   description: string | null
 }
 
@@ -67,7 +65,7 @@ export function orgBody(f: OrgFormState): OrgBody {
   const value = f.value.trim() === '' ? null : Number(f.value)
   const company = f.kind === 'referrer'
     ? {}
-    : { website: orNull(f.website), sector: orNull(f.sector), size: orNull(f.size) }
+    : { website: orNull(f.website), phone: orNull(f.phone), sector: orNull(f.sector), size: orNull(f.size) }
   return {
     name: f.name.trim(),
     owner_email: orNull(f.owner_email),
@@ -76,10 +74,7 @@ export function orgBody(f: OrgFormState): OrgBody {
     location: orNull(f.location),
     source: orNull(f.source),
     value_estimate: value !== null && Number.isFinite(value) ? value : null,
-    tags: f.tags.split(',').map((t) => t.trim()).filter(Boolean),
     summary: orNull(f.summary),
-    next_step: orNull(f.next_step),
-    next_step_due: f.next_step_due || null,
   }
 }
 
@@ -249,67 +244,75 @@ export function OrgForm({ open, org, onClose, onSaved, onDeleted }: Props) {
     >
       <form id="org-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
         {error && <Alert tone="error">{error}</Alert>}
-        <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
-        <div className="tenon-field">
-          <span className="tenon-field__label">Kind</span>
-          <SegmentedControl
-            aria-label="Kind"
-            value={form.kind}
-            onChange={(kind) => setForm((f) => ({ ...f, kind }))}
-            options={KINDS}
-          />
-        </div>
-        {isIntroduced(form.kind) && (
+        <DrawerSection title="General" collapsible={false} layout="form">
+          <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
+          <Field label="Summary" multiline rows={3} value={form.summary} onChange={set('summary')} />
+          <Field label={referrer ? 'Works at' : 'What they do'} value={form.description} onChange={set('description')} />
+        </DrawerSection>
+        <DrawerSection title="Details" collapsible={false} layout="form">
           <div className="tenon-field">
-            <span className="tenon-field__label">Introduced by</span>
-            <Dropdown
-              aria-label="Introduced by"
-              value={form.introduced_by}
-              onChange={(v) => setForm((f) => ({ ...f, introduced_by: v }))}
-              options={introducerOptions(introducers, base)}
+            <span className="tenon-field__label">Kind</span>
+            <SegmentedControl
+              aria-label="Kind"
+              value={form.kind}
+              onChange={(kind) => setForm((f) => ({ ...f, kind }))}
+              options={KINDS}
             />
           </div>
-        )}
-        {referrer && (
-          <>
-            <Field label="Email" type="email" value={form.person_email} onChange={set('person_email')} />
-            <Field label="Phone" type="tel" value={form.person_phone} onChange={set('person_phone')} />
-            <Field label="LinkedIn" value={form.person_linkedin} onChange={set('person_linkedin')} />
-            <Field label="Works at" value={form.description} onChange={set('description')} />
-          </>
-        )}
-        <div className="tenon-field">
-          <span className="tenon-field__label">Handled by</span>
-          <Dropdown
-            aria-label="Handled by"
-            value={form.owner_email}
-            onChange={(v) => setForm((f) => ({ ...f, owner_email: v }))}
-            options={handledByOptions(meta.owners, base)}
-          />
-        </div>
-        {!referrer && (
-          <>
-            <Field label="Website" value={form.website} onChange={set('website')} />
+          {!referrer && (
+            <>
+              <div className="tenon-field">
+                <span className="tenon-field__label">Sector</span>
+                <Dropdown
+                  aria-label="Sector"
+                  value={form.sector}
+                  onChange={(v) => setForm((f) => ({ ...f, sector: v }))}
+                  options={sectorOptions(meta.sectors, base)}
+                />
+              </div>
+              <Field label="Size" value={form.size} onChange={set('size')} />
+            </>
+          )}
+          <Field label="Location" value={form.location} onChange={set('location')} />
+          <Field label="Source" hint="How they came to us" value={form.source} onChange={set('source')} />
+          <Field label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />
+          {isIntroduced(form.kind) && (
             <div className="tenon-field">
-              <span className="tenon-field__label">Sector</span>
+              <span className="tenon-field__label">Introduced by</span>
               <Dropdown
-                aria-label="Sector"
-                value={form.sector}
-                onChange={(v) => setForm((f) => ({ ...f, sector: v }))}
-                options={sectorOptions(meta.sectors, base)}
+                aria-label="Introduced by"
+                value={form.introduced_by}
+                onChange={(v) => setForm((f) => ({ ...f, introduced_by: v }))}
+                options={introducerOptions(introducers, base)}
               />
             </div>
-            <Field label="Size" value={form.size} onChange={set('size')} />
-            <Field label="What they do" value={form.description} onChange={set('description')} />
-          </>
-        )}
-        <Field label="Location" value={form.location} onChange={set('location')} />
-        <Field label="Source" hint="How they came to us" value={form.source} onChange={set('source')} />
-        <Field label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />
-        <Field label="Tags" hint="Separated by commas" value={form.tags} onChange={set('tags')} />
-        <Field label="Summary" multiline rows={3} value={form.summary} onChange={set('summary')} />
-        <Field label="Next step" value={form.next_step} onChange={set('next_step')} />
-        <Field label="Next step due" type="date" value={form.next_step_due} onChange={set('next_step_due')} />
+          )}
+        </DrawerSection>
+        <DrawerSection title="Contact" collapsible={false} layout="form">
+          {referrer ? (
+            <>
+              <Field label="Email" type="email" value={form.person_email} onChange={set('person_email')} />
+              <Field label="Phone" type="tel" value={form.person_phone} onChange={set('person_phone')} />
+              <Field label="LinkedIn" value={form.person_linkedin} onChange={set('person_linkedin')} />
+            </>
+          ) : (
+            <>
+              <Field label="Website" value={form.website} onChange={set('website')} />
+              <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
+            </>
+          )}
+        </DrawerSection>
+        <DrawerSection title="Owner" collapsible={false} layout="form">
+          <div className="tenon-field">
+            <span className="tenon-field__label">Handled by</span>
+            <Dropdown
+              aria-label="Handled by"
+              value={form.owner_email}
+              onChange={(v) => setForm((f) => ({ ...f, owner_email: v }))}
+              options={handledByOptions(meta.owners, base)}
+            />
+          </div>
+        </DrawerSection>
       </form>
     </Modal>
   )

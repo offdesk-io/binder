@@ -69,12 +69,6 @@ a.tenon-button:hover { text-decoration: none; }
 
 /* The drawer's tools: in its head (the slot), or in a row of the body when there is no drawer around. */
 .tn-custom-drawer-tools { gap: var(--tenon-dimension-075); }
-.tn-custom-drawer-tools .tn-custom-status,
-.tenon-drawer__tools .tn-custom-status { min-width: 10rem; }
-@media (max-width: 767px) {
-  .tn-custom-drawer-tools .tn-custom-status,
-  .tenon-drawer__tools .tn-custom-status { min-width: 0; }
-}
 
 /* The page under the header: full width, 16px gutters. */
 .tn-custom-main {

@@ -1,4 +1,4 @@
-import { Alert, Button, ColumnEmpty, DrawerFields, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
+import { Alert, Button, ColumnEmpty, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -13,6 +13,7 @@ import { ResearchSection } from '../../components/ResearchSection'
 import { StatusPicker } from '../../components/StatusPicker'
 import { stageColour } from '../../lib/colour'
 import { ago, label, money, safeHref } from '../../lib/format'
+import { statusesOf } from '../../lib/kinds'
 import { ownerName } from '../../lib/owners'
 import { sectorLabel } from '../../lib/sectors'
 import { saveErrorText } from '../../lib/forms'
@@ -128,6 +129,18 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
   const overview = (
     <Section id="overview" title="Overview">
+      {frame === 'drawer' && (
+        <>
+          <DrawerFieldRow>
+            <DrawerField label="Type">{label(org.kind)}</DrawerField>
+            <DrawerField label="Handled by">{ownerName(meta.owners, org.owner_email)}</DrawerField>
+          </DrawerFieldRow>
+          {org.website && <DrawerField label="Website">{siteLink}</DrawerField>}
+          {org.introduced_by && (
+            <DrawerField label="Introduced by"><Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></DrawerField>
+          )}
+        </>
+      )}
       {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <ColumnEmpty>No summary yet.</ColumnEmpty>}
       <dl className="tn-custom-facts">
         {facts(org).map(([k, v]) => (
@@ -167,7 +180,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     // no slot, and they stay in the body.
     const tools = (
       <>
-        <StatusPicker org={org} aria="Status" onChange={(s) => void changeStatus(s)} disabled={busy} />
         <Button size="sm" variant="primary" onClick={() => setLog('new')}>Log</Button>
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
         <Link className="tenon-button tenon-button--ghost tenon-button--sm" to={`/o/${org.slug}`}>Open page</Link>
@@ -181,8 +193,17 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           ) : (
             toolsSlot && createPortal(tools, toolsSlot)
           )}
-          {caption}
           {(notice ?? refreshError) && <Alert tone="error">{notice ?? `Could not refresh: ${refreshError}`}</Alert>}
+          <DrawerField label="Stage">
+            <StepSlider
+              aria-label="Status"
+              steps={statusesOf(meta, org.kind).map((st) => ({ value: st, label: label(st) }))}
+              value={org.status}
+              disabled={busy}
+              selectOnNarrow
+              onChange={(st) => void changeStatus(st)}
+            />
+          </DrawerField>
           {about}
           <DrawerFields
             side={(

@@ -180,7 +180,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     // no slot, and they stay in the body.
     const tools = (
       <>
-        <Button size="sm" variant="primary" onClick={() => setLog('new')}>Log</Button>
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
         <Link className="tenon-button tenon-button--ghost tenon-button--sm" to={`/o/${org.slug}`}>Open page</Link>
       </>
@@ -208,7 +207,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           <DrawerFields
             side={(
               <>
-                <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} limit={5} moreHref={`/o/${org.slug}`} />
+                <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} limit={5} moreHref={`/o/${org.slug}`} onLog={() => setLog('new')} />
                 <ResearchSection subject={{ kind: 'org', id: org.id }} orgId={org.id} people={contacts} />
                 {meta.bench && <WorkSection orgId={org.id} slug={org.slug} />}
               </>

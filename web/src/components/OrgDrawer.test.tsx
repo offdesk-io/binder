@@ -29,7 +29,7 @@ test('a slug loads the organisation into a drawer named after it', async () => {
   expect(screen.getByText('Retail')).toBeInTheDocument()
 })
 
-test('Log, Edit and Open page sit in the drawer head, not its body; the stage slider is at the top of the body', async () => {
+test('Edit and Open page sit in the drawer head, Log in the Timeline heading; the stage slider is at the top of the body', async () => {
   stubFetch(routes)
   renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
   const dialog = await screen.findByRole('dialog', { name: 'Acme' })
@@ -38,12 +38,15 @@ test('Log, Edit and Open page sit in the drawer head, not its body; the stage sl
   const open = await within(head).findByRole('link', { name: 'Open page' })
   expect(open).toHaveAttribute('href', '/o/acme')
   expect(open).toHaveClass('tenon-button')
-  for (const name of ['Log', 'Edit']) {
+  for (const name of ['Edit']) {
     expect(within(head).getByRole('button', { name })).toBeInTheDocument()
     expect(within(body).queryByRole('button', { name })).toBeNull()
   }
   expect(within(body).queryByRole('link', { name: 'Open page' })).toBeNull()
   expect(within(head).queryByRole('button', { name: 'Status' })).toBeNull()
+  expect(within(head).queryByRole('button', { name: 'Log' })).toBeNull()
+  const timeline = body.querySelector('#timeline') as HTMLElement
+  expect(within(timeline).getByRole('button', { name: 'Log' }).closest('summary')).not.toBeNull()
   const stage = within(body).getByRole('slider', { name: 'Status' })
   expect(stage).toHaveAttribute('aria-valuetext', 'Lead')
   expect(body.querySelector('.tenon-drawer-section')!.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()

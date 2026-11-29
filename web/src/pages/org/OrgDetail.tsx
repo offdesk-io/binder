@@ -1,10 +1,10 @@
-import { Alert, Button, ColumnEmpty, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
+import { Alert, Button, ColumnEmpty, DrawerField, DrawerFieldRow, DrawerFields, Field, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
-import type { Org, TimelineInteraction } from '../../api/types'
+import type { Kind, Org, OrgPatch, TimelineInteraction } from '../../api/types'
 import { useSession } from '../../app/session'
 import { NextStep } from '../../components/OrgCard'
 import { OrgForm } from '../../components/OrgForm'
@@ -13,10 +13,10 @@ import { ResearchSection } from '../../components/ResearchSection'
 import { StatusPicker } from '../../components/StatusPicker'
 import { stageColour } from '../../lib/colour'
 import { ago, label, money, safeHref } from '../../lib/format'
-import { statusesOf } from '../../lib/kinds'
+import { KIND_LABEL, statusesOf } from '../../lib/kinds'
 import { ownerName } from '../../lib/owners'
 import { sectorLabel } from '../../lib/sectors'
-import { saveErrorText } from '../../lib/forms'
+import { orNull, saveErrorText } from '../../lib/forms'
 import { SEGMENT_KEY } from '../../lib/pipeline'
 import { writeChoice } from '../../lib/remembered'
 import { useApi } from '../../lib/useApi'
@@ -29,7 +29,7 @@ import { TimelineSection } from './TimelineSection'
 import { WorkSection } from './WorkSection'
 
 /** The facts under the overview, value and last contact first. */
-function facts(org: Org): [string, ReactNode][] {
+function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
   const all: [string, ReactNode][] = [
     ['Next step', org.next_step ? <NextStep org={org} /> : null],
     ['Value', org.value_estimate != null ? money(org.value_estimate) : null],
@@ -40,7 +40,54 @@ function facts(org: Org): [string, ReactNode][] {
     ['Source', org.source],
     ['Tags', org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : null],
   ]
-  return all.filter(([, v]) => v)
+  // In the drawer Next step and Tags are editable fields above these, so they are not listed twice.
+  return all.filter(([k, v]) => v && !(inDrawer && (k === 'Next step' || k === 'Tags')))
+}
+
+/** Kinds a drawer can switch between. A client shows as itself, as the last step, and picking it does nothing. */
+function kindSteps(kind: Kind) {
+  const kinds: Kind[] = kind === 'client' ? ['lead', 'partner', 'referrer', 'client'] : ['lead', 'partner', 'referrer']
+  return kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))
+}
+
+/** A text or date field that saves what was typed when focus leaves it or Enter is pressed (a date, when it changes),
+ * and only if it differs from the record. Shows the record's value again when the save is refused. */
+function SaveField({ label: name, hint, type, value, disabled, onSave }: {
+  label: string
+  hint?: string
+  type?: 'date'
+  value: string
+  disabled?: boolean
+  onSave: (value: string) => Promise<unknown>
+}) {
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+  // Enter and then the blur it causes must save once.
+  const inflight = useRef(false)
+  const commit = async (v: string) => {
+    if (inflight.current || v.trim() === value.trim()) return
+    inflight.current = true
+    try {
+      if (!(await onSave(v))) setDraft(value)
+    } finally {
+      inflight.current = false
+    }
+  }
+  return (
+    <Field
+      label={name}
+      hint={hint}
+      type={type}
+      value={draft}
+      disabled={disabled}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        if (type === 'date') void commit(e.target.value)
+      }}
+      onBlur={() => { if (type !== 'date') void commit(draft) }}
+      onKeyDown={(e) => { if (e.key === 'Enter' && type !== 'date') void commit(draft) }}
+    />
+  )
 }
 
 interface Props {
@@ -68,6 +115,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string>()
+  const [moved, setMoved] = useState<string>()
   const [log, setLog] = useState<'new' | TimelineInteraction>()
   const afterLog = () => {
     setLog(undefined)
@@ -89,20 +137,38 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     onChangedRef.current?.(org)
   }, [org])
 
-  async function changeStatus(status: string) {
-    if (status === org.status || busy) return
+  /** Saves a change through the one path every edit takes, with the conflict handling. Gives back the saved record,
+   * or nothing when it was refused (the message is in the notice and the record on screen is unchanged). */
+  async function save(patch: Omit<OrgPatch, 'updated_at'>): Promise<Org | undefined> {
+    if (busy) return undefined
     setBusy(true)
     setNotice(undefined)
+    setMoved(undefined)
     try {
-      setOrg(await api.patchOrg(org.id, { updated_at: org.updated_at, status }))
+      const saved = await api.patchOrg(org.id, { ...patch, updated_at: org.updated_at })
+      setOrg(saved)
       timeline.reload()
+      return saved
     } catch (e) {
       setNotice(saveErrorText(e))
       if (e instanceof ApiError && e.status === 409 && e.current) setOrg(e.current as Org)
       else reloadOrg()
+      return undefined
     } finally {
       setBusy(false)
     }
+  }
+
+  async function changeStatus(status: string) {
+    if (status === org.status) return
+    await save({ status })
+  }
+
+  /** A new kind takes that kind's first status, so say so. A client cannot be picked here. */
+  async function changeKind(kind: string) {
+    if (kind === org.kind || kind === 'client') return
+    const saved = await save({ kind: kind as Kind })
+    if (saved) setMoved(`${saved.name} moved to ${label(saved.status)} as a ${KIND_LABEL[saved.kind].toLowerCase()}.`)
   }
 
   /** Back to where this kind of record lives: Clients for a client, the Pipeline for the rest, on the segment
@@ -139,11 +205,22 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           {org.introduced_by && (
             <DrawerField label="Introduced by"><Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></DrawerField>
           )}
+          <DrawerFieldRow>
+            <SaveField label="Next step" value={org.next_step ?? ''} disabled={busy} onSave={(v) => save({ next_step: orNull(v) })} />
+            <SaveField label="Next step due" type="date" value={org.next_step_due ?? ''} disabled={busy} onSave={(v) => save({ next_step_due: v || null })} />
+          </DrawerFieldRow>
+          <SaveField
+            label="Tags"
+            hint="Separated by commas"
+            value={org.tags.join(', ')}
+            disabled={busy}
+            onSave={(v) => save({ tags: v.split(',').map((t) => t.trim()).filter(Boolean) })}
+          />
         </>
       )}
       {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <ColumnEmpty>No summary yet.</ColumnEmpty>}
       <dl className="tn-custom-facts">
-        {facts(org).map(([k, v]) => (
+        {facts(org, frame === 'drawer').map(([k, v]) => (
           <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
         ))}
       </dl>
@@ -193,6 +270,21 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             toolsSlot && createPortal(tools, toolsSlot)
           )}
           {(notice ?? refreshError) && <Alert tone="error">{notice ?? `Could not refresh: ${refreshError}`}</Alert>}
+          {moved && (
+            <Alert tone="warning" actions={<Button size="sm" variant="secondary" onClick={() => setMoved(undefined)}>Dismiss</Button>}>
+              {moved}
+            </Alert>
+          )}
+          <DrawerField label="Kind">
+            <StepSlider
+              aria-label="Kind"
+              steps={kindSteps(org.kind)}
+              value={org.kind}
+              disabled={busy}
+              selectOnNarrow
+              onChange={(k) => void changeKind(k)}
+            />
+          </DrawerField>
           <DrawerField label="Stage">
             <StepSlider
               aria-label="Status"

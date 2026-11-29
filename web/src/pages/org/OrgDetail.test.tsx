@@ -35,3 +35,48 @@ test('in the drawer, saving a log reports the reloaded record with its new last 
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
   expect(onChanged.mock.calls[0][0].last_contact).toBe(AT)
 })
+
+const detailRoutes = {
+  'GET /api/orgs/by-slug/acme': () => org({ tags: ['warm'] }),
+  'GET /api/orgs/1/contacts': () => [],
+  'GET /api/orgs/1/timeline': () => [],
+  'GET /api/orgs/1/research': () => [],
+  'GET /api/orgs/1/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
+}
+
+test('in the drawer, picking a kind saves it and says where the record moved', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ ...detailRoutes, 'PATCH /api/orgs/1': () => org({ kind: 'partner', status: 'identified' }) })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Partner')
+  expect(await screen.findByText('Acme moved to Identified as a partner.')).toBeInTheDocument()
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toEqual({ kind: 'partner', updated_at: expect.any(String) })
+  await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+  expect(screen.queryByText(/moved to/)).toBeNull()
+})
+
+test('in the drawer, a refused kind shows the message and the slider stays on the old kind', async () => {
+  const user = userEvent.setup()
+  stubFetch({
+    ...detailRoutes,
+    'PATCH /api/orgs/1': () => new Response(JSON.stringify({ detail: 'A record that introduces others cannot become a lead' }), { status: 422 }),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Referrer')
+  expect(await screen.findByText(/cannot become a lead/)).toBeInTheDocument()
+  expect(screen.getByRole('slider', { name: 'Kind' })).toHaveAttribute('aria-valuetext', 'Lead')
+})
+
+test('in the drawer, Next step, its date and Tags save through PATCH', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ ...detailRoutes, 'PATCH /api/orgs/1': () => org({ next_step: 'Call' }) })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.type(await screen.findByLabelText('Next step'), 'Call{Enter}')
+  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1))
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toMatchObject({ next_step: 'Call' })
+  await user.clear(screen.getByLabelText('Tags'))
+  await user.type(screen.getByLabelText('Tags'), 'a, b')
+  await user.tab()
+  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(2))
+  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')[1].body).toMatchObject({ tags: ['a', 'b'] })
+})

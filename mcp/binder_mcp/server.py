@@ -39,6 +39,33 @@ DATE = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
 SLUG = {"type": "string", "minLength": 1, "description": "The organisation's slug, as binder.find shows it."}
 UPDATED_AT = {"type": "string", "minLength": 1,
               "description": "The record's updated_at, exactly as binder.org showed it."}
+TEXT = {"type": "string", "minLength": 1}
+CLEARABLE = {"type": ["string", "null"], "description": "Or null to clear it."}
+ORG_FIELDS = {
+    "website": dict(TEXT, description="Its website, https://..."),
+    # Binder's own list (binder/statuses.py, SECTORS); the MCP package does not import Binder, so it is copied here.
+    "sector": {"type": "string", "enum": ["manufacturing", "consulting", "technology", "retail_ecommerce",
+                                          "healthcare", "construction_installations", "finance"],
+               "description": "Its sector, the nearest of Binder's."},
+    "location": dict(TEXT, description="Where it is: a city, a country."),
+    "description": dict(TEXT, description="A short description of the organisation."),
+    "source": dict(TEXT, description="How it came to us, in a few words."),
+    "summary": dict(TEXT, description="Where things stand with it, in a few sentences."),
+    "owner_email": dict(TEXT, description="Who handles it: a team member's email."),
+    "value_estimate": {"type": "number", "description": "What the work could be worth, a number."},
+    "tags": {"type": "array", "items": TEXT, "description": "Short labels."},
+    "introduced_by": dict(TEXT, description="The slug of the referrer or partner who introduced it (binder.find "
+                                            "or binder.people gives it)."),
+}
+CONTACT_FIELDS = {
+    "role": dict(TEXT, description="Their role there."),
+    "email": dict(TEXT, description="Their email."),
+    "phone": dict(TEXT, description="Their phone number."),
+    "linkedin_url": dict(TEXT, description="Their LinkedIn profile, https://..."),
+    "notes": dict(TEXT, description="Anything worth keeping about them."),
+    "is_primary": {"type": "boolean", "description": "The main contact there."},
+    "connector": {"type": "boolean", "description": "A key person: someone who opens doors, to thank and keep close."},
+}
 
 
 class Failed(Exception):
@@ -104,6 +131,29 @@ TOOLS = [
                                                     "them). For a lead, won makes it an active client."},
         "updated_at": UPDATED_AT}, ["slug", "status", "updated_at"]),
         description="Move an organisation to another stage of its pipeline."),
+    types.Tool(name="add_org", annotations=WRITE, input_schema=_obj(dict({
+        "name": dict(TEXT, description="Its name."),
+        "kind": {"type": "string", "enum": KINDS, "description": "What it is to us (default lead)."},
+        "next_step": dict(TEXT, description="The next step, if one is agreed."),
+        "next_step_due": DATE}, **ORG_FIELDS), ["name"]),
+        description="Add an organisation to Binder: a new lead (the default), client, partner or referrer, with "
+                    "what is known about it. Call binder.find first: it refuses a name Binder already has."),
+    types.Tool(name="edit_org", annotations=WRITE, input_schema=_obj(dict({
+        "slug": SLUG, "updated_at": UPDATED_AT,
+        "name": dict(TEXT, description="Its new name.")},
+        **{k: dict(v, type=[v["type"], "null"], description=v["description"] + " Null clears it.",
+                   **({"enum": v["enum"] + [None]} if "enum" in v else {}))
+           for k, v in ORG_FIELDS.items()}), ["slug", "updated_at"]),
+        description="Change an organisation's details: its name, website, sector, location, description, source, "
+                    "summary, who handles it, its value estimate, tags or who introduced it. Give only what "
+                    "changes. Its stage is binder.move and its next step binder.next_step."),
+    types.Tool(name="add_contact", annotations=WRITE, input_schema=_obj(dict({
+        "slug": SLUG, "name": dict(TEXT, description="Their name.")}, **CONTACT_FIELDS), ["slug", "name"]),
+        description="Add a contact (a person) to an organisation."),
+    types.Tool(name="edit_contact", annotations=WRITE, input_schema=_obj(dict({
+        "id": {"type": "integer", "description": "The contact's id (#n in binder.org)."},
+        "name": dict(TEXT, description="Their new name.")}, **CONTACT_FIELDS), ["id"]),
+        description="Change a contact's details. Give only what changes."),
 ]
 TOOL_NAMES = {t.name for t in TOOLS}
 
@@ -329,20 +379,71 @@ async def move(b: Binder, args: Dict[str, Any]) -> str:
     return "%s. updated_at: %s" % (said, o["updated_at"])
 
 
+async def _introducer(b: Binder, args: Dict[str, Any], body: Dict[str, Any]) -> None:
+    if "introduced_by" in args:
+        slug = args["introduced_by"]
+        body["introduced_by_id"] = None if slug is None else (await b.org(slug))["id"]
+
+
+async def add_org(b: Binder, args: Dict[str, Any]) -> str:
+    name = " ".join(args["name"].split())
+    same = [o for o in await b.request("GET", "/api/orgs", params={"q": name})
+            if o["name"].strip().lower() == name.lower()]
+    if same:
+        raise Failed("Binder already has %s; read it with binder.org rather than adding it again." % _name(same[0]))
+    body = {k: v for k, v in args.items() if k != "introduced_by"}
+    body["name"] = name
+    await _introducer(b, args, body)
+    o = await b.request("POST", "/api/orgs", json=body)
+    return "Added %s to Binder: %s, %s. updated_at: %s" % (_name(o), o["kind"], o["status"], o["updated_at"])
+
+
+async def edit_org(b: Binder, args: Dict[str, Any]) -> str:
+    o = await b.org(args["slug"])
+    body = {k: v for k, v in args.items() if k not in ("slug", "introduced_by")}
+    await _introducer(b, args, body)
+    if len(body) == 1:
+        raise Failed("Nothing to change: give one of its details.")
+    o = await b.request("PATCH", "/api/orgs/%d" % o["id"], json=body)
+    what = ", ".join(k for k in args if k not in ("slug", "updated_at"))
+    return "Changed %s on %s. updated_at: %s" % (what, _name(o), o["updated_at"])
+
+
+async def add_contact(b: Binder, args: Dict[str, Any]) -> str:
+    o = await b.org(args["slug"])
+    c = await b.request("POST", "/api/orgs/%d/contacts" % o["id"], json={k: v for k, v in args.items() if k != "slug"})
+    return "Added #%d %s to %s." % (c["id"], c["name"], _name(o))
+
+
+async def edit_contact(b: Binder, args: Dict[str, Any]) -> str:
+    body = {k: v for k, v in args.items() if k != "id"}
+    if not body:
+        raise Failed("Nothing to change: give one of their details.")
+    now = await b.request("GET", "/api/contacts/%d" % args["id"])
+    c = await b.request("PATCH", "/api/contacts/%d" % args["id"], json=dict(body, updated_at=now["updated_at"]))
+    return "Changed %s on #%d %s." % (", ".join(body), c["id"], c["name"])
+
+
 HANDLERS: Dict[str, Callable[[Binder, Dict[str, Any]], Awaitable[str]]] = {
     "find": find, "org": org, "pipeline": pipeline, "people": people, "ref": ref,
     "log": log, "next_step": next_step, "move": move,
+    "add_org": add_org, "edit_org": edit_org, "add_contact": add_contact, "edit_contact": edit_contact,
 }
 
 
 def _fits(value: Any, schema: Dict[str, Any]) -> bool:
     """The few JSON Schema rules these tools use: type (one or a list), enum, pattern, minLength, items, anyOf."""
+    if value is None and "null" not in ([schema.get("type")] if isinstance(schema.get("type"), str)
+                                        else schema.get("type") or []) and "anyOf" not in schema:
+        return False
     if "anyOf" in schema:
         return any(_fits(value, s) for s in schema["anyOf"])
     types_ = schema.get("type")
     types_ = [types_] if isinstance(types_, str) else types_ or []
     ok = {"string": lambda v: isinstance(v, str), "null": lambda v: v is None,
           "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+          "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
+          "boolean": lambda v: isinstance(v, bool),
           "array": lambda v: isinstance(v, list)}
     if types_ and not any(ok[t](value) for t in types_):
         return False

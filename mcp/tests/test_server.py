@@ -10,7 +10,7 @@ from conftest import meta, token
 pytestmark = pytest.mark.anyio
 
 READS = {"find", "org", "pipeline", "people", "ref"}
-WRITES = {"log", "next_step", "move"}
+WRITES = {"log", "next_step", "move", "add_org", "edit_org", "add_contact", "edit_contact"}
 
 
 @pytest.fixture
@@ -189,6 +189,53 @@ async def test_move_and_won(server, direct, acme):
     bad = await call(server, "move", {"slug": "acme-studio", "status": "maybe",
                                       "updated_at": direct.get("/api/orgs/%d" % acme["org"]["id"]).json()["updated_at"]})
     assert bad.is_error and "maybe" in text(bad)
+
+
+async def test_add_org_as_the_person_with_its_introducer(server, direct, acme):
+    ref = direct.post("/api/orgs", json={"name": "Marco Cordeiro", "kind": "referrer"}).json()
+    r = await call(server, "add_org", {"name": "Caixifer", "sector": "construction_installations", "location": "Leiria",
+                                       "source": "Introduced by Marco", "introduced_by": ref["slug"],
+                                       "next_step": "Call them", "next_step_due": "2026-12-04",
+                                       "tags": ["windows"], "value_estimate": 5000})
+    assert not r.is_error, text(r)
+    assert text(r).startswith("Added Caixifer (caixifer) to Binder: lead, lead.")
+    o = direct.get("/api/orgs/by-slug/caixifer").json()
+    assert (o["sector"], o["location"], o["next_step"], o["tags"], o["value_estimate"]) == (
+        "construction_installations", "Leiria", "Call them", ["windows"], 5000)
+    assert o["introduced_by"]["slug"] == ref["slug"] and o["updated_by"] == "ana@example.com"
+
+
+async def test_add_org_refuses_a_name_binder_has(server, direct, acme):
+    r = await call(server, "add_org", {"name": "acme  studio"})
+    assert r.is_error and "already has Acme Studio (acme-studio)" in text(r)
+    assert len(direct.get("/api/orgs").json()) == 1
+
+
+async def test_edit_org(server, direct, acme):
+    r = await call(server, "edit_org", {"slug": "acme-studio", "updated_at": acme["org"]["updated_at"],
+                                        "website": "https://acme.example.com", "location": None})
+    assert not r.is_error, text(r)
+    o = direct.get("/api/orgs/%d" % acme["org"]["id"]).json()
+    assert o["website"] == "https://acme.example.com" and o["location"] is None
+    assert "Changed website, location on Acme Studio" in text(r)
+    r = await call(server, "edit_org", {"slug": "acme-studio", "updated_at": o["updated_at"]})
+    assert r.is_error and "Nothing to change" in text(r)
+    r = await call(server, "edit_org", {"slug": "acme-studio", "updated_at": "2020-01-01", "location": "x"})
+    assert r.is_error and "read it again" in text(r)
+
+
+async def test_add_and_edit_a_contact(server, direct, acme):
+    r = await call(server, "add_contact", {"slug": "acme-studio", "name": "Cy Example", "role": "Buyer",
+                                           "email": "cy@example.com", "is_primary": False})
+    assert not r.is_error, text(r)
+    cy = [c for c in direct.get("/api/orgs/%d/contacts" % acme["org"]["id"]).json() if c["name"] == "Cy Example"][0]
+    assert text(r) == "Added #%d Cy Example to Acme Studio (acme-studio)." % cy["id"]
+    r = await call(server, "edit_contact", {"id": cy["id"], "role": "Head of buying", "connector": True})
+    assert not r.is_error, text(r)
+    cy = direct.get("/api/contacts/%d" % cy["id"]).json()
+    assert cy["role"] == "Head of buying" and cy["connector"] in (True, 1)
+    r = await call(server, "edit_contact", {"id": cy["id"]})
+    assert r.is_error and "Nothing to change" in text(r)
 
 
 async def test_unknown_tool_and_bad_arguments(server, acme):

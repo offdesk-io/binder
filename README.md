@@ -53,8 +53,8 @@ write Binder through an MCP server that ships here, in `mcp/` (the
 `binder-mcp` package, Python 3.10 or newer, with `mcp` and `httpx` pinned to
 the core's versions). It never imports Binder: it calls Binder's HTTP API at
 `BINDER_URL` (default `http://127.0.0.1:8770`). Its tools are `find`, `org`,
-`pipeline`, `people` and `ref` (reads) and `log`, `next_step` and `move` (writes,
-no deletes); the core names them `binder.find` and so on. `ref` is the core's:
+`pipeline`, `people` and `ref` (reads) and `log`, `next_step`, `move`, `add_org`,
+`edit_org`, `add_contact` and `edit_contact` (writes, no deletes); the core names them `binder.find` and so on. `ref` is the core's:
 it resolves a reference between modules, `binder:org/<slug>`, and answers with
 JSON, `{"title", "url", "summary"}` or `{"missing": true}`; its link is
 `<BINDER_WEB_URL>/o/<slug>`, from `BINDER_WEB_URL` in the tool's environment

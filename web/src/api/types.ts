@@ -217,6 +217,38 @@ export interface ActivityItem {
   by_email: string
 }
 
+/** The organisation an item on the calendar belongs to. */
+export interface CalendarOrg {
+  org_id: number
+  org_name: string
+  org_slug: string
+  owner_email: string | null
+}
+
+/** A next step on its due day (`id` is the organisation's, `type` and `at` null), or an interaction on the day it
+ * happened. `date` is a day in BINDER_TZ. */
+export interface CalendarItem extends CalendarOrg {
+  kind: 'next_step' | 'interaction'
+  id: number
+  date: string
+  /** The next step, which can be null, or the interaction's summary. */
+  text: string | null
+  type: string | null
+  at: string | null
+}
+
+export interface UndatedStep extends CalendarOrg {
+  text: string
+}
+
+export interface CalendarFeed {
+  /** The date now in BINDER_TZ. */
+  today: string
+  items: CalendarItem[]
+  /** Every next step with no due date, A to Z, whatever the range. */
+  undated: UndatedStep[]
+}
+
 export type TrendBy = 'day' | 'week'
 
 /** Counts over time. `buckets` holds the first day of each, oldest first; every series has one number per bucket. */

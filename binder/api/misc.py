@@ -2,7 +2,7 @@ import datetime
 import sqlite3
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from .. import statuses
 from ..auth import Identity, guard
@@ -54,3 +54,9 @@ def recent_activity(limit: int = 30, db: sqlite3.Connection = Depends(get_db)):
 def trends(request: Request, since: Optional[datetime.date] = None, by: Literal["day", "week"] = "day",
            db: sqlite3.Connection = Depends(get_db)):
     return feeds.trends(db, since=since.isoformat() if since else None, by=by, tz=request.app.state.settings.tz)
+
+
+@router.get("/calendar")
+def calendar(request: Request, since: datetime.date = Query(alias="from"), until: datetime.date = Query(alias="to"),
+             db: sqlite3.Connection = Depends(get_db)):
+    return feeds.calendar(db, since.isoformat(), until.isoformat(), tz=request.app.state.settings.tz)

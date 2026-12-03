@@ -236,11 +236,11 @@ a.tenon-button:hover { text-decoration: none; }
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tn-custom-tab-list {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 3px;
   list-style: none; margin: 0; padding: 6px 8px;
 }
 .tn-custom-tab-list a {
-  min-height: 44px;
+  min-height: 44px; padding: 0 var(--tenon-dimension-050);
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--tenon-radius-md);
   font-size: var(--tenon-typography-size-sm); font-weight: 560;
@@ -383,3 +383,28 @@ a.tenon-button:hover { text-decoration: none; }
 @media (max-width: 767px) {
   .tn-custom-thanks-line { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Calendar. Only a logged interaction before today fades to grey; everything else is the one blue, so what still
+ * needs attention stands out. Items are told apart by their words. */
+.tn-custom-month { display: flex; gap: var(--tenon-dimension-050); }
+.tn-custom-event {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--tenon-dimension-025);
+  width: 100%; min-width: 0; padding: var(--tenon-dimension-075);
+  border: 0; border-radius: var(--tenon-radius-default); cursor: pointer; text-align: left;
+  font: inherit; font-size: var(--tenon-typography-size-sm); overflow-wrap: anywhere;
+  background: var(--tenon-background-info); color: var(--tenon-text-on-info);
+}
+.tn-custom-event:hover .tn-custom-event-org { text-decoration: underline; }
+.tn-custom-event:focus-visible { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 2px; }
+.tn-custom-event-past { background: var(--tenon-background-neutral); color: var(--tenon-text-subtle); }
+.tn-custom-event-label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tenon-dimension-050); font-size: var(--tenon-typography-size-xs); }
+.tn-custom-event-overdue {
+  padding: 0 var(--tenon-dimension-050); font-weight: 700;
+  border: var(--tenon-dimension-012) solid currentColor; border-radius: var(--tenon-radius-full);
+}
+.tn-custom-event-org { font-weight: 700; }
+/* The phone's dated list: each day's name over its items. Today's name is in the accent. */
+.tn-custom-day { display: flex; flex-direction: column; gap: var(--tenon-dimension-075); }
+.tn-custom-day-name { margin: 0; font-size: var(--tenon-typography-size-sm); font-weight: 650; color: var(--tenon-text-subtle); }
+.tn-custom-day-today > .tn-custom-day-name { color: var(--tenon-text-info); }
+.tn-custom-day-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--tenon-dimension-075); }

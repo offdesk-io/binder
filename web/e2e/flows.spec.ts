@@ -123,12 +123,13 @@ test('the old List address lands on Clients, and Clients holds clients only', as
   await expect(page.getByRole('link', { name: lead })).toHaveCount(0)
 })
 
-test('the top menu is Overview, Pipeline, Clients and Partners & referrers', async ({ page }) => {
+test('the top menu is Overview, Pipeline, Clients, Partners & referrers and Calendar', async ({ page }) => {
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Main' }).or(page.getByRole('banner'))
   await expect(nav.getByRole('link', { name: 'Pipeline' }).first()).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Clients' }).first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'Partners & referrers' }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Calendar', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'List', exact: true })).toHaveCount(0)
 })
 

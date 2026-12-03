@@ -1,5 +1,5 @@
-"""Home screen feeds: what needs attention, what happened lately, and how the
-numbers move over time.
+"""Feeds across organisations: what needs attention, what happened lately, how
+the numbers move over time, and what sits on which day of the calendar.
 
 All stored timestamps are UTC with microseconds (db.now()), so cutoffs are
 built in the same shape and compared as text. `next_step_due` is a plain date.
@@ -8,7 +8,7 @@ organisations. Needs attention is for records left hanging: leads mid-pipeline,
 and any client, partner or referrer whose next step is overdue (partners and
 referrers are never quiet or stuck). A lead still in the first stage (the
 backlog, never contacted) is never listed. Needs attention also nudges key people
-we have not logged with in a while. Trends count every kind.
+we have not logged with in a while. Trends and the calendar count every kind.
 """
 
 import datetime
@@ -17,6 +17,7 @@ import sqlite3
 import zoneinfo
 from typing import Any, Dict, List, Optional, Set
 
+from ..errors import Invalid
 from ..statuses import (INTERACTION_TYPES, INTRODUCER_KINDS, KINDS, LEAD_STATUSES, OPEN_LEAD_STATUSES,
                         PIPELINE_KINDS, statuses_for)
 from . import orgs, people, row
@@ -26,6 +27,7 @@ STUCK_DAYS = 30
 PERSON_QUIET_DAYS = 90  # a key person with no log for this long needs a word
 NEVER_FORWARD = ("paused", "dropped", "lost", "parked")
 TRENDS_MAX_DAYS = 3660  # how far back trends reach
+CALENDAR_MAX_DAYS = 366  # the longest stretch one calendar request covers
 PIPELINE = "o.kind IN (%s)" % ",".join("'%s'" % k for k in PIPELINE_KINDS)
 
 
@@ -215,3 +217,48 @@ def trends(conn: sqlite3.Connection, since: Optional[str] = None, by: str = "day
         "introducers": {k: forward[k] for k in INTRODUCER_KINDS},
         "interactions": interactions,
     }
+
+
+def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[str] = None,
+             tz: str = "Europe/Lisbon") -> Dict[str, Any]:
+    """What sits on each day from `since` to `until` (YYYY-MM-DD, both included,
+    days in `tz`): every organisation's next step due then, and every interaction
+    that happened then, on records of every kind. `items` are oldest day first,
+    next steps before interactions on a day, then by time and name. `undated`
+    lists every next step with no due date, A to Z, whatever the range. `today`
+    is the date now in `tz`, so the page and the server agree on what is past."""
+    first, last = datetime.date.fromisoformat(since), datetime.date.fromisoformat(until)
+    if first.year < 1900 or last.year > 2999:
+        raise Invalid("The calendar covers the years 1900 to 2999")
+    if last < first:
+        raise Invalid("`to` cannot be before `from`")
+    if (last - first).days >= CALENDAR_MAX_DAYS:
+        raise Invalid("The calendar covers at most %d days at a time" % CALENDAR_MAX_DAYS)
+    zone = zoneinfo.ZoneInfo(tz)
+
+    def midnight(day: datetime.date) -> str:
+        start = datetime.datetime.combine(day, datetime.time(), tzinfo=zone)
+        return start.astimezone(datetime.timezone.utc).isoformat(timespec="microseconds")
+
+    org = "o.id AS org_id, o.name AS org_name, o.slug AS org_slug, o.owner_email"
+    items = []  # type: List[Dict[str, Any]]
+    for r in conn.execute(
+            "SELECT %s, o.next_step, o.next_step_due FROM organisations o "
+            "WHERE o.next_step_due BETWEEN ? AND ?" % org, (since, until)):
+        d = dict(r)
+        due, step = d.pop("next_step_due"), d.pop("next_step")
+        items.append(dict(d, kind="next_step", id=d["org_id"], date=due, text=step, type=None, at=None))
+    for r in conn.execute(
+            "SELECT %s, i.id, i.type, i.summary, i.happened_at FROM interactions i "
+            "JOIN organisations o ON o.id = i.org_id WHERE i.happened_at >= ? AND i.happened_at < ?" % org,
+            (midnight(first), midnight(last + datetime.timedelta(days=1)))):
+        d = dict(r)
+        at, summary = d.pop("happened_at"), d.pop("summary")
+        day = datetime.datetime.fromisoformat(at).astimezone(zone).date().isoformat()
+        items.append(dict(d, kind="interaction", date=day, text=summary, at=at))
+    items.sort(key=lambda x: (x["date"], x["kind"] != "next_step", x["at"] or "", x["org_name"].lower(), x["id"]))
+    undated = [dict(r) for r in conn.execute(
+        "SELECT %s, o.next_step AS text FROM organisations o "
+        "WHERE o.next_step_due IS NULL AND trim(coalesce(o.next_step, '')) <> '' "
+        "ORDER BY o.name COLLATE NOCASE, o.id" % org)]
+    return {"today": today or _today(tz), "items": items, "undated": undated}

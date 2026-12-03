@@ -1,6 +1,7 @@
 import { ColumnEmpty } from '@tiagopedras/tenon'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './Layout'
+import { CalendarPage } from '../pages/CalendarPage'
 import { HomePage } from '../pages/HomePage'
 import { ClientsPage } from '../pages/ClientsPage'
 import { ContactPage } from '../pages/ContactPage'
@@ -29,6 +30,7 @@ export function App() {
           <Route path="pipeline" element={<PipelinePage />} />
           <Route path="clients" element={<ClientsPage />} />
           <Route path="partners" element={<PartnersPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
           <Route path="list" element={<ListRedirect />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="o/:slug" element={<OrgPage />} />

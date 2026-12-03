@@ -1,6 +1,6 @@
 import { request } from './client'
 import type {
-  ActivityItem, AttentionItem, Contact, ContactInput, ContactPatch, Interaction, InteractionInput,
+  ActivityItem, AttentionItem, CalendarFeed, Contact, ContactInput, ContactPatch, Interaction, InteractionInput,
   InteractionPatch, KeyPerson, Kind, Meta, Org, OrgInput, OrgPatch, Research, SearchHit, Summary, Thanks, ThanksItem,
   ThanksPut, TimelineItem, TrendBy, Trends, Who, Work,
 } from './types'
@@ -33,6 +33,9 @@ export const api = {
   activity: (limit = 30) => request<ActivityItem[]>('GET', `/api/activity?limit=${limit}`),
   /** No `since` means from the oldest thing recorded. */
   trends: (by: TrendBy, since?: string) => request<Trends>('GET', `/api/trends${query({ since, by })}`),
+
+  /** Both days included. */
+  calendar: (from: string, to: string) => request<CalendarFeed>('GET', `/api/calendar${query({ from, to })}`),
 
   orgs: ({ won, ...f }: OrgFilters = {}) =>
     request<Org[]>('GET', `/api/orgs${query({ ...f, won: won === undefined ? undefined : String(won) })}`),

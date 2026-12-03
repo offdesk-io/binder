@@ -19,8 +19,8 @@ export function useOwnerFilter(): [OwnerValue, (v: OwnerValue) => void] {
   return [value, set]
 }
 
-/** The organisations one owner choice stands for. */
-export function byOwner(orgs: Org[], value: OwnerValue): Org[] {
+/** The organisations (or things belonging to one) that one owner choice stands for. */
+export function byOwner<T extends Pick<Org, 'owner_email'>>(orgs: T[], value: OwnerValue): T[] {
   if (!value) return orgs
   if (value === 'none') return orgs.filter((o) => !o.owner_email)
   return orgs.filter((o) => o.owner_email === value)

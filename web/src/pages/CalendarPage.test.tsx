@@ -1,0 +1,135 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { CalendarFeed, CalendarItem } from '../api/types'
+import { monthDays, shiftMonth } from '../lib/months'
+import { org } from '../test/fixtures'
+import { renderApp, stubFetch } from '../test/render'
+import { CalendarPage } from './CalendarPage'
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 3, 12))
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+function item(o: Partial<CalendarItem>): CalendarItem {
+  return {
+    kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', at: '2026-12-01T10:00:00.000000+00:00',
+    org_id: 1, org_name: 'Acme', org_slug: 'acme', owner_email: 'ana@example.com', ...o,
+  }
+}
+
+const step = (o: Partial<CalendarItem>) => item({ kind: 'next_step', type: null, at: null, text: 'Send it', ...o })
+
+const FEED: CalendarFeed = {
+  today: '2026-12-03',
+  items: [
+    step({ id: 4, date: '2026-12-01', org_name: 'Late Co', org_slug: 'late' }),
+    item({ id: 1, date: '2026-12-02', org_name: 'Past Co' }),
+    item({ id: 2, date: '2026-12-03', org_name: 'Today Co', type: 'meeting' }),
+    step({ id: 5, date: '2026-12-15', org_name: 'Soon Co', owner_email: 'rui@example.com' }),
+    item({ id: 3, date: '2026-12-20', org_name: 'Later Co', type: 'email' }),
+  ],
+  undated: [
+    { org_id: 8, org_name: 'Someday Co', org_slug: 'someday', owner_email: 'ana@example.com', text: 'Think about it' },
+  ],
+}
+
+const MONTH = 'GET /api/calendar?from=2026-12-01&to=2026-12-31'
+const EMPTY: CalendarFeed = { today: '2026-12-03', items: [], undated: [] }
+
+function routes(more: Record<string, () => unknown> = {}) {
+  return stubFetch({
+    [MONTH]: () => FEED,
+    'GET /api/orgs': () => [org(), org({ id: 2, owner_email: 'rui@example.com' })],
+    ...more,
+  })
+}
+
+const entry = async (name: string) => (await screen.findByText(name)).closest('button')!
+
+test('only a logged event before today is faded', async () => {
+  routes()
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await entry('Past Co')).toHaveClass('tn-custom-event-past')
+  for (const name of ['Today Co', 'Later Co', 'Late Co', 'Soon Co']) expect(await entry(name)).not.toHaveClass('tn-custom-event-past')
+})
+
+test('items say what they are, and only an overdue next step says Overdue', async () => {
+  routes()
+  renderApp(<CalendarPage />, '/calendar')
+  const late = await entry('Late Co')
+  expect(within(late).getByText('Next step')).toBeInTheDocument()
+  expect(within(late).getByText('Overdue')).toBeInTheDocument()
+  expect(within(await entry('Past Co')).getByText('Call')).toBeInTheDocument()
+  expect(within(await entry('Today Co')).getByText('Meeting')).toBeInTheDocument()
+  expect(screen.getAllByText('Overdue')).toHaveLength(1)
+})
+
+test('next steps with no date are counted and listed under the month', async () => {
+  routes()
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await screen.findByRole('heading', { name: 'Next steps with no date (1)' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Someday Co' })).toHaveAttribute('href', '/o/someday')
+})
+
+test('the owner filter narrows the days and the undated list', async () => {
+  routes()
+  renderApp(<CalendarPage />, '/calendar?owner=rui@example.com')
+  expect(await screen.findByText('Soon Co')).toBeInTheDocument()
+  expect(screen.queryByText('Past Co')).toBeNull()
+  expect(screen.queryByRole('heading', { name: /no date/ })).toBeNull()
+})
+
+test('the month moves back and forward, and Today returns', async () => {
+  const user = userEvent.setup()
+  const calls = routes({
+    'GET /api/calendar?from=2026-11-01&to=2026-11-30': () => EMPTY,
+    'GET /api/calendar?from=2027-01-01&to=2027-01-31': () => EMPTY,
+  })
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Previous month' }))
+  expect(await screen.findByText('Nothing on this month.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Today' }))
+  expect(await screen.findByText('Past Co')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Next month' }))
+  expect(await screen.findByRole('heading', { name: 'January 2027' })).toBeInTheDocument()
+  expect(calls.map((c) => c.key)).toContain('GET /api/calendar?from=2027-01-01&to=2027-01-31')
+})
+
+test('clicking an item opens the organisation in the drawer', async () => {
+  const user = userEvent.setup()
+  const calls = routes({ 'GET /api/orgs/by-slug/late': () => new Promise(() => {}) })
+  renderApp(<CalendarPage />, '/calendar')
+  await user.click(await entry('Late Co'))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  expect(calls.map((c) => c.key)).toContain('GET /api/orgs/by-slug/late')
+})
+
+test('a phone lists the days that have something on them', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+  routes()
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await screen.findByRole('heading', { name: 'Thu 3 Dec · Today' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
+    ['Tue 1 Dec', 'Wed 2 Dec', 'Thu 3 Dec · Today', 'Tue 15 Dec', 'Sun 20 Dec'])
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+test('a failed load says why', async () => {
+  routes({ [MONTH]: () => new Response(JSON.stringify({ detail: 'It broke' }), { status: 500 }) })
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await screen.findByText('It broke')).toBeInTheDocument()
+})
+
+test('months are worked out across years and leap days', () => {
+  expect(shiftMonth('2026-01', -1)).toBe('2025-12')
+  expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+  expect(monthDays('2028-02')).toEqual(['2028-02-01', '2028-02-29'])
+})

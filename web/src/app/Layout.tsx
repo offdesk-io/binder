@@ -32,7 +32,7 @@ function Nav() {
 export function Layout() {
   const { me } = useSession()
   const phone = useIsPhone()
-  // Inside the Offdesk shell, the shell shows the brand, the person and Sign out.
+  // Inside the Offdesk shell, the shell shows the person and Sign out; the wordmark stays in Binder's own bar.
   const embedded = isEmbedded()
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
@@ -43,7 +43,7 @@ export function Layout() {
     <>
       <a className="tn-skip-link" href="#main">Skip to content</a>
       <AppHeader
-        brand={embedded ? null : <Link to="/" aria-label="Binder, home"><Wordmark className="tn-custom-wordmark" /></Link>}
+        brand={<Link to="/" aria-label="Binder, home"><Wordmark className="tn-custom-wordmark" /></Link>}
         tabs={phone ? undefined : NAV}
         renderLink={({ tab, className, children }) => (
           <NavLink to={tab.to} end={tab.end} className={className}>{children}</NavLink>

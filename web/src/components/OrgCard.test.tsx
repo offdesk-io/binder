@@ -133,9 +133,17 @@ test('the avatar takes its initials from the name on the team list, and its tool
   expect(screen.getByText('AS')).toHaveAttribute('title', 'Handled by Ana Silva')
 })
 
-test('the eyebrow names the sector and takes its colour', () => {
+test('the eyebrow names the sector in the muted text colour, with no sector colour of its own', () => {
   renderApp(<OrgCard org={org({ sector: 'healthcare' })} />)
   const eyebrow = screen.getByText('Healthcare')
   expect(eyebrow).toHaveClass('tn-custom-sector')
-  expect(eyebrow).toHaveStyle({ '--tn-sector': 'var(--tenon-chart-4)' })
+  expect(eyebrow.getAttribute('style')).toBeNull()
+})
+
+test('every card has the same grey stripe, whatever its stage', () => {
+  for (const status of ['lead', 'proposal_sent', 'won']) {
+    const { container, unmount } = renderApp(<OrgCard org={org({ status })} />)
+    expect(container.querySelector('.tenon-card')).toHaveStyle({ '--tenon-card-accent': 'var(--tenon-text-faint)' })
+    unmount()
+  }
 })

@@ -97,11 +97,11 @@ a.tenon-button:hover { text-decoration: none; }
   width: 200px; max-width: 100%; min-height: 0; padding: 6px 10px;
   border-radius: var(--tenon-radius-default); font-size: var(--tenon-typography-size-sm);
 }
-/* A card's sector label: small, bold, uppercase, in the sector's chart colour. */
+/* A card's sector label: small, bold, uppercase, in the muted text colour. */
 .tn-custom-sector {
   font-size: var(--tenon-typography-size-xs); font-weight: 700;
   letter-spacing: .03em; text-transform: uppercase;
-  color: var(--tn-sector);
+  color: var(--tenon-text-subtle);
 }
 /* A card's title: bold, in ink rather than link blue (the global a:hover still underlines it). These rules are
  * deliberately global: OrgCard is the only Card in the app. Then the chip row under the title. */

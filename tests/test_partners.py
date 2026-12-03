@@ -260,7 +260,9 @@ def test_partners_and_referrers_stay_out_of_attention(client):
     _new(client, "Partner Co", kind="partner", next_step_due="2026-01-05")
     _new(client, "Rita Reis", kind="referrer", next_step_due="2026-01-05")
     lead = _new(client, "Acme", next_step_due="2026-01-05")
-    items = feeds.attention(_db(client), today="2026-11-11")
+    conn = _db(client)
+    conn.execute("UPDATE organisations SET status = 'contacted' WHERE id = ?", (lead["id"],))
+    items = feeds.attention(conn, today="2026-11-11")
     assert [i["org"]["id"] for i in items] == [lead["id"]]
 
 

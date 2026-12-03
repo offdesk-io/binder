@@ -360,9 +360,13 @@ a status change can share an `id`.
   also carry the interaction's other fields; activity items carry `org_name`
   and `org_slug`.
 - **Needs attention** (`/api/attention`): `{org, reasons}`, where `org` is an
-  organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`;
-  then, A to Z, `{contact, reasons: ["quiet_connector"]}` for each key person
-  with no log in 90 days (counted from when they were added if they have
+  organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`. It
+  holds records left hanging mid-pipeline: leads in `contacted`, `in_conversation`
+  or `proposal_sent` with no interaction in 14 days (`quiet`) or no stage change
+  in 30 (`stuck`), and any lead past the first stage or client whose next step is
+  overdue. Leads still in `lead` (the backlog) never appear. After the
+  organisations come, A to Z, `{contact, reasons: ["quiet_connector"]}` for each key
+  person with no log in 90 days (counted from when they were added if they have
   none), where `contact` is a key person as `/api/people` lists them. A
   referrer's person counts only while the referrer is `active`; a starred
   contact always does.

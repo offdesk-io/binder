@@ -10,6 +10,7 @@ def db(client):
 
 def test_attention_reasons(client, org):
     conn = db(client)
+    conn.execute("UPDATE organisations SET status = 'contacted' WHERE id = ?", (org["id"],))
     conn.execute("UPDATE organisations SET created_at = ?, next_step_due = '2026-01-05' WHERE id = ?", (OLD, org["id"]))
     conn.execute("UPDATE status_history SET at = ? WHERE org_id = ?", (OLD, org["id"]))
     fresh = client.post("/api/orgs", json={"name": "Fresh"}).json()
@@ -18,8 +19,19 @@ def test_attention_reasons(client, org):
     assert fresh["id"] not in [i["org"]["id"] for i in items]
 
 
+def test_backlog_lead_is_never_listed_but_a_contacted_one_is(client, org):
+    conn = db(client)
+    conn.execute("UPDATE organisations SET created_at = ?, next_step_due = '2026-01-05' WHERE id = ?", (OLD, org["id"]))
+    conn.execute("UPDATE status_history SET at = ? WHERE org_id = ?", (OLD, org["id"]))
+    assert feeds.attention(conn, today="2026-11-11") == []
+    conn.execute("UPDATE organisations SET status = 'contacted' WHERE id = ?", (org["id"],))
+    items = feeds.attention(conn, today="2026-11-11")
+    assert [(i["org"]["id"], sorted(i["reasons"])) for i in items] == [(org["id"], ["overdue", "quiet", "stuck"])]
+
+
 def test_recent_interaction_clears_quiet(client, org):
     conn = db(client)
+    conn.execute("UPDATE organisations SET status = 'contacted' WHERE id = ?", (org["id"],))
     conn.execute("UPDATE organisations SET created_at = ? WHERE id = ?", (OLD, org["id"]))
     client.post("/api/orgs/%d/interactions" % org["id"], json={"type": "call", "summary": "x", "happened_at": "2026-11-10T09:00:00+00:00"})
     items = feeds.attention(conn, today="2026-11-11")
@@ -42,6 +54,7 @@ def test_client_with_overdue_step_is_listed_for_overdue_only(client):
 
 def test_quiet_boundary_is_by_day(client, org):
     conn = db(client)
+    conn.execute("UPDATE organisations SET status = 'contacted' WHERE id = ?", (org["id"],))
     conn.execute("UPDATE organisations SET created_at = '2026-10-28T00:00:00.000000+00:00' WHERE id = ?", (org["id"],))
     # 14 days before 2026-11-11 is 2026-10-28T00:00: exactly on the cutoff is not yet quiet.
     assert feeds.attention(conn, today="2026-11-11") == []
@@ -63,6 +76,7 @@ def test_activity_feed(client, org):
 
 def test_stuck_without_history_rows_falls_back_to_created_at(client, org):
     conn = db(client)
+    conn.execute("UPDATE organisations SET status = 'contacted' WHERE id = ?", (org["id"],))
     conn.execute("UPDATE organisations SET created_at = ? WHERE id = ?", (OLD, org["id"]))
     conn.execute("DELETE FROM status_history WHERE org_id = ?", (org["id"],))
     items = feeds.attention(conn, today="2026-11-11")
@@ -72,7 +86,7 @@ def test_stuck_without_history_rows_falls_back_to_created_at(client, org):
 def test_today_follows_the_configured_zone(client, monkeypatch):
     import datetime
     monkeypatch.setattr(feeds, "_now_utc", lambda: datetime.datetime(2026, 11, 11, 23, 30, tzinfo=datetime.timezone.utc))
-    client.post("/api/orgs", json={"name": "Due", "next_step_due": "2026-11-11"})
+    client.post("/api/orgs", json={"name": "Due", "kind": "client", "next_step_due": "2026-11-11"})
     conn = db(client)
     assert feeds.attention(conn, tz="Europe/Lisbon") == []
     assert [i["reasons"] for i in feeds.attention(conn, tz="Pacific/Auckland")] == [["overdue"]]  # already the 12th there
@@ -119,7 +133,7 @@ def test_quiet_key_people_come_after_organisations_a_to_z(client, org):
     for name in ("Zed", "abe"):
         _key(client, org, name)
     conn.execute("UPDATE contacts SET created_at = ?", (OLD,))
-    client.post("/api/orgs", json={"name": "Due", "next_step_due": "2026-11-01"})
+    client.post("/api/orgs", json={"name": "Due", "kind": "client", "next_step_due": "2026-11-01"})
     items = feeds.attention(conn, today="2026-11-11")
     assert [i["org"]["name"] if "org" in i else i["contact"]["name"] for i in items][-2:] == ["abe", "Zed"]
     assert "org" in items[0]

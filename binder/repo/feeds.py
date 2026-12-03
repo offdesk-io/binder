@@ -4,6 +4,8 @@ All stored timestamps are UTC with microseconds (db.now()), so cutoffs are
 built in the same shape and compared as text. `next_step_due` is a plain date.
 Both feeds are about the pipeline, so partners and referrers stay out of them as
 organisations. Needs attention also nudges key people we have not logged with in a while.
+Needs attention is for records left hanging mid-pipeline, so a lead still in the
+first stage (the backlog, never contacted) is never listed.
 """
 
 import datetime
@@ -11,7 +13,7 @@ import sqlite3
 import zoneinfo
 from typing import Any, Dict, List, Optional
 
-from ..statuses import OPEN_LEAD_STATUSES, PIPELINE_KINDS
+from ..statuses import LEAD_STATUSES, OPEN_LEAD_STATUSES, PIPELINE_KINDS
 from . import orgs, people, row
 
 QUIET_DAYS = 14
@@ -43,15 +45,16 @@ def attention(conn: sqlite3.Connection, today: Optional[str] = None,
     today = today or _today(tz)
     quiet_before = _cutoff(today, QUIET_DAYS)
     stuck_before = _cutoff(today, STUCK_DAYS)
-    open_list = ",".join("'%s'" % s for s in OPEN_LEAD_STATUSES)
+    backlog = LEAD_STATUSES[0]
+    open_list = ",".join("'%s'" % s for s in OPEN_LEAD_STATUSES if s != backlog)
     rows = conn.execute(
         "SELECT o.id, "
-        "  (o.next_step_due IS NOT NULL AND o.next_step_due < ?) AS overdue, "
+        "  (o.next_step_due IS NOT NULL AND o.next_step_due < ? AND NOT (o.kind = 'lead' AND o.status = '%s')) AS overdue, "
         "  (o.kind = 'lead' AND o.status IN (%s) AND "
         "     coalesce((SELECT max(happened_at) FROM interactions i WHERE i.org_id = o.id), o.created_at) < ?) AS quiet, "
         "  (o.kind = 'lead' AND o.status IN (%s) AND "
         "     coalesce((SELECT max(at) FROM status_history h WHERE h.org_id = o.id), o.created_at) < ?) AS stuck "
-        "FROM organisations o WHERE %s" % (open_list, open_list, PIPELINE),
+        "FROM organisations o WHERE %s" % (backlog, open_list, open_list, PIPELINE),
         (today, quiet_before, stuck_before)).fetchall()
     out = []
     for r in rows:

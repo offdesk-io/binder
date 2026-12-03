@@ -323,10 +323,10 @@ A record's `kind` is `lead`, `client`, `partner` or `referrer`, and only
 organisations have one. Leads and clients are the pipeline. A partner is an
 organisation OFFDESK has or seeks an agreement with; a referrer is a person who
 passes work on for a fee, kept as an organisation named after them. Partners
-and referrers never appear as organisations in needs attention or activity, and the Pipeline
-asks for leads only. `introduced_by_id` may be set, on create or PATCH, only
-on a lead or client, and only to a partner or referrer other than itself;
-anything else is 422.
+and referrers never appear in activity, appear in needs attention only when
+their next step is overdue, and the Pipeline asks for leads only.
+`introduced_by_id` may be set, on create or PATCH, only on a lead or client, and
+only to a partner or referrer other than itself; anything else is 422.
 
 A PATCH with a different `kind` refiles the record, so one filed as the wrong
 kind can be fixed, as long as it stays on its side of the person/company line:
@@ -361,10 +361,11 @@ a status change can share an `id`.
   and `org_slug`.
 - **Needs attention** (`/api/attention`): `{org, reasons}`, where `org` is an
   organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`. It
-  holds records left hanging mid-pipeline: leads in `contacted`, `in_conversation`
+  holds records left hanging: leads in `contacted`, `in_conversation`
   or `proposal_sent` with no interaction in 14 days (`quiet`) or no stage change
-  in 30 (`stuck`), and any lead past the first stage or client whose next step is
-  overdue. Leads still in `lead` (the backlog) never appear. After the
+  in 30 (`stuck`), and any lead past the first stage, client, partner or referrer
+  whose next step is overdue (`overdue`, the only reason a partner or referrer
+  gets). Leads still in `lead` (the backlog) never appear. After the
   organisations come, A to Z, `{contact, reasons: ["quiet_connector"]}` for each key
   person with no log in 90 days (counted from when they were added if they have
   none), where `contact` is a key person as `/api/people` lists them. A

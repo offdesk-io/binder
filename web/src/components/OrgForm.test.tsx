@@ -368,6 +368,7 @@ test('a referrer preset opens the form on Person, with no Kind to pick, and an e
   const first = renderApp(<OrgForm open preset={{ kind: 'referrer' }} onClose={() => {}} onSaved={() => {}} />)
   expect(screen.getByRole('radio', { name: 'Person' })).toHaveAttribute('aria-checked', 'true')
   expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Add person' })).not.toHaveTextContent(/organisation/i)
   first.unmount()
   renderApp(<OrgForm open org={org()} onClose={() => {}} onSaved={() => {}} />)
   expect(screen.queryByRole('radiogroup', { name: 'Company or person' })).toBeNull()

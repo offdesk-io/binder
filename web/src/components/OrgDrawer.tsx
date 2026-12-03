@@ -36,7 +36,7 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
     <Drawer open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">
       {org.error && !org.data ? (
         <div className="tn-stack">
-          <Alert tone="error" title="Could not open this organisation">{org.error.message}</Alert>
+          <Alert tone="error" title="Could not open this record">{org.error.message}</Alert>
           <Button size="sm" variant="secondary" onClick={org.reload}>Retry</Button>
         </div>
       ) : !org.data ? (

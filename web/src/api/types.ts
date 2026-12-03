@@ -1,8 +1,9 @@
 /* Response and request shapes. The README's API section is the reference:
  * change the two together. */
 
-/** Leads and clients are the pipeline. Partners and referrers introduce them, and never appear in the
- * pipeline, needs attention or activity. A referrer is a person, kept as an organisation named after them. */
+/** Leads and clients are the pipeline. Partners and referrers introduce them, never appear in the pipeline or
+ * activity, and need attention only for an overdue next step. A referrer is a person, kept as an organisation
+ * named after them. */
 export type Kind = 'lead' | 'client' | 'partner' | 'referrer'
 export type PipelineKind = 'lead' | 'client'
 export type IntroducerKind = 'partner' | 'referrer'

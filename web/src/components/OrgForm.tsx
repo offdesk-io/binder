@@ -302,12 +302,12 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
     <Modal
       open={open}
       onClose={onClose}
-      title={base ? `Edit ${base.name}` : referrer ? 'New referrer' : 'New organisation'}
+      title={base ? `Edit ${base.name}` : referrer ? 'Add person' : 'New organisation'}
       size="md"
       onSubmit={() => void save()}
       footer={
         <>
-          {base && onDeleted && <ConfirmDelete what="organisation" onConfirm={() => void remove()} />}
+          {base && onDeleted && <ConfirmDelete what={base.kind === 'referrer' ? 'person' : 'organisation'} onConfirm={() => void remove()} />}
           <span className="tn-custom-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" form="org-form" disabled={busy || picking}>Save</Button>

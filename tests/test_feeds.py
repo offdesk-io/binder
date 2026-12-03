@@ -157,7 +157,7 @@ def test_a_referrers_person_is_nudged_only_while_the_referrer_is_active(client):
     assert _quiet_people(conn, "2026-11-11") == [("Rita Example", ["quiet_connector"])]
     _log(client, ref, "2026-11-01")  # any log on the referrer is with them
     assert _quiet_people(conn, "2026-11-11") == []
-    # The referrer itself stays out of the organisation items.
+    # With no next step overdue, the referrer itself is not among the organisation items.
     assert all("org" not in i for i in feeds.attention(conn, today="2026-11-11"))
 
 

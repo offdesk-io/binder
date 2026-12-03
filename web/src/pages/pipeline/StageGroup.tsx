@@ -63,6 +63,7 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen, k
     writeOpen(status, !kept, kind)
   }
   const count = orgs.length
+  const noun = kind ?? 'organisation'
   const name = (o: Org) => (
     <Link to={`/o/${o.slug}`} data-org-open={o.slug} onClick={(e) => openInPlace(e, () => onOpen(o))}>{o.name}</Link>
   )
@@ -79,7 +80,7 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen, k
               {count}{total > 0 && <> · {moneyShort(total)}</>}
             </span>
             <span className="tn-custom-sr-only">
-              , {count === 1 ? '1 organisation' : `${count} organisations`}{total > 0 && `, ${moneyShort(total)}`}
+              , {count} {count === 1 ? noun : `${noun}s`}{total > 0 && `, ${moneyShort(total)}`}
               {forceOpen && ' (showing all while filtering)'}
             </span>
           </button>

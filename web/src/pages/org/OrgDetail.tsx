@@ -9,7 +9,7 @@ import { useSession } from '../../app/session'
 import { NextStep } from '../../components/OrgCard'
 import { OrgForm } from '../../components/OrgForm'
 import { QuickLog } from '../../components/QuickLog'
-import { ResearchSection } from '../../components/ResearchSection'
+import { ResearchSection, type Subject } from '../../components/ResearchSection'
 import { StatusPicker } from '../../components/StatusPicker'
 import { stageColour } from '../../lib/colour'
 import { ago, label, money, safeHref } from '../../lib/format'
@@ -154,6 +154,9 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   const siteLink = siteHref ? <a href={siteHref} target="_blank" rel="noreferrer">{org.website}</a> : org.website
   const primary = contacts.data?.find((c) => c.is_primary)
   const isReferrer = org.kind === 'referrer'
+  // A referrer is a person, so their research is the person brief of their own contact.
+  const researched: Subject = isReferrer && org.person ? { kind: 'contact', id: org.person.contact_id } : { kind: 'org', id: org.id }
+  const noun = isReferrer ? 'person' : 'organisation'
   // The organisation's own number. A referrer's is the person's, in its person card.
   const orgPhone = !isReferrer && org.phone ? <a href={`tel:${org.phone}`}>{org.phone}</a> : null
 
@@ -339,8 +342,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             side={(
               <>
                 <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} limit={5} moreHref={`/o/${org.slug}`} onLog={() => setLog('new')} />
-                <ResearchSection subject={{ kind: 'org', id: org.id }} orgId={org.id} people={contacts} />
-                {meta.bench && <WorkSection orgId={org.id} slug={org.slug} />}
+                <ResearchSection subject={researched} orgId={org.id} people={contacts} />
+                {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
               </>
             )}
           >
@@ -382,11 +385,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             {overview}
             <IntroducedSection org={org} />
             <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} />
-            <ResearchSection subject={{ kind: 'org', id: org.id }} orgId={org.id} people={contacts} />
+            <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
           <div className="tn-col-4 tn-stack">
             {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
-            {meta.bench && <WorkSection orgId={org.id} slug={org.slug} />}
+            {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
           </div>
         </div>
 

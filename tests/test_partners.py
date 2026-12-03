@@ -256,14 +256,20 @@ def _db(client):
     return connect(client.app.state.settings.db_path)
 
 
-def test_partners_and_referrers_stay_out_of_attention(client):
-    _new(client, "Partner Co", kind="partner", next_step_due="2026-01-05")
-    _new(client, "Rita Reis", kind="referrer", next_step_due="2026-01-05")
-    lead = _new(client, "Acme", next_step_due="2026-01-05")
+def test_partners_and_referrers_are_in_attention_for_an_overdue_step_only(client):
+    partner = _new(client, "Partner Co", kind="partner", next_step_due="2026-01-05")
+    ref = _new(client, "Rita Reis", kind="referrer", next_step_due="2026-01-05")
+    _new(client, "Quiet Partner", kind="partner")
+    _new(client, "Quiet Referrer", kind="referrer", next_step_due="2026-11-11")  # due today is not overdue
+    _new(client, "Backlog", next_step_due="2026-01-05")
     conn = _db(client)
-    conn.execute("UPDATE organisations SET status = 'contacted' WHERE id = ?", (lead["id"],))
-    items = feeds.attention(conn, today="2026-11-11")
-    assert [i["org"]["id"] for i in items] == [lead["id"]]
+    # Long without a log or a stage change, in the stages a lead would be quiet and stuck in.
+    old = "2026-01-01T00:00:00.000000+00:00"
+    conn.execute("UPDATE organisations SET created_at = ?", (old,))
+    conn.execute("UPDATE status_history SET at = ?", (old,))
+    conn.execute("UPDATE organisations SET status = 'contacted' WHERE kind IN ('partner', 'referrer')")
+    items = [i for i in feeds.attention(conn, today="2026-11-11") if "org" in i]
+    assert [(i["org"]["id"], i["reasons"]) for i in items] == [(partner["id"], ["overdue"]), (ref["id"], ["overdue"])]
 
 
 def test_partners_and_referrers_stay_out_of_activity(client):

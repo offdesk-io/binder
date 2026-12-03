@@ -2,10 +2,12 @@
 
 All stored timestamps are UTC with microseconds (db.now()), so cutoffs are
 built in the same shape and compared as text. `next_step_due` is a plain date.
-Both feeds are about the pipeline, so partners and referrers stay out of them as
-organisations. Needs attention also nudges key people we have not logged with in a while.
-Needs attention is for records left hanging mid-pipeline, so a lead still in the
-first stage (the backlog, never contacted) is never listed.
+Activity is about the pipeline, so partners and referrers stay out of it as
+organisations. Needs attention is for records left hanging: leads mid-pipeline,
+and any client, partner or referrer whose next step is overdue (partners and
+referrers are never quiet or stuck). A lead still in the first stage (the
+backlog, never contacted) is never listed. Needs attention also nudges key people
+we have not logged with in a while.
 """
 
 import datetime
@@ -54,7 +56,7 @@ def attention(conn: sqlite3.Connection, today: Optional[str] = None,
         "     coalesce((SELECT max(happened_at) FROM interactions i WHERE i.org_id = o.id), o.created_at) < ?) AS quiet, "
         "  (o.kind = 'lead' AND o.status IN (%s) AND "
         "     coalesce((SELECT max(at) FROM status_history h WHERE h.org_id = o.id), o.created_at) < ?) AS stuck "
-        "FROM organisations o WHERE %s" % (backlog, open_list, open_list, PIPELINE),
+        "FROM organisations o" % (backlog, open_list, open_list),
         (today, quiet_before, stuck_before)).fetchall()
     out = []
     for r in rows:

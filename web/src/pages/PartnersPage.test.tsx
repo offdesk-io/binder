@@ -65,6 +65,16 @@ test('each list has its own columns, and a referrer row fills them', async () =>
   expect(Array.from(row.cells).map((c) => c.textContent)).toEqual(['Rita Example', 'Costa Kilns', '1', 'Buy her lunch', 'Rui', 'never'])
 })
 
+test('the page counts partners and referrers by those names', async () => {
+  stubFetch(routes)
+  renderApp(<PartnersPage />, '/partners')
+  await screen.findByRole('link', { name: 'Rita Example' })
+  expect(within(table('Partners by stage')).getByRole('button', { name: /^Paused/ })).toHaveAccessibleName(expect.stringContaining('1 partner'))
+  expect(within(table('Referrers by stage')).getByRole('button', { name: /^In talks/ })).toHaveAccessibleName(expect.stringContaining('1 referrer'))
+  expect(within(table('Referrers by stage')).getByRole('button', { name: /^Active/ })).toHaveAccessibleName(expect.stringContaining('0 referrers'))
+  expect(document.body.textContent).not.toMatch(/organisation/i)
+})
+
 test('folding a stage in one group leaves the other alone', async () => {
   const user = userEvent.setup()
   stubFetch(routes)

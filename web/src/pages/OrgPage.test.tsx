@@ -257,7 +257,7 @@ async function deleteFromPage(kind: 'lead' | 'client' | 'partner' | 'referrer') 
   )
   await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(screen.getByRole('button', { name: 'Delete' }))
-  await user.click(screen.getByRole('button', { name: 'Delete this organisation' }))
+  await user.click(screen.getByRole('button', { name: kind === 'referrer' ? 'Delete this person' : 'Delete this organisation' }))
 }
 
 test('deleting a client from its page goes to Clients', async () => {
@@ -331,4 +331,43 @@ test('a referrer’s page shows the person’s phone only, never the record’s 
   page()
   expect(await screen.findByRole('link', { name: '+351 900 000 000' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '210 111 111' })).toBeNull()
+})
+
+test('research on a referrer is the person brief of their own contact', async () => {
+  const user = userEvent.setup()
+  const rui = org({
+    id: 1, name: 'Rui Costa', kind: 'referrer', status: 'identified',
+    person: { contact_id: 4, email: null, phone: null, linkedin_url: null },
+  })
+  const calls = stubs({
+    'GET /api/orgs/by-slug/acme': () => rui,
+    'GET /api/contacts/4/research': () => [research({ contact_id: 4, status: 'failed', brief: null, error: 'No luck' })],
+    'POST /api/contacts/4/research': () => research({ id: 9, contact_id: 4, status: 'running', brief: null }),
+  })
+  page()
+  expect(await screen.findByText('No luck')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Research' })).toHaveAttribute('href', '#research')
+  await user.click(screen.getByRole('button', { name: 'Research' }))
+  await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/contacts/4/research')).toBe(true))
+  expect(calls.some((c) => c.key.endsWith('/api/orgs/1/research'))).toBe(false)
+})
+
+test('a referrer’s page and edit form never say organisation', async () => {
+  const user = userEvent.setup()
+  const rui = org({
+    id: 1, name: 'Rui Costa', kind: 'referrer', status: 'identified',
+    person: { contact_id: 4, email: null, phone: null, linkedin_url: null },
+  })
+  stubs({
+    'GET /api/orgs/by-slug/acme': () => rui,
+    'GET /api/contacts/4/research': () => [],
+    'GET /api/orgs?kind=partner&sort=name': () => [],
+    'GET /api/orgs?kind=referrer&sort=name': () => [],
+  })
+  page()
+  expect(await screen.findByText(/No Bench tasks are tagged with this person yet/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
+  await user.click(screen.getByRole('button', { name: 'Delete' }))
+  expect(screen.getByRole('button', { name: 'Delete this person' })).toBeInTheDocument()
+  expect(document.body.textContent).not.toMatch(/organisation/i)
 })

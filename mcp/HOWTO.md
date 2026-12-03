@@ -11,7 +11,7 @@ happened last time; and to write down what was just done.
 - **Read before you write.** `binder.org` gives the record, its stage, its next step, its contacts
   (each with an id, `#12`) and the last five interactions, and its `updated_at`.
 - **Stages.** A lead goes `lead`, `contacted`, `in_conversation`, `proposal_sent`, and then `won`
-  (it becomes an active client), `lost` or `parked`. A client is `active`, `paused` or `past`.
+  (it becomes an active client), `lost`, `parked` or `dropped` (not worth pursuing: no contacts or no fit). A client is `active`, `paused` or `past`.
   Partners and referrers have their own stages; `binder.pipeline` lists them in order.
 - **Writes need the `updated_at` you read.** `binder.move` and `binder.next_step` take the record's
   `updated_at` exactly as `binder.org` showed it. If Binder says it changed since you read it,

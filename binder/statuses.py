@@ -14,10 +14,10 @@ from .errors import Invalid
 KINDS = ("lead", "client", "partner", "referrer")
 PIPELINE_KINDS = ("lead", "client")
 INTRODUCER_KINDS = ("partner", "referrer")
-LEAD_STATUSES = ("lead", "contacted", "in_conversation", "proposal_sent", "won", "lost", "parked")
+LEAD_STATUSES = ("lead", "contacted", "in_conversation", "proposal_sent", "won", "lost", "parked", "dropped")
 OPEN_LEAD_STATUSES = ("lead", "contacted", "in_conversation", "proposal_sent")
 CLIENT_STATUSES = ("active", "paused", "past")
-PARTNER_STATUSES = ("identified", "contacted", "in_talks", "terms_sent", "active", "paused")
+PARTNER_STATUSES = ("identified", "contacted", "in_talks", "terms_sent", "active", "paused", "dropped")
 REFERRER_STATUSES = ("identified", "contacted", "in_talks", "active", "paused")
 INTERACTION_TYPES = ("call", "email", "meeting", "note")
 RELATIONSHIPS = ("cold", "warm", "strong")  # a contact's relationship may also be null

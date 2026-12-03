@@ -19,7 +19,7 @@ const NEUTRAL = tone('neutral', 'var(--tenon-text-faint)')
 
 /**
  * The pipeline stages and client statuses. The early and progressing stages are cool to warm categorical
- * colours; won and active are success, lost is error, paused is warning, and parked and past stay neutral.
+ * colours; won and active are success, lost is error, paused is warning, and parked, dropped and past stay neutral.
  */
 export const STAGE: Record<string, Colour> = {
   lead: chart(10),
@@ -31,6 +31,7 @@ export const STAGE: Record<string, Colour> = {
   lost: tone('error', 'var(--tenon-text-error)'),
   paused: tone('warning', 'var(--tenon-text-warning)'),
   parked: NEUTRAL,
+  dropped: NEUTRAL,
   past: NEUTRAL,
   identified: chart(2),
   in_talks: chart(4),

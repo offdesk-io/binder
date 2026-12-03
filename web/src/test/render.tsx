@@ -9,10 +9,10 @@ const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true }
 export const SESSION: Session = {
   meta: {
     kinds: ['lead', 'client', 'partner', 'referrer'],
-    lead_statuses: ['lead', 'contacted', 'in_conversation', 'proposal_sent', 'won', 'lost', 'parked'],
+    lead_statuses: ['lead', 'contacted', 'in_conversation', 'proposal_sent', 'won', 'lost', 'parked', 'dropped'],
     open_lead_statuses: ['lead', 'contacted', 'in_conversation', 'proposal_sent'],
     client_statuses: ['active', 'paused', 'past'],
-    partner_statuses: ['identified', 'contacted', 'in_talks', 'terms_sent', 'active', 'paused'],
+    partner_statuses: ['identified', 'contacted', 'in_talks', 'terms_sent', 'active', 'paused', 'dropped'],
     referrer_statuses: ['identified', 'contacted', 'in_talks', 'active', 'paused'],
     interaction_types: ['call', 'email', 'meeting', 'note'],
     relationships: ['cold', 'warm', 'strong'],

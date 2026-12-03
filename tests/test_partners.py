@@ -32,7 +32,7 @@ def test_partner_and_referrer_start_identified():
     assert initial_status("referrer") == "identified"
 
 
-@pytest.mark.parametrize("kind,steps", [("partner", ("paused", "terms_sent", "identified", "contacted", "active", "in_talks")),
+@pytest.mark.parametrize("kind,steps", [("partner", ("paused", "terms_sent", "identified", "contacted", "active", "in_talks", "dropped")),
                                         ("referrer", ("paused", "identified", "contacted", "active", "in_talks"))])
 def test_partner_and_referrer_steps_are_unordered(kind, steps):
     for s in steps:
@@ -41,10 +41,16 @@ def test_partner_and_referrer_steps_are_unordered(kind, steps):
 
 @pytest.mark.parametrize("kind,status", [("partner", "won"), ("referrer", "lead"),
                                          ("partner", "past"), ("referrer", "past"), ("referrer", "terms_sent"),
-                                         ("client", "in_talks"), ("lead", "in_talks"), ("client", "identified")])
+                                         ("client", "in_talks"), ("lead", "in_talks"), ("client", "identified"),
+                                         ("referrer", "dropped"), ("client", "dropped")])
 def test_statuses_stay_within_their_kind(kind, status):
     with pytest.raises(Invalid):
         check_transition(kind, status)
+
+
+def test_lead_and_partner_can_be_dropped():
+    assert check_transition("lead", "dropped") == ("lead", "dropped")
+    assert check_transition("partner", "dropped") == ("partner", "dropped")
 
 
 def test_unknown_kind_is_invalid():
@@ -75,7 +81,7 @@ def test_unknown_kind_on_create_is_422(client):
 def test_meta_serves_the_new_kinds(client):
     m = client.get("/api/meta").json()
     assert m["kinds"] == ["lead", "client", "partner", "referrer"]
-    assert m["partner_statuses"] == ["identified", "contacted", "in_talks", "terms_sent", "active", "paused"]
+    assert m["partner_statuses"] == ["identified", "contacted", "in_talks", "terms_sent", "active", "paused", "dropped"]
     assert m["referrer_statuses"] == ["identified", "contacted", "in_talks", "active", "paused"]
 
 

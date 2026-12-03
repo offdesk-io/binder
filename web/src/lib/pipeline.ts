@@ -23,9 +23,9 @@ export function stages(orgs: Org[], statuses: string[]): Stage[] {
   })
 }
 
-/** A stage that starts folded the first time, and sits muted on the Board: one that is closed for good, parked or
+/** A stage that starts folded the first time, and sits muted on the Board: one that is closed for good, parked, dropped or
  * paused. */
-export const FOLDED_BY_DEFAULT = new Set(['lost', 'parked', 'paused'])
+export const FOLDED_BY_DEFAULT = new Set(['lost', 'parked', 'dropped', 'paused'])
 
 /** The Won stage at the end of the Leads Board: every client that was ever won, in the order given (newest first). */
 export function wonStage(clients: Org[]): Stage {

@@ -376,10 +376,10 @@ contact_ids}`. It saves nothing. Values the model got wrong are dropped:
 `interaction_types`, `relationships` and `sectors`, from
 `binder/statuses.py`, and `owners`, a list of `{email, name}` from
 `BINDER_OWNERS`. `ai` is true when the server can run research and summarise; when it is false, those routes answer 503. `bench` is true when Bench is connected; when it is false, the work route answers 404 and the Work section is hidden. Status moves are unordered within a kind: a lead can go
-to any lead status, a client to any client status. Moving a lead to `won` makes
+to any lead status (`dropped` closes a lead we decided not to pursue), a client to any client status. Moving a lead to `won` makes
 it an active client, and a client never goes back to a lead through a status.
 A partner moves freely between `identified`, `contacted`, `in_talks`, `terms_sent`,
-`active` and `paused`, and a referrer between the same steps without
+`active`, `paused` and `dropped`, and a referrer between the same steps without
 `terms_sent`.
 
 ### A person's data

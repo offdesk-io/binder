@@ -30,8 +30,8 @@ test('a stage totals its values, counting none as nothing', () => {
   expect(lead.total).toBe(12500)
 })
 
-test('lost, parked and paused start folded', () => {
-  expect([...FOLDED_BY_DEFAULT].sort()).toEqual(['lost', 'parked', 'paused'])
+test('lost, parked, dropped and paused start folded', () => {
+  expect([...FOLDED_BY_DEFAULT].sort()).toEqual(['dropped', 'lost', 'parked', 'paused'])
 })
 
 test('the Won stage keeps the order it is given and totals the values', () => {

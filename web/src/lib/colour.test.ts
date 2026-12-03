@@ -26,6 +26,7 @@ describe('stage colour', () => {
     expect(STAGE.lost.tone).toBe('error')
     expect(STAGE.paused.tone).toBe('warning')
     expect(STAGE.parked.tone).toBe('neutral')
+    expect(STAGE.dropped.tone).toBe('neutral')
     expect(STAGE.past.tone).toBe('neutral')
   })
 

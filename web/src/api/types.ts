@@ -217,6 +217,18 @@ export interface ActivityItem {
   by_email: string
 }
 
+export type TrendBy = 'day' | 'week'
+
+/** Counts over time. `buckets` holds the first day of each, oldest first; every series has one number per bucket. */
+export interface Trends {
+  by: TrendBy
+  buckets: string[]
+  leads: { won: number[]; forward: number[] }
+  introducers: { partner: number[]; referrer: number[] }
+  /** `total`, then one series per interaction type. */
+  interactions: Record<string, number[]>
+}
+
 export interface SearchHit {
   kind: 'org' | 'contact' | 'interaction' | 'research'
   id: number

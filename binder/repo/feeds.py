@@ -1,4 +1,5 @@
-"""Home screen feeds: what needs attention, and what happened lately.
+"""Home screen feeds: what needs attention, what happened lately, and how the
+numbers move over time.
 
 All stored timestamps are UTC with microseconds (db.now()), so cutoffs are
 built in the same shape and compared as text. `next_step_due` is a plain date.
@@ -7,20 +8,24 @@ organisations. Needs attention is for records left hanging: leads mid-pipeline,
 and any client, partner or referrer whose next step is overdue (partners and
 referrers are never quiet or stuck). A lead still in the first stage (the
 backlog, never contacted) is never listed. Needs attention also nudges key people
-we have not logged with in a while.
+we have not logged with in a while. Trends count every kind.
 """
 
 import datetime
+import itertools
 import sqlite3
 import zoneinfo
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
-from ..statuses import LEAD_STATUSES, OPEN_LEAD_STATUSES, PIPELINE_KINDS
+from ..statuses import (INTERACTION_TYPES, INTRODUCER_KINDS, KINDS, LEAD_STATUSES, OPEN_LEAD_STATUSES,
+                        PIPELINE_KINDS, statuses_for)
 from . import orgs, people, row
 
 QUIET_DAYS = 14
 STUCK_DAYS = 30
 PERSON_QUIET_DAYS = 90  # a key person with no log for this long needs a word
+NEVER_FORWARD = ("paused", "dropped", "lost", "parked")
+TRENDS_MAX_DAYS = 3660  # how far back trends reach
 PIPELINE = "o.kind IN (%s)" % ",".join("'%s'" % k for k in PIPELINE_KINDS)
 
 
@@ -84,3 +89,129 @@ def activity(conn: sqlite3.Connection, limit: int = 30) -> List[Dict[str, Any]]:
         " FROM status_history h JOIN organisations o ON o.id = h.org_id WHERE %s"
         ") ORDER BY at DESC, kind LIMIT ?" % (PIPELINE, PIPELINE), (limit,))
     return [row(r) for r in rows]
+
+
+def _holding(status: str) -> Set[str]:
+    """The kinds that have this status."""
+    return {k for k in KINDS if status in statuses_for(k)}
+
+
+def _record_moves(kind_now: str, rows: List[sqlite3.Row]) -> List[Dict[str, Any]]:
+    """One record's forward moves, from its history oldest first. History does
+    not record the kind, so the rows are read keeping the kinds the statuses
+    allow so far. A change of kind, which is not a move, shows as a row those
+    kinds cannot make, as a status "changing" to itself, or as the record ending
+    up a kind the rows since the last change cannot lead to. A lead that was won
+    is a client from then on."""
+    out = []  # type: List[Dict[str, Any]]
+    since_change = 0  # how many of `out` came after the last change of kind
+    possible = _holding(rows[0]["from_status"] or rows[0]["to_status"])
+    for r in rows:
+        frm, to = r["from_status"], r["to_status"]
+        if frm is None:
+            possible = _holding(to)
+            continue
+        within = _holding(frm) & _holding(to)
+        fits = within & possible
+        if not fits and not possible & _holding(frm):
+            fits = within  # a step is missing from the history: this record never showed the old status
+        if frm == to or not fits:
+            possible, since_change = _holding(to), 0
+            continue
+        possible = {"client"} if to == "won" else fits
+        if "lead" in fits:
+            kind = "lead"
+        elif kind_now == "referrer" and "referrer" in fits:
+            kind = "referrer"
+        elif "partner" in fits:
+            kind = "partner"  # a referrer never changes kind, so a record that is no longer one was a partner
+        else:
+            continue  # a client's move
+        order = statuses_for(kind)
+        if to not in NEVER_FORWARD and order.index(to) > order.index(frm):
+            out.append({"kind": kind, "at": r["at"]})
+            since_change += 1
+    if since_change and kind_now not in possible:
+        out.pop()  # the last of them was the change to the kind it is now
+    return out
+
+
+def _forward_moves(conn: sqlite3.Connection) -> List[Dict[str, Any]]:
+    """Every status change that is a step forward, as {kind, at}, `kind` being
+    lead, partner or referrer. Forward means the new status sits later in that
+    kind's list than the old one, and is not one of NEVER_FORWARD."""
+    rows = conn.execute(
+        "SELECT h.org_id, h.from_status, h.to_status, h.at, o.kind FROM status_history h "
+        "JOIN organisations o ON o.id = h.org_id ORDER BY h.org_id, h.at, h.id")
+    out = []  # type: List[Dict[str, Any]]
+    for _, group in itertools.groupby(rows, key=lambda r: r["org_id"]):
+        history = list(group)
+        out.extend(_record_moves(history[0]["kind"], history))
+    return out
+
+
+def trends(conn: sqlite3.Connection, since: Optional[str] = None, by: str = "day",
+           today: Optional[str] = None, tz: str = "Europe/Lisbon") -> Dict[str, Any]:
+    """Counts per day or per week (Monday first) from `since` (YYYY-MM-DD) to
+    today, both in `tz`. Without `since` they start at the oldest status change
+    or interaction. `buckets` holds the first day of each, oldest first, and
+    every series has one number per bucket. The first week may start before
+    `since`; nothing dated before `since` is counted, nor anything after today.
+
+    `leads.won` counts the records that reached `won`, once per bucket each;
+    `leads.forward` and `introducers` count forward moves (_forward_moves);
+    `interactions` counts logged interactions by when they happened."""
+    zone = zoneinfo.ZoneInfo(tz)
+    end = datetime.date.fromisoformat(today or _today(tz))
+
+    def local(at: str) -> datetime.date:
+        return datetime.datetime.fromisoformat(at).astimezone(zone).date()
+
+    if since is None:
+        oldest = conn.execute("SELECT min(at) FROM (SELECT at FROM status_history "
+                              "UNION ALL SELECT happened_at AS at FROM interactions)").fetchone()[0]
+        start = local(oldest) if oldest else end
+    else:
+        start = datetime.date.fromisoformat(since)
+    start = max(min(start, end), end - datetime.timedelta(days=TRENDS_MAX_DAYS))
+
+    def bucket(day: datetime.date) -> datetime.date:
+        return day - datetime.timedelta(days=day.weekday()) if by == "week" else day
+
+    buckets = []  # type: List[datetime.date]
+    day = bucket(start)
+    while day <= end:
+        buckets.append(day)
+        day += datetime.timedelta(days=7 if by == "week" else 1)
+    index = {d: i for i, d in enumerate(buckets)}
+
+    def slot(at: str) -> Optional[int]:
+        d = local(at)
+        return index[bucket(d)] if start <= d <= end else None
+
+    def zeros() -> List[int]:
+        return [0] * len(buckets)
+
+    reached = [set() for _ in buckets]  # type: List[Set[int]]
+    for r in conn.execute("SELECT org_id, at FROM status_history WHERE to_status = 'won'"):
+        i = slot(r["at"])
+        if i is not None:
+            reached[i].add(r["org_id"])
+    forward = {k: zeros() for k in ("lead",) + INTRODUCER_KINDS}
+    for m in _forward_moves(conn):
+        i = slot(m["at"])
+        if i is not None:
+            forward[m["kind"]][i] += 1
+    interactions = {k: zeros() for k in ("total",) + INTERACTION_TYPES}
+    for r in conn.execute("SELECT type, happened_at FROM interactions"):
+        i = slot(r["happened_at"])
+        if i is not None:
+            interactions["total"][i] += 1
+            interactions[r["type"]][i] += 1
+    return {
+        "by": by,
+        "buckets": [d.isoformat() for d in buckets],
+        "leads": {"won": [len(s) for s in reached], "forward": forward["lead"]},
+        "introducers": {k: forward[k] for k in INTRODUCER_KINDS},
+        "interactions": interactions,
+    }

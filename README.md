@@ -359,6 +359,17 @@ a status change can share an `id`.
   email) and `url`. Timeline interaction items
   also carry the interaction's other fields; activity items carry `org_name`
   and `org_slug`.
+- **Trends** (`/api/trends?since=&by=`): the Overview's charts. `by` is `day`
+  (default) or `week` (Monday first); `since` is `YYYY-MM-DD`, and without it
+  the counts start at the oldest status change or interaction (ten years at
+  most). Days are days in `BINDER_TZ`. The answer is `by`, `buckets` (the first
+  day of each, oldest first, up to today) and series with one number per bucket,
+  zeros included: `leads.won` (records that reached `won`, once per bucket each)
+  and `leads.forward` (lead moves to a later stage); `introducers.partner` and
+  `introducers.referrer` (their moves to a later status); `interactions.total`
+  and one series per interaction type, every kind of record. A move to `paused`,
+  `lost` or `parked` is never forward, and a change of kind is not a move. The
+  first week can start before `since`, and counts nothing dated before it.
 - **Needs attention** (`/api/attention`): `{org, reasons}`, where `org` is an
   organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`. It
   holds records left hanging: leads in `contacted`, `in_conversation`

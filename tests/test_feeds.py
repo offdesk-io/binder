@@ -175,3 +175,165 @@ def test_the_attention_route_returns_quiet_people(client, org):
     db(client).execute("UPDATE contacts SET created_at = ?", (OLD,))
     items = client.get("/api/attention").json()
     assert [i["contact"]["name"] for i in items if "contact" in i] == ["Bea"]
+
+
+# Trends
+
+
+def _new(client, name, kind="lead"):
+    r = client.post("/api/orgs", json={"name": name, "kind": kind})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _move(client, org, **patch):
+    current = client.get("/api/orgs/by-slug/%s" % org["slug"]).json()
+    r = client.patch("/api/orgs/%d" % org["id"], json=dict(patch, updated_at=current["updated_at"]))
+    assert r.status_code == 200, r.text
+
+
+def _today_now():
+    return feeds._today("Europe/Lisbon")
+
+
+def _totals(conn):
+    """The forward moves and wins recorded today."""
+    out = feeds.trends(conn, since=_today_now())
+    return {"won": sum(out["leads"]["won"]), "lead": sum(out["leads"]["forward"]),
+            "partner": sum(out["introducers"]["partner"]), "referrer": sum(out["introducers"]["referrer"])}
+
+
+def test_trends_of_nothing_are_zero_in_every_bucket(client):
+    out = feeds.trends(db(client), since="2026-11-09", by="day", today="2026-11-11")
+    assert out["buckets"] == ["2026-11-09", "2026-11-10", "2026-11-11"]
+    assert out["leads"] == {"won": [0, 0, 0], "forward": [0, 0, 0]}
+    assert out["introducers"] == {"partner": [0, 0, 0], "referrer": [0, 0, 0]}
+    assert out["interactions"] == {k: [0, 0, 0] for k in ("total", "call", "email", "meeting", "note")}
+
+
+def test_trends_with_no_data_and_no_since_are_today(client):
+    assert feeds.trends(db(client), today="2026-11-11")["buckets"] == ["2026-11-11"]
+
+
+def test_trends_without_since_start_at_the_oldest_thing(client, org):
+    conn = db(client)
+    conn.execute("DELETE FROM status_history")
+    _log(client, org, "2026-10-01")
+    out = feeds.trends(conn, by="week", today="2026-10-14")
+    assert out["buckets"] == ["2026-09-28", "2026-10-05", "2026-10-12"]
+    assert out["interactions"]["call"] == [1, 0, 0]
+
+
+def test_trends_weeks_start_on_monday_and_count_nothing_before_since_or_after_today(client, org):
+    for day in ("2026-11-03", "2026-11-04", "2026-11-09", "2026-11-11", "2026-11-12"):
+        _log(client, org, day)
+    out = feeds.trends(db(client), since="2026-11-04", by="week", today="2026-11-11")
+    assert out["buckets"] == ["2026-11-02", "2026-11-09"]
+    assert out["interactions"]["total"] == [1, 2]
+
+
+def test_trends_count_interactions_of_every_kind_by_type(client):
+    ref = _new(client, "Rita Example", "referrer")
+    lead = _new(client, "Acme")
+    for target, type_ in ((ref, "call"), (lead, "email"), (lead, "email"), (lead, "meeting")):
+        r = client.post("/api/orgs/%d/interactions" % target["id"],
+                        json={"type": type_, "summary": "x", "happened_at": "2026-11-10T10:00:00+00:00"})
+        assert r.status_code == 201, r.text
+    out = feeds.trends(db(client), since="2026-11-10", today="2026-11-10")
+    assert out["interactions"] == {"total": [4], "call": [1], "email": [2], "meeting": [1], "note": [0]}
+
+
+def test_trends_days_are_days_in_the_configured_zone(client, org):
+    client.post("/api/orgs/%d/interactions" % org["id"],
+                json={"type": "note", "summary": "x", "happened_at": "2026-11-10T23:30:00+00:00"})
+    conn = db(client)
+    kw = dict(since="2026-11-10", today="2026-11-11")
+    assert feeds.trends(conn, tz="Europe/Lisbon", **kw)["interactions"]["total"] == [1, 0]
+    assert feeds.trends(conn, tz="Pacific/Auckland", **kw)["interactions"]["total"] == [0, 1]
+
+
+def test_trends_count_forward_lead_moves_and_wins(client, org):
+    conn = db(client)
+    for status in ("contacted", "proposal_sent", "in_conversation", "lost", "contacted", "parked", "lead", "won"):
+        _move(client, org, status=status)
+    # lead to contacted, contacted to proposal_sent and lead to won. Backwards, lost, parked and reopening do not count.
+    assert _totals(conn) == {"won": 1, "lead": 3, "partner": 0, "referrer": 0}
+    # What the client does afterwards is no lead move.
+    _move(client, org, status="paused")
+    _move(client, org, status="past")
+    assert _totals(conn) == {"won": 1, "lead": 3, "partner": 0, "referrer": 0}
+
+
+def test_trends_count_a_record_won_once_per_bucket(client, org):
+    conn = db(client)
+    _move(client, org, status="won")
+    conn.execute("INSERT INTO status_history(org_id, from_status, to_status, at, by_email) "
+                 "SELECT org_id, from_status, to_status, at, by_email FROM status_history WHERE to_status = 'won'")
+    assert _totals(conn)["won"] == 1
+
+
+def test_trends_put_a_move_in_the_day_it_happened(client, org):
+    conn = db(client)
+    _move(client, org, status="contacted")
+    conn.execute("UPDATE status_history SET at = '2026-11-01T10:00:00.000000+00:00' WHERE from_status IS NULL")
+    conn.execute("UPDATE status_history SET at = '2026-11-10T10:00:00.000000+00:00' WHERE from_status = 'lead'")
+    out = feeds.trends(conn, since="2026-11-09", today="2026-11-11")
+    assert out["leads"]["forward"] == [0, 1, 0]
+
+
+def test_trends_count_partner_and_referrer_moves_apart(client):
+    partner = _new(client, "Partner Co", "partner")
+    ref = _new(client, "Rita Example", "referrer")
+    for status in ("contacted", "terms_sent", "active", "paused", "active"):
+        _move(client, partner, status=status)
+    for status in ("in_talks", "contacted", "active", "paused"):
+        _move(client, ref, status=status)
+    # Paused is never forward, and neither is coming back from it.
+    assert _totals(db(client)) == {"won": 0, "lead": 0, "partner": 3, "referrer": 2}
+
+
+def test_trends_do_not_count_a_change_of_kind(client):
+    a = _new(client, "A")
+    _move(client, a, status="contacted")  # one lead move
+    _move(client, a, kind="partner", status="in_talks")  # a change of kind, though partners have both statuses
+    _move(client, a, status="active")  # one partner move
+    b = _new(client, "B", "client")
+    _move(client, b, kind="partner", status="terms_sent")
+    c = _new(client, "C", "partner")
+    _move(client, c, kind="lead", status="contacted")
+    assert _totals(db(client)) == {"won": 0, "lead": 1, "partner": 1, "referrer": 0}
+
+
+def test_trends_tell_a_partner_becoming_a_client_from_a_partner_becoming_active(client):
+    changed = _new(client, "Changed", "partner")
+    _move(client, changed, status="contacted")  # one partner move
+    _move(client, changed, kind="client")  # lands on active, which partners have too
+    _move(client, changed, status="paused")
+    assert _totals(db(client))["partner"] == 1
+    activated = _new(client, "Activated", "partner")
+    _move(client, activated, status="active")  # one partner move
+    _move(client, activated, kind="client")
+    assert _totals(db(client))["partner"] == 2
+
+
+def test_trends_keep_a_partners_moves_after_it_becomes_a_lead(client):
+    a = _new(client, "A", "partner")
+    _move(client, a, status="contacted")
+    _move(client, a, kind="lead")
+    assert _totals(db(client))["partner"] == 1
+
+
+def test_trends_count_a_move_with_no_history_before_it(client, org):
+    conn = db(client)
+    conn.execute("DELETE FROM status_history")
+    _move(client, org, status="contacted")
+    assert _totals(conn)["lead"] == 1
+
+
+def test_trends_route(client, org):
+    r = client.get("/api/trends?since=%s&by=week" % _today_now())
+    assert r.status_code == 200
+    assert r.json()["by"] == "week" and len(r.json()["buckets"]) == 1
+    assert client.get("/api/trends").status_code == 200
+    assert client.get("/api/trends?by=month").status_code == 422
+    assert client.get("/api/trends?since=yesterday").status_code == 422

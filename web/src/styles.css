@@ -330,6 +330,41 @@ a.tenon-button:hover { text-decoration: none; }
   .tn-custom-figures > .tenon-stat + .tenon-stat { border-left: 0; border-top: var(--tenon-dimension-012) solid var(--tenon-stroke-subtle); }
 }
 
+/* Home's charts. One blue line, the others grey and told apart by their dashes. Strokes keep their width
+   however wide the chart is drawn. */
+.tn-custom-periods { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
+.tn-custom-trend { display: flex; flex-direction: column; gap: var(--tenon-dimension-075); min-width: 0; }
+.tn-custom-trend > svg { display: block; width: 100%; height: auto; }
+.tn-custom-trend-peak { margin: 0; }
+.tn-custom-trend-grid { stroke: var(--tenon-stroke-subtle); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tn-custom-line { fill: none; stroke: var(--tenon-text-subtle); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tn-custom-line-main { stroke: var(--tenon-text-accent); stroke-width: 2.5; }
+.tn-custom-line-dashed { stroke-dasharray: 7 4; }
+.tn-custom-line-dotted { stroke-dasharray: 2 3; }
+.tn-custom-line-dashdot { stroke-dasharray: 8 3 2 3; }
+.tn-custom-trend-dot { fill: var(--tenon-text-subtle); stroke: none; pointer-events: none; }
+.tn-custom-trend-dot.tn-custom-line-main { fill: var(--tenon-text-accent); }
+.tn-custom-trend-point { fill: transparent; }
+.tn-custom-trend-point:focus-visible { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 1px; }
+/* The labels are HTML under the chart, so they keep their size at any width. Each sits under its bucket, slid
+   by the same share of its own width so the first and last stay inside. */
+.tn-custom-trend-x { position: relative; height: 2.6rem; }
+.tn-custom-trend-tick {
+  position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap;
+  font-size: var(--tenon-typography-size-xs); color: var(--tenon-text-faint);
+}
+.tn-custom-trend-now { color: var(--tenon-text-default); font-weight: 650; }
+.tn-custom-trend-key { display: flex; flex-wrap: wrap; gap: var(--tenon-dimension-050); }
+.tn-custom-trend-key button {
+  display: inline-flex; align-items: center; gap: var(--tenon-dimension-075); cursor: pointer;
+  padding: 5px 10px; border: 0; border-radius: var(--tenon-radius-full);
+  background: var(--tenon-background-neutral); color: var(--tenon-text-subtle);
+  font: inherit; font-size: var(--tenon-typography-size-sm);
+}
+.tn-custom-trend-key button strong { color: var(--tenon-text-default); }
+.tn-custom-trend-key button[aria-pressed="false"] { opacity: .45; }
+.tn-custom-trend-key svg { width: 28px; height: 6px; }
+
 /* Key people. The star sits before a key person's name wherever they appear; a postal address keeps its lines. */
 .tn-custom-star { color: var(--tenon-text-warning); }
 .tn-custom-person-name { display: inline-flex; align-items: baseline; gap: var(--tenon-dimension-050); }

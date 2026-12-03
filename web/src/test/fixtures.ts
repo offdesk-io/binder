@@ -1,4 +1,4 @@
-import type { ActivityItem, Brief, BenchTask, Contact, Interaction, KeyPerson, Org, Research, Thanks } from '../api/types'
+import type { ActivityItem, Brief, BenchTask, Contact, Interaction, KeyPerson, Org, Research, Thanks, Trends } from '../api/types'
 
 export const AT = '2026-11-10T12:00:00.000000+00:00'
 
@@ -72,5 +72,16 @@ export function research(o: Partial<Research> = {}): Research {
     sources: [{ url: 'https://example.com/about', title: 'About' }], model: 'claude-opus-5-5',
     input_tokens: 1000, output_tokens: 500, web_searches: 2, cost_usd: 0.034, error: null,
     run_at: AT, finished_at: AT, author_email: 'ana@example.com', ...o,
+  }
+}
+
+export function trends(over: Partial<Trends> = {}): Trends {
+  return {
+    by: 'week',
+    buckets: ['2026-11-23', '2026-11-30'],
+    leads: { won: [0, 1], forward: [2, 3] },
+    introducers: { partner: [1, 0], referrer: [0, 2] },
+    interactions: { total: [3, 1], call: [2, 0], email: [1, 1], meeting: [0, 0], note: [0, 0] },
+    ...over,
   }
 }

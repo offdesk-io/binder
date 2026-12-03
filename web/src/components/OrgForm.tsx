@@ -25,8 +25,8 @@ export interface OrgFormState {
   source: string
   value: string
   summary: string
-  /** What they do; for a referrer, where they work. */
-  description: string
+  /** A referrer's only: where the person works. */
+  works_at: string
   /** A referrer's own details, kept on its primary contact. */
   person_email: string
   person_phone: string
@@ -48,33 +48,34 @@ export function orgForm(org: Org | undefined, me: Who, owners: Owner[]): OrgForm
     source: text(org?.source),
     value: org?.value_estimate == null ? '' : String(org.value_estimate),
     summary: text(org?.summary),
-    description: text(org?.description),
+    works_at: text(org?.works_at),
     person_email: text(org?.person?.email),
     person_phone: text(org?.person?.phone),
     person_linkedin: text(org?.person?.linkedin_url),
   }
 }
 
-/** What the form writes to the record. A referrer is a person: it has no website, size or sector, so the body
- * leaves them out rather than sending them. */
-export type OrgBody = Omit<OrgFields, 'website' | 'size' | 'sector' | 'phone' | 'tags' | 'next_step' | 'next_step_due'>
-  & Partial<Pick<OrgFields, 'website' | 'size' | 'sector' | 'phone'>> & {
-  description: string | null
+/** What the form writes to the record. A referrer is a person: it has no website, size, sector or value, so the body
+ * leaves them out rather than sending them, and only a referrer's body has works-at. */
+export type OrgBody = Omit<OrgFields, 'website' | 'size' | 'sector' | 'phone' | 'value_estimate' | 'tags' | 'next_step' | 'next_step_due'>
+  & Partial<Pick<OrgFields, 'website' | 'size' | 'sector' | 'phone' | 'value_estimate'>> & {
+  works_at?: string | null
 }
 
 export function orgBody(f: OrgFormState): OrgBody {
   const value = f.value.trim() === '' ? null : Number(f.value)
   const company = f.kind === 'referrer'
-    ? {}
-    : { website: orNull(f.website), phone: orNull(f.phone), sector: orNull(f.sector), size: orNull(f.size) }
+    ? { works_at: orNull(f.works_at) }
+    : {
+        website: orNull(f.website), phone: orNull(f.phone), sector: orNull(f.sector), size: orNull(f.size),
+        value_estimate: value !== null && Number.isFinite(value) ? value : null,
+      }
   return {
     name: f.name.trim(),
     owner_email: orNull(f.owner_email),
     ...company,
-    description: orNull(f.description),
     location: orNull(f.location),
     source: orNull(f.source),
-    value_estimate: value !== null && Number.isFinite(value) ? value : null,
     summary: orNull(f.summary),
   }
 }
@@ -90,6 +91,13 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: 'partner', label: 'Partner' },
   { value: 'referrer', label: 'Referrer' },
 ]
+
+/** The kinds a record can take. A referrer is a person and the rest are companies, and the API refuses a move
+ * between the two, so an existing record offers only its own side. */
+function kindOptions(base: Org | undefined) {
+  if (!base) return KINDS
+  return KINDS.filter((k) => (k.value === 'referrer') === (base.kind === 'referrer'))
+}
 
 /** Only a lead or client is introduced by someone. */
 const isIntroduced = (kind: Kind) => kind === 'lead' || kind === 'client'
@@ -258,7 +266,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
         <DrawerSection title="General" collapsible={false} layout="form">
           <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
           <Field label="Summary" multiline rows={3} value={form.summary} onChange={set('summary')} />
-          <Field label={referrer ? 'Works at' : 'What they do'} value={form.description} onChange={set('description')} />
+          {referrer && <Field label="Works at" value={form.works_at} onChange={set('works_at')} />}
         </DrawerSection>
         <DrawerSection title="Details" collapsible={false} layout="form">
           <div className="tenon-field">
@@ -267,7 +275,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
               aria-label="Kind"
               value={form.kind}
               onChange={(kind) => setForm((f) => ({ ...f, kind }))}
-              options={KINDS}
+              options={kindOptions(base)}
             />
           </div>
           {!referrer && (
@@ -286,7 +294,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
           )}
           <Field label="Location" value={form.location} onChange={set('location')} />
           <Field label="Source" hint="How they came to us" value={form.source} onChange={set('source')} />
-          <Field label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />
+          {!referrer && <Field label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />}
           {isIntroduced(form.kind) && (
             <div className="tenon-field">
               <span className="tenon-field__label">Introduced by</span>

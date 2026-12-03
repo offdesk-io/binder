@@ -84,7 +84,6 @@ class OrgCreate(_Body):
     kind: str = "lead"
     website: Optional[str] = None
     sector: Optional[str] = None
-    description: Optional[str] = None
     size: Optional[str] = None
     location: Optional[str] = None
     phone: Optional[str] = Field(default=None, max_length=PHONE_MAX)
@@ -96,12 +95,13 @@ class OrgCreate(_Body):
     next_step: Optional[str] = None
     next_step_due: Optional[str] = None
     introduced_by_id: Optional[int] = None
+    works_at: Optional[str] = None
     person: Optional[PersonFields] = None
 
     _due = field_validator("next_step_due")(iso_date)
     _owner = field_validator("owner_email")(lower_email)
     _site = field_validator("website")(web_url)
-    _phone = field_validator("phone")(blank_to_none)
+    _phone = field_validator("phone", "works_at")(blank_to_none)
 
 
 class OrgPatch(_Body):
@@ -111,7 +111,6 @@ class OrgPatch(_Body):
     status: Optional[str] = None
     website: Optional[str] = None
     sector: Optional[str] = None
-    description: Optional[str] = None
     size: Optional[str] = None
     location: Optional[str] = None
     phone: Optional[str] = Field(default=None, max_length=PHONE_MAX)
@@ -123,13 +122,14 @@ class OrgPatch(_Body):
     next_step: Optional[str] = None
     next_step_due: Optional[str] = None
     introduced_by_id: Optional[int] = None
+    works_at: Optional[str] = None
     person: Optional[PersonFields] = None
 
     _name = field_validator("name", "kind")(not_null)
     _due = field_validator("next_step_due")(iso_date)
     _owner = field_validator("owner_email")(lower_email)
     _site = field_validator("website")(web_url)
-    _phone = field_validator("phone")(blank_to_none)
+    _phone = field_validator("phone", "works_at")(blank_to_none)
 
 
 class ContactCreate(_Body):

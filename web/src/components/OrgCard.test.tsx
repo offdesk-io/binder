@@ -6,15 +6,16 @@ import { renderApp, SESSION } from '../test/render'
 import { OrgCard } from './OrgCard'
 
 const acme = org({
-  id: 1, slug: 'acme', name: 'Acme', sector: 'Retail', description: 'Sells kilns online', next_step: 'Send the proposal', next_step_due: '2026-11-20',
+  id: 1, slug: 'acme', name: 'Acme', sector: 'Retail', summary: 'Sells kilns online\n\nMet them at a fair in May', next_step: 'Send the proposal', next_step_due: '2026-11-20',
   value_estimate: 12000, owner_email: 'rui@example.com',
 })
 
-test('a card shows sector, name, description and the chips', () => {
+test('a card shows sector, name, the summary\'s first line and the chips', () => {
   renderApp(<OrgCard org={acme} />)
   expect(screen.getByText('Retail')).toHaveClass('tn-custom-sector')
   expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', '/o/acme')
   expect(screen.getByText('Sells kilns online')).toBeInTheDocument()
+  expect(screen.queryByText(/fair in May/)).toBeNull()
   expect(screen.queryByText('Send the proposal')).toBeNull()
   expect(screen.queryByText(/2026|Nov/)).toBeNull()
   expect(screen.getByText('€12k')).toBeInTheDocument()
@@ -26,8 +27,8 @@ test('the name link carries the slug the drawer hands focus back to', () => {
   expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('data-org-open', 'acme')
 })
 
-test('no description, no summary line', () => {
-  renderApp(<OrgCard org={org({ description: null, next_step: 'Send the proposal' })} />)
+test('no summary, no summary line', () => {
+  renderApp(<OrgCard org={org({ summary: '  ', next_step: 'Send the proposal' })} />)
   expect(document.querySelector('.tn-custom-muted')).toBeNull()
   expect(screen.queryByText('Send the proposal')).toBeNull()
 })

@@ -280,19 +280,20 @@ test.each(['partner', 'referrer'] as const)('deleting a %s from its page goes to
   localStorage.clear()
 })
 
-test('what they do shows under the name, and the sector and handler by name', async () => {
-  stubs({ 'GET /api/orgs/by-slug/acme': () => org({ id: 1, description: 'Makes industrial kilns', sector: 'manufacturing', owner_email: 'rui@example.com' }) })
+test('the summary shows once, under the name, with the sector and handler by name', async () => {
+  stubs({ 'GET /api/orgs/by-slug/acme': () => org({ id: 1, summary: 'Makes industrial kilns', sector: 'manufacturing', owner_email: 'rui@example.com' }) })
   page()
   const title = await screen.findByRole('heading', { level: 1, name: 'Acme' })
   const text = screen.getByText('Makes industrial kilns')
   expect(title.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.getAllByText('Makes industrial kilns')).toHaveLength(1)
   expect(screen.getByText('Manufacturing')).toBeInTheDocument()
   expect(screen.getByText(/Lead · handled by Rui/)).toBeInTheDocument()
 })
 
 test('a referrer shows its details as a person card at the top and has no People section', async () => {
   const rui = org({
-    id: 1, name: 'Rui Costa', kind: 'referrer', status: 'identified', description: 'Costa Kilns',
+    id: 1, name: 'Rui Costa', kind: 'referrer', status: 'identified', works_at: 'Costa Kilns',
     person: { contact_id: 4, email: 'rui@example.com', phone: '+351 900 000 000', linkedin_url: 'linkedin.com/in/rui' },
   })
   stubs({ 'GET /api/orgs/by-slug/acme': () => rui })

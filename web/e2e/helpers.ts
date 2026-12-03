@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext } from '@playwright/test'
 
-export interface Org { id: number; slug: string; name: string }
+export interface Org { id: number; slug: string; name: string; updated_at: string }
 
 let n = 0
 /** A name whose last word is unique, so a search for that word finds one organisation. */

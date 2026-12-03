@@ -85,9 +85,17 @@ def test_read_sheet_round_trip(tmp_path):
     assert imp.read_sheet(str(p)) == [ROW]
 
 
-def test_sheet_sector_text_goes_to_description_and_a_key_stays_a_sector(conn):
+def test_sheet_sector_text_goes_to_the_summary_and_a_key_stays_a_sector(conn):
     imp.apply_rows(conn, [ROW, dict(CLIENT, sector="retail_ecommerce")], by="import@local")
     a = orgs.get_by_slug(conn, "acme-tools")
-    assert (a["sector"], a["description"]) == (None, "Manufacturing")
+    assert (a["sector"], a["summary"]) == (None, "Manufacturing\n\nMakes tools.")
     b = orgs.get_by_slug(conn, "beta-shop")
-    assert (b["sector"], b["description"]) == ("retail_ecommerce", None)
+    assert (b["sector"], b["summary"]) == ("retail_ecommerce", "Makes tools.")
+
+
+def test_sheet_description_of_a_referrer_is_where_they_work(conn):
+    rui = dict(CLIENT, slug="rui-costa", name="Rui Costa", kind="referrer", status="identified", sector="",
+               website="", description="Costa Kilns")
+    imp.apply_rows(conn, [rui], by="import@local")
+    r = orgs.get_by_slug(conn, "rui-costa")
+    assert (r["works_at"], r["summary"]) == ("Costa Kilns", "Makes tools.")

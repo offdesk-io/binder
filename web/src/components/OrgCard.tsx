@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../app/session'
 import type { Org } from '../api/types'
 import { stageColour } from '../lib/colour'
-import { moneyShort } from '../lib/format'
+import { firstLine, moneyShort } from '../lib/format'
 import { ownerInitials, ownerName } from '../lib/owners'
 import { openInPlace } from '../lib/openInPlace'
 import { DueDate } from './ColourTag'
@@ -33,7 +33,7 @@ interface OrgCardProps extends Omit<CardProps, 'title'> {
 }
 
 /**
- * One organisation as a card: sector as the eyebrow in its colour, the name, the description, and a
+ * One organisation as a card: sector as the eyebrow in its colour, the name, the summary's first line, and a
  * row of chips (value, the initials of whoever handles it). The left stripe is the stage's colour. Any other Card prop
  * passes through. The name link carries data-org-open, so the drawer can hand focus back to this card when it closes.
  */
@@ -55,7 +55,7 @@ export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, ..
       tags={showStatus ? <StatusTag status={org.status} /> : undefined}
       interactive={openOnCard || undefined}
       onClick={openOnCard ? open : undefined}
-      summary={org.description?.trim() ? <span className="tn-custom-muted">{org.description}</span> : undefined}
+      summary={firstLine(org.summary) ? <span className="tn-custom-muted">{firstLine(org.summary)}</span> : undefined}
       footer={
         <span className="tn-custom-chiprow">
           {org.value_estimate != null && <Tag>{moneyShort(org.value_estimate)}</Tag>}

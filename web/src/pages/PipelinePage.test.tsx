@@ -143,9 +143,9 @@ test('rows within a stage run by due date, overdue first, then undated by name',
   expect(names).toEqual(['Overdue', 'Earlier name', 'Later', 'Alpha', 'beta'])
 })
 
-test('a row shows sector, description, value, owner and last contact', async () => {
+test('a row shows sector, the summary\'s first line, value, owner and last contact', async () => {
   const full = org({
-    id: 1, name: 'Acme', slug: 'acme', sector: 'retail_ecommerce', description: 'Sells kilns', next_step: 'Send the proposal', next_step_due: '2099-01-01',
+    id: 1, name: 'Acme', slug: 'acme', sector: 'retail_ecommerce', summary: 'Sells kilns\n\nMet at a fair', next_step: 'Send the proposal', next_step_due: '2099-01-01',
     value_estimate: 12000, owner_email: 'rui@example.com', last_contact: null,
   })
   stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [full] })
@@ -157,7 +157,7 @@ test('a row shows sector, description, value, owner and last contact', async () 
   expect(cells[3]).toBe('€12,000')
   expect(cells[4]).toBe('Rui')
   expect(cells[5]).toBe('never')
-  expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Sector', 'Description', 'Value', 'Handled by', 'Last contact'])
+  expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Sector', 'Summary', 'Value', 'Handled by', 'Last contact'])
 })
 
 test('the pipeline has a visually hidden title', async () => {
@@ -245,7 +245,7 @@ test('a client opened by its link and edited in the drawer shows no notice', asy
 
 test('on a phone, rows are two-line items under the same stages, with no stage switcher', async () => {
   phone()
-  const full = org({ ...a, sector: 'Retail', description: 'Sells kilns', next_step: 'Send the proposal', owner_email: 'rui@example.com' })
+  const full = org({ ...a, sector: 'Retail', summary: 'Sells kilns', next_step: 'Send the proposal', owner_email: 'rui@example.com' })
   stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [full, b] })
   renderApp(<PipelinePage />)
   const row = (await screen.findByRole('link', { name: 'Acme' })).closest('tr')!
@@ -535,7 +535,7 @@ test('a failed move keeps what the drawer saved meanwhile and puts only the stat
     'PATCH /api/orgs/1': () => {
       calls++
       if (calls === 1) return new Promise<Response>((res) => { release = res })
-      return { ...a, status: 'contacted', description: 'Call Acme', updated_at: 'later' }
+      return { ...a, status: 'contacted', summary: 'Call Acme', updated_at: 'later' }
     },
   })
   await openColumns()
@@ -756,7 +756,7 @@ test('Board on Partners: dragging between stages saves the status, and there is 
   expect(within(columnOf('Paused')).getByRole('link', { name: 'Nap Ltd' })).toBeInTheDocument()
 })
 
-test('a partner or referrer card in a drawer save that refiles it leaves the segment', async () => {
+test('a partner card in a drawer save that refiles it leaves the segment', async () => {
   const user = userEvent.setup()
   stubFetch({
     ...segmentRoutes,
@@ -765,14 +765,14 @@ test('a partner or referrer card in a drawer save that refiles it leaves the seg
     'GET /api/orgs/11/timeline': () => [],
     'GET /api/orgs/11/research': () => [],
     'GET /api/orgs/11/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
-    'PATCH /api/orgs/11': () => ({ ...pixel, kind: 'referrer', status: 'identified' }),
+    'PATCH /api/orgs/11': () => ({ ...pixel, kind: 'lead', status: 'lead' }),
   })
   localStorage.setItem('binder.pipeline.kind', 'partner')
   renderApp(<PipelinePage />)
   await user.click(await screen.findByRole('link', { name: 'Pixel Partners' }))
   const drawer = within(await screen.findByRole('dialog', { name: 'Pixel Partners' }))
   await user.click(await drawer.findByRole('button', { name: 'Edit' }))
-  await user.click(screen.getByRole('radio', { name: 'Referrer' }))
+  await user.click(screen.getByRole('radio', { name: 'Lead' }))
   await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(within(screen.getByRole('table', { name: 'Partners by stage' })).queryByRole('link', { name: 'Pixel Partners', hidden: true })).toBeNull())
 })

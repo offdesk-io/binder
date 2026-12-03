@@ -44,19 +44,21 @@ function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
   return all.filter(([k, v]) => v && !(inDrawer && (k === 'Next step' || k === 'Tags')))
 }
 
-/** What a kind change took off the record, read from it before and after: a referrer takes no website, size or
- * sector, a partner or referrer no introducer, and a lead or client introduces nobody. */
+/** What a kind change took off the record, read from it before and after: a partner has no introducer, and a lead or
+ * client introduces nobody. */
 function clearedBy(before: Org, after: Org): string[] {
-  const out = (['website', 'size', 'sector'] as const).filter((f) => before[f] != null && after[f] == null) as string[]
+  const out: string[] = []
   if (before.introduced_by_id != null && after.introduced_by_id == null) out.push('introducer')
   const unlinked = before.introduced.length - after.introduced.length
   if (unlinked > 0) out.push(`the link from ${unlinked} record${unlinked === 1 ? '' : 's'} it introduced`)
   return out
 }
 
-/** Kinds a drawer can switch between. A client shows as itself, as the last step, and picking it does nothing. */
+/** Kinds a drawer can switch between. A client shows as itself, as the last step, and picking it does nothing. A
+ * referrer is a person and the rest are companies, and the API refuses a move between the two, so a referrer shows
+ * only itself and a company never offers referrer. */
 function kindSteps(kind: Kind) {
-  const kinds: Kind[] = kind === 'client' ? ['lead', 'partner', 'referrer', 'client'] : ['lead', 'partner', 'referrer']
+  const kinds: Kind[] = kind === 'referrer' ? ['referrer'] : kind === 'client' ? ['lead', 'partner', 'client'] : ['lead', 'partner']
   return kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))
 }
 
@@ -221,11 +223,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     </p>
   )
 
-  // What they do, under the name. A referrer's goes in its person card as "Works at".
-  const about = org.description && org.kind !== 'referrer'
-    ? <p className="tenon-body tn-custom-body">{org.description}</p>
-    : null
-
   const overview = (
     <Section id="overview" title="Overview">
       {frame === 'drawer' && (
@@ -337,7 +334,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               onChange={(st) => void changeStatus(st)}
             />
           </DrawerField>
-          {about}
           <DrawerFields
             side={(
               <>
@@ -376,7 +372,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             </div>
           </div>
           {caption}
-          {about}
           {(notice ?? refreshError) && <Alert tone="error">{notice ?? `Could not refresh this page: ${refreshError}`}</Alert>}
         </header>
 

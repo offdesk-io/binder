@@ -84,10 +84,11 @@ def test_a_starred_referrers_person_is_listed_once(client):
     assert [p["name"] for p in people(client)] == ["Rita Example"]
 
 
-def test_a_referrer_that_becomes_a_lead_leaves_the_list(client):
+def test_a_referrer_cannot_become_a_lead_so_its_person_stays_on_the_list(client):
     ref = new_org(client, "Rita Example", kind="referrer")
-    client.patch("/api/orgs/%d" % ref["id"], json={"updated_at": ref["updated_at"], "kind": "lead"})
-    assert people(client) == []
+    r = client.patch("/api/orgs/%d" % ref["id"], json={"updated_at": ref["updated_at"], "kind": "lead"})
+    assert r.status_code == 422
+    assert [p["name"] for p in people(client)] == ["Rita Example"]
 
 
 def test_people_carry_contact_details(client, org):

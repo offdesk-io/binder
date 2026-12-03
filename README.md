@@ -220,12 +220,13 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
 
 - **Organisation** (`/api/orgs`, `/api/orgs/{id}`, `/api/orgs/by-slug/{slug}`):
   `id`, `slug`, `name`, `kind` (`lead`, `client`, `partner` or `referrer`),
-  `status`, `website`, `sector` (one of meta's `sectors`, or null),
-  `description` (what they do, or for a referrer where they work), `size`,
+  `status`, `website`, `sector` (one of meta's `sectors`, or null), `size`,
   `location`, `phone` (the organisation's own number, on every kind, up to 50 characters; an empty one is
   stored as null), `owner_email` (one of meta's `owners` on write, or null for nobody; left out of a POST it is the creator when they are on the list; an older
   value off the list stays until it is changed), `source`, `value_estimate`,
-  `tags` (list), `summary`, `next_step`, `next_step_due`, `introduced_by_id`,
+  `tags` (list), `summary` (the one text about the record: what they do and where
+  things stand), `works_at` (a referrer only: where the person works, as free text,
+  or null), `next_step`, `next_step_due`, `introduced_by_id`,
   `introduced_by`, `introduced`, `won_at`, `person`, `last_contact`,
   `created_at`, `updated_at`, `updated_by`. `won_at` is when the record was
   last moved to `won`, or null if it never was. `introduced_by` is the partner or
@@ -235,17 +236,20 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   always empty on a lead or client.
   A referrer is a person, and its primary contact holds their details:
   `person` is `{contact_id, email, phone, linkedin_url}` from that contact,
-  and null on every other kind. Creating a referrer, or refiling a record as
-  one, gives it a primary contact named after it when it has none. A `person`
+  and null on every other kind. Creating a referrer gives it a primary contact
+  named after it. A `person`
   object on POST or PATCH (any of `email`, `phone`, `linkedin_url`) is written
   to that contact in the same save, renaming a referrer renames its own contact,
   and the contact cannot be deleted or stop being primary while another has
-  not taken over. A referrer refuses `website`, `size` and `sector`, and any
-  other kind refuses `person` (422). Renaming a referrer renames only its own contact, the
-  one made for it or the primary when it became a referrer, whichever contact is
-  primary later. Refiling a record as a referrer clears its website, size and
-  sector and keeps its description, now where they work. An empty `person` is
-  the same as none. A record that stops being a referrer keeps its contacts.
+  not taken over. A referrer refuses `website`, `size`, `sector` and a
+  `value_estimate` other than null (one stored before that rule stays until
+  changed), and any other kind refuses `person` and a `works_at` other than null
+  (422). Renaming a referrer renames only its own contact, the
+  one made for it or the primary when it was refiled as a referrer, whichever contact is
+  primary later. An empty `person` is the same as none. A PATCH may change
+  `kind` among `lead`, `client` and `partner`, but never into or out of
+  `referrer`: a referrer is a person and the others are companies, so that
+  change is refused (422) and the record is left as it was.
   `GET /api/orgs` filters by `kind`, `status`, `owner`, `tag`, `q` (part of
   the name) and `won` (`true` keeps records ever moved to `won`, `false`
   those never were), and sorts by `sort`: `updated` (the default), `name`,
@@ -325,12 +329,14 @@ on a lead or client, and only to a partner or referrer other than itself;
 anything else is 422.
 
 A PATCH with a different `kind` refiles the record, so one filed as the wrong
-kind can be fixed. It takes the new kind's first status (`lead`, `active` for
-a client, `identified` for a partner or referrer), or the `status` sent in the
-same PATCH if that is one of the new kind's, and status history records the
-move. Becoming a partner or referrer clears `introduced_by_id`. A partner or
-referrer that becomes a lead or client stops introducing: the records it
-introduced lose their link, and their `updated_at` moves on.
+kind can be fixed, as long as it stays on its side of the person/company line:
+lead, client and partner move among themselves, and a referrer stays a referrer
+(anything else is 422, with a sentence saying why). It takes the new kind's
+first status (`lead`, `active` for a client, `identified` for a partner), or
+the `status` sent in the same PATCH if that is one of the new kind's, and
+status history records the move. Becoming a partner clears
+`introduced_by_id`. A partner that becomes a lead or client stops introducing:
+the records it introduced lose their link, and their `updated_at` moves on.
 
 ### Feed items
 

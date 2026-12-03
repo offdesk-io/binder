@@ -55,18 +55,29 @@ test('in the drawer, picking a kind saves it and says where the record moved', a
   expect(screen.queryByText(/moved to/)).toBeNull()
 })
 
-test('in the drawer, a move to referrer names what it cleared, and only that', async () => {
+test('in the drawer, a move to partner names what it cleared, and only that', async () => {
   const user = userEvent.setup()
   const before = org({ website: 'https://acme.example.com', sector: 'retail_ecommerce', size: null, introduced_by_id: 7,
                        introduced_by: { id: 7, slug: 'pat', name: 'Pat', kind: 'partner' } })
   stubFetch({
     ...detailRoutes,
     'GET /api/orgs/by-slug/acme': () => before,
-    'PATCH /api/orgs/1': () => org({ kind: 'referrer', status: 'identified' }),
+    'PATCH /api/orgs/1': () => org({ kind: 'partner', status: 'identified', website: 'https://acme.example.com', sector: 'retail_ecommerce' }),
   })
   renderApp(<Drawer onChanged={() => {}} />)
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Referrer')
-  expect(await screen.findByText('Acme moved to Identified as a referrer. Cleared: website, sector, introducer.')).toBeInTheDocument()
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Partner')
+  expect(await screen.findByText('Acme moved to Identified as a partner. Cleared: introducer.')).toBeInTheDocument()
+})
+
+test('in the drawer, a company is never offered referrer, and a referrer only itself', async () => {
+  stubFetch(detailRoutes)
+  const { unmount } = renderApp(<Drawer onChanged={() => {}} />)
+  const options = async () => within(await screen.findByRole('combobox', { name: 'Kind' })).getAllByRole('option').map((o) => o.textContent)
+  expect(await options()).toEqual(['Lead', 'Partner'])
+  unmount()
+  stubFetch({ ...detailRoutes, 'GET /api/orgs/by-slug/acme': () => org({ kind: 'referrer', status: 'identified' }) })
+  renderApp(<Drawer onChanged={() => {}} />)
+  expect(await options()).toEqual(['Referrer'])
 })
 
 test('in the drawer, a partner moved to lead says how many records lost their link to it', async () => {
@@ -89,7 +100,7 @@ test('in the drawer, a refused kind shows the message and the slider stays on th
     'PATCH /api/orgs/1': () => new Response(JSON.stringify({ detail: 'A record that introduces others cannot become a lead' }), { status: 422 }),
   })
   renderApp(<Drawer onChanged={() => {}} />)
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Referrer')
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Partner')
   expect(await screen.findByText(/cannot become a lead/)).toBeInTheDocument()
   expect(screen.getByRole('slider', { name: 'Kind' })).toHaveAttribute('aria-valuetext', 'Lead')
 })

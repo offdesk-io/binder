@@ -223,7 +223,7 @@ test('a fresh Clients page is A to Z', async ({ page, request }) => {
   expect(names.findIndex((n) => n.startsWith('Alpha'))).toBeLessThan(names.findIndex((n) => n.startsWith('Zed')))
 })
 
-test('a company made in the form takes a handler, a sector by name and what they do', async ({ page }) => {
+test('a company made in the form takes a handler, a sector by name and a summary', async ({ page }) => {
   const name = unique('Form Co')
   await page.goto('/pipeline')
   await page.getByRole('button', { name: 'New' }).click()
@@ -233,7 +233,7 @@ test('a company made in the form takes a handler, a sector by name and what they
   await page.getByRole('menuitemradio', { name: 'Ana' }).click()
   await dialog.getByRole('button', { name: 'Sector' }).click()
   await page.getByRole('menuitemradio', { name: 'Retail and e-commerce' }).click()
-  await dialog.getByLabel('What they do').fill('Sells kilns online')
+  await dialog.getByLabel('Summary').fill('Sells kilns online')
   await dialog.getByRole('button', { name: 'Save' }).click()
   const drawer = page.getByRole('dialog', { name })
   await expect(drawer).toBeVisible()
@@ -288,15 +288,13 @@ test('choosing Nobody as Handled by on a new record keeps it with nobody', async
   expect(saved.owner_email).toBeNull()
 })
 
-test('refiling a lead with a sector as a referrer leaves no sector on it', async ({ page, request }) => {
-  const org = await newOrg(request, unique('Was Retail'), { sector: 'retail_ecommerce', description: 'Sells online' })
+test('a lead cannot be refiled as a referrer, in the form or through the API', async ({ page, request }) => {
+  const org = await newOrg(request, unique('Stays A Company'), { sector: 'retail_ecommerce', summary: 'Sells online' })
   await page.goto(`/o/${org.slug}`)
   await page.getByRole('button', { name: 'Edit' }).click()
-  await page.getByRole('dialog').getByRole('radio', { name: 'Referrer' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('dialog').getByRole('radio', { name: 'Referrer' })).toHaveCount(0)
+  const r = await request.patch(`/api/orgs/${org.id}`, { data: { kind: 'referrer', updated_at: org.updated_at } })
+  expect(r.status()).toBe(422)
   const saved = await (await request.get(`/api/orgs/${org.id}`)).json()
-  expect(saved).toMatchObject({ kind: 'referrer', sector: null, description: 'Sells online' })
-  await expect(page.getByText('Sells online')).toBeVisible()
-  await expect(page.getByText('Retail and e-commerce')).toHaveCount(0)
+  expect(saved).toMatchObject({ kind: 'lead', sector: 'retail_ecommerce', summary: 'Sells online' })
 })

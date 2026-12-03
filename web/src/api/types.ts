@@ -50,8 +50,8 @@ export interface Org {
   introduced: Introduced[]
   /** When the record was last moved to `won`, or null if it never was. */
   won_at: string | null
-  /** What they do, or for a referrer where they work. */
-  description: string | null
+  /** A referrer's only: where the person works, as free text. Null on every other kind. */
+  works_at: string | null
   /** A referrer's own details, kept on its primary contact. Null for every other kind. */
   person: Person | null
   last_contact: string | null
@@ -295,20 +295,21 @@ export interface OrgFields {
   next_step_due: string | null
 }
 /** `introduced_by_id` is a partner's or referrer's id, and only a lead or client takes one. */
-/** Only a referrer takes `person`, and a referrer refuses `website`, `size` and `sector`. */
+/** Only a referrer takes `person` and `works_at`, and a referrer refuses `website`, `size`, `sector` and a value. */
 export type OrgInput = Pick<OrgFields, 'name'> & Partial<OrgFields> & {
   kind?: Kind
   introduced_by_id?: number | null
-  description?: string | null
+  works_at?: string | null
   person?: Partial<PersonFields>
 }
 /** A `kind` that differs from the record's refiles it: it takes the new kind's first status, or `status` if the
- * same PATCH sends one for the new kind. Becoming a partner or referrer clears `introduced_by_id`. */
+ * same PATCH sends one for the new kind. Becoming a partner clears `introduced_by_id`. Lead, client and partner move
+ * among themselves; a change into or out of referrer is refused (422). */
 export type OrgPatch = Partial<OrgFields> & {
   kind?: Kind
   status?: string
   introduced_by_id?: number | null
-  description?: string | null
+  works_at?: string | null
   /** Only the person fields that changed. Renaming a referrer renames its primary contact too. */
   person?: Partial<PersonFields>
   updated_at: string

@@ -22,6 +22,8 @@ test('orgBody trims and turns empty into null, and leaves tags and the next step
   expect(orgBody(f)).not.toHaveProperty('tags')
   expect(orgBody(f)).not.toHaveProperty('next_step')
   expect(orgBody({ ...f, kind: 'referrer' })).not.toHaveProperty('phone')
+  expect(orgBody({ ...f, kind: 'referrer' })).not.toHaveProperty('value_estimate')
+  expect(orgBody(f)).not.toHaveProperty('works_at')
   expect(orgBody({ ...f, value: '' }).value_estimate).toBeNull()
 })
 
@@ -209,15 +211,37 @@ test('None clears the sector', async () => {
   expect(writes(calls)[0].body).toEqual({ sector: null, updated_at: mine.updated_at })
 })
 
-test('What they do saves as description', async () => {
+test('Works at saves as works_at on a referrer', async () => {
   const user = userEvent.setup()
-  const mine = org()
+  const mine = org({ kind: 'referrer', status: 'identified' })
   const calls = stubFetch({ ...introducers, 'PATCH /api/orgs/1': () => org() })
   renderApp(<OrgForm open org={mine} onClose={() => {}} onSaved={() => {}} />)
-  await user.type(screen.getByLabelText('What they do'), 'Makes kilns')
+  await user.type(screen.getByLabelText('Works at'), 'Costa Kilns')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(writes(calls)).toHaveLength(1))
-  expect(writes(calls)[0].body).toEqual({ description: 'Makes kilns', updated_at: mine.updated_at })
+  expect(writes(calls)[0].body).toEqual({ works_at: 'Costa Kilns', updated_at: mine.updated_at })
+})
+
+test('an existing record offers only its own side of the person/company line', () => {
+  stubFetch(introducers)
+  const { unmount } = renderApp(<OrgForm open org={org()} onClose={() => {}} onSaved={() => {}} />)
+  const kinds = () => within(screen.getByRole('radiogroup', { name: 'Kind' })).getAllByRole('radio').map((r) => r.textContent)
+  expect(kinds()).toEqual(['Lead', 'Client', 'Partner'])
+  unmount()
+  renderApp(<OrgForm open org={org({ kind: 'referrer', status: 'identified' })} onClose={() => {}} onSaved={() => {}} />)
+  expect(kinds()).toEqual(['Referrer'])
+})
+
+test('a referrer has no Value, and saving one that has a stored value leaves it alone', async () => {
+  const user = userEvent.setup()
+  const mine = org({ kind: 'referrer', status: 'identified', value_estimate: 500 })
+  const calls = stubFetch({ ...introducers, 'PATCH /api/orgs/1': () => org() })
+  renderApp(<OrgForm open org={mine} onClose={() => {}} onSaved={() => {}} />)
+  expect(screen.queryByLabelText('Value (€)')).toBeNull()
+  await user.type(screen.getByLabelText('Location'), 'Porto')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(writes(calls)).toHaveLength(1))
+  expect(writes(calls)[0].body).toEqual({ location: 'Porto', updated_at: mine.updated_at })
 })
 
 test('a referrer is a person: its form has email, phone, LinkedIn and Works at, and no website, size or sector', async () => {
@@ -267,17 +291,17 @@ test('a new referrer posts its person fields and works-at, and no website, size 
   await waitFor(() => expect(writes(calls)).toHaveLength(1))
   const body = writes(calls)[0].body as Record<string, unknown>
   expect(body).toMatchObject({
-    kind: 'referrer', name: 'Rui Costa', description: 'Costa Kilns',
+    kind: 'referrer', name: 'Rui Costa', works_at: 'Costa Kilns',
     person: { email: 'rui@example.com', linkedin_url: 'linkedin.com/in/rui' },
   })
   expect(body.person).not.toHaveProperty('phone')
-  for (const k of ['website', 'size', 'sector']) expect(body).not.toHaveProperty(k)
+  for (const k of ['website', 'size', 'sector', 'value_estimate']) expect(body).not.toHaveProperty(k)
 })
 
 test('editing a referrer sends only the person fields that changed', async () => {
   const user = userEvent.setup()
   const mine = org({
-    kind: 'referrer', status: 'identified', description: 'Costa Kilns',
+    kind: 'referrer', status: 'identified', works_at: 'Costa Kilns',
     person: { contact_id: 4, email: 'rui@example.com', phone: null, linkedin_url: null },
   })
   const calls = stubFetch({ ...introducers, 'PATCH /api/orgs/1': () => org() })
@@ -301,15 +325,4 @@ test('clearing a person field sends null for it', async () => {
   await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(writes(calls)).toHaveLength(1))
   expect(writes(calls)[0].body).toEqual({ person: { phone: null }, updated_at: mine.updated_at })
-})
-
-test('refiling a lead that has a website as a referrer sends the kind and leaves the company fields out', async () => {
-  const user = userEvent.setup()
-  const mine = org({ website: 'acme.example.com', sector: 'healthcare', size: '10' })
-  const calls = stubFetch({ ...introducers, 'PATCH /api/orgs/1': () => org() })
-  renderApp(<OrgForm open org={mine} onClose={() => {}} onSaved={() => {}} />)
-  await user.click(screen.getByRole('radio', { name: 'Referrer' }))
-  await user.click(screen.getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(writes(calls)).toHaveLength(1))
-  expect(writes(calls)[0].body).toEqual({ kind: 'referrer', updated_at: mine.updated_at })
 })

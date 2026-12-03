@@ -173,12 +173,12 @@ def _history(client, o):
     return [(h["from_status"], h["to_status"]) for h in client.get("/api/orgs/%d/status-history" % o["id"]).json()]
 
 
-def test_lead_becomes_referrer(client):
-    lead = _new(client, "Rita Reis")
+def test_lead_becomes_partner(client):
+    lead = _new(client, "Partner Co")
     lead = _patch(client, lead, status="contacted").json()
-    r = _patch(client, lead, kind="referrer")
+    r = _patch(client, lead, kind="partner")
     assert r.status_code == 200
-    assert (r.json()["kind"], r.json()["status"]) == ("referrer", "identified")
+    assert (r.json()["kind"], r.json()["status"]) == ("partner", "identified")
     assert _history(client, lead)[0] == ("contacted", "identified")
 
 
@@ -239,8 +239,8 @@ def test_kind_change_and_introducer_in_one_patch(client):
     assert r.status_code == 200 and r.json()["introduced_by"]["id"] == ref["id"]
 
 
-def test_referrer_that_becomes_a_lead_stops_introducing(client):
-    ref = _new(client, "Rita Reis", kind="referrer")
+def test_partner_that_becomes_a_lead_stops_introducing(client):
+    ref = _new(client, "Partner Co", kind="partner")
     lead = _new(client, "Acme", introduced_by_id=ref["id"])
     _patch(client, _get(client, ref), kind="lead")
     got = _get(client, lead)
@@ -287,8 +287,8 @@ def test_search_finds_partners_with_their_kind(client):
     assert sorted((h["kind"], h["org_kind"]) for h in hits) == [("contact", "partner"), ("org", "partner")]
     assert client.get("/api/search?q=rita").json()[0]["org_kind"] == "referrer"
     assert client.get("/api/search?q=acme").json()[0]["org_kind"] == "lead"
-    _patch(client, ref, kind="lead")
-    assert client.get("/api/search?q=rita").json()[0]["org_kind"] == "lead"
+    _patch(client, p, kind="lead")
+    assert client.get("/api/search?q=northwind").json()[0]["org_kind"] == "lead"
 
 
 # Won clients, for the Pipeline's Won column

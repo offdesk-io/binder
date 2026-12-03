@@ -1,4 +1,4 @@
-"""Sectors as a fixed list, the description that holds the old free text,
+"""Sectors as a fixed list, the summary that holds the old free text,
 "Handled by" from BINDER_OWNERS, and a referrer as a person."""
 
 import pytest
@@ -26,7 +26,7 @@ def _contacts(client, o):
     return client.get("/api/orgs/%d/contacts" % o["id"]).json()
 
 
-# Sectors and description
+# Sectors and summary
 
 
 def test_meta_serves_the_sectors(client):
@@ -35,8 +35,8 @@ def test_meta_serves_the_sectors(client):
 
 
 def test_sector_is_a_key_or_null(client):
-    o = _new(client, "Acme", sector="consulting", description="Lean and training for SMEs")
-    assert (o["sector"], o["description"]) == ("consulting", "Lean and training for SMEs")
+    o = _new(client, "Acme", sector="consulting", summary="Lean and training for SMEs")
+    assert (o["sector"], o["summary"]) == ("consulting", "Lean and training for SMEs")
     assert client.post("/api/orgs", json={"name": "B", "sector": "Consulting"}).status_code == 422
     assert client.post("/api/orgs", json={"name": "C", "sector": "Textiles and more"}).status_code == 422
     r = _patch(client, o, sector="ceramics")
@@ -45,10 +45,10 @@ def test_sector_is_a_key_or_null(client):
     assert r.status_code == 200 and r.json()["sector"] is None
 
 
-def test_search_finds_description(client):
-    o = _new(client, "Acme", description="Makes kilns for potteries")
+def test_search_finds_summary(client):
+    o = _new(client, "Acme", summary="Makes kilns for potteries")
     assert [h["id"] for h in client.get("/api/search?q=kilns").json()] == [o["id"]]
-    _patch(client, o, description="Glazes now")
+    _patch(client, o, summary="Glazes now")
     assert client.get("/api/search?q=kilns").json() == []
     assert len(client.get("/api/search?q=glazes").json()) == 1
 
@@ -87,10 +87,10 @@ def test_migration_007_moves_sector_text_to_description(tmp_path, monkeypatch):
                  " VALUES ('r','Rita Example','referrer','identified','Project manager at Example Co','t','t','u')")
     conn.execute("INSERT INTO contacts(org_id,name,created_at,updated_at,updated_by) VALUES (1,'Bo','t','t','u')")
 
-    monkeypatch.setattr("binder.db.MIGRATIONS", REAL_MIGRATIONS)
+    _upto(tmp_path, monkeypatch, 7)  # 013 later merges description into summary: tests/test_referrers.py
     migrate(conn, path)
 
-    assert conn.execute("PRAGMA user_version").fetchone()[0] >= 7
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 7
     got = [(r["sector"], r["description"]) for r in conn.execute("SELECT sector, description FROM organisations ORDER BY id")]
     assert got == [
         (None, "Pottery and kilns (made up)"),
@@ -225,50 +225,6 @@ def test_referrer_refuses_organisation_fields(client, field, value):
     assert _patch(client, ref, **{field: None}).status_code == 200
 
 
-def test_becoming_a_referrer_clears_website_size_and_sector_but_keeps_description(client):
-    lead = _new(client, "Rita Example", website="example.com", size="10", sector="consulting",
-                description="Project manager at Example Co")
-    assert _patch(client, lead, kind="referrer", website="example.org").status_code == 422  # sent with a value: refused
-    r = _patch(client, lead, kind="referrer")
-    assert r.status_code == 200
-    got = r.json()
-    assert (got["website"], got["size"], got["sector"]) == (None, None, None)
-    assert got["description"] == "Project manager at Example Co"
-    assert client.get("/api/search?q=consulting").json() == []
-
-
-def test_lead_becomes_referrer_and_gets_a_contact(client):
-    lead = _new(client, "Rita Example")
-    r = _patch(client, lead, kind="referrer", person={"email": "rita@example.com"}).json()
-    people = _contacts(client, lead)
-    assert [(c["name"], c["is_primary"], c["email"]) for c in people] == [("Rita Example", True, "rita@example.com")]
-    assert r["person"]["contact_id"] == people[0]["id"]
-
-
-def test_becoming_a_referrer_keeps_an_existing_primary(client):
-    lead = _new(client, "Wrongly Filed Co")
-    bo = client.post("/api/orgs/%d/contacts" % lead["id"], json={"name": "Bo Example", "is_primary": True}).json()
-    r = _patch(client, lead, kind="referrer").json()
-    assert r["person"]["contact_id"] == bo["id"]
-    assert [c["name"] for c in _contacts(client, lead)] == ["Bo Example"]
-
-
-def test_becoming_a_referrer_without_a_primary_adds_one(client):
-    lead = _new(client, "Rita Example")
-    client.post("/api/orgs/%d/contacts" % lead["id"], json={"name": "Bo"})
-    r = _patch(client, lead, kind="referrer").json()
-    people = _contacts(client, lead)
-    assert [(c["name"], c["is_primary"]) for c in people] == [("Rita Example", True), ("Bo", False)]
-    assert r["person"]["contact_id"] == people[0]["id"]
-
-
-def test_leaving_referrer_keeps_the_contact(client):
-    ref = _new(client, "Rita Example", kind="referrer")
-    r = _patch(client, ref, kind="lead").json()
-    assert r["person"] is None
-    assert [c["name"] for c in _contacts(client, ref)] == ["Rita Example"]
-
-
 def test_referrer_keeps_one_primary(client):
     ref = _new(client, "Rita Example", kind="referrer")
     own = client.get("/api/contacts/%d" % ref["person"]["contact_id"]).json()
@@ -305,27 +261,19 @@ def test_renaming_a_referrer_leaves_another_primary_alone(client):
     assert names == {own: "Rita B. Example", other["id"]: "Bo Example"}
 
 
-def test_a_referrer_made_from_a_lead_renames_the_primary_it_started_with(client):
-    lead = _new(client, "Wrongly Filed Co")
-    bo = client.post("/api/orgs/%d/contacts" % lead["id"], json={"name": "Bo Example", "is_primary": True}).json()
-    client.post("/api/orgs/%d/contacts" % lead["id"], json={"name": "Cy Example"})
-    ref = _patch(client, lead, kind="referrer").json()
-    assert ref["person"]["contact_id"] == bo["id"]
-    _patch(client, ref, name="Bo Example Jr")
+def test_a_referrer_tracking_no_contact_adopts_its_primary_and_renames_only_that(client):
+    # Records refiled as referrers before 013 may track no contact of their own.
+    ref = _new(client, "Wrongly Filed Co", kind="referrer")
+    client.post("/api/orgs/%d/contacts" % ref["id"], json={"name": "Cy Example"})
+    connect(client.app.state.settings.db_path).execute(
+        "UPDATE organisations SET person_contact_id = NULL WHERE id = ?", (ref["id"],))
+    _patch(client, _get(client, ref), name="Bo Example Jr")
     assert sorted(c["name"] for c in _contacts(client, ref)) == ["Bo Example Jr", "Cy Example"]
 
 
 def test_the_record_does_not_show_the_tracking_column(client):
     ref = _new(client, "Rita Example", kind="referrer")
     assert "person_contact_id" not in ref and "person_contact_id" not in _get(client, ref)
-
-
-def test_leaving_and_rejoining_referrer_adopts_the_primary_again(client):
-    ref = _new(client, "Rita Example", kind="referrer")
-    lead = _patch(client, ref, kind="lead").json()
-    bo = client.post("/api/orgs/%d/contacts" % lead["id"], json={"name": "Bo Example", "is_primary": True}).json()
-    back = _patch(client, lead, kind="referrer").json()
-    assert back["person"]["contact_id"] == bo["id"]
 
 
 def test_migration_008_points_referrers_at_their_primary_and_clears_their_sector(tmp_path, monkeypatch):

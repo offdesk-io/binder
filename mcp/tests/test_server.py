@@ -224,6 +224,30 @@ async def test_edit_org(server, direct, acme):
     assert r.is_error and "read it again" in text(r)
 
 
+async def test_org_tools_do_not_offer_description(server):
+    async with Client(server) as c:
+        tools = {t.name: t for t in (await c.list_tools()).tools}
+    for name in ("add_org", "edit_org"):
+        props = tools[name].input_schema["properties"]
+        assert "description" not in props and "works_at" in props
+    assert "works_at" in tools["edit_org"].description and "cannot change" in tools["edit_org"].description
+
+
+async def test_a_referrer_has_works_at_and_no_value(server, direct):
+    r = await call(server, "add_org", {"name": "Marco Cordeiro", "kind": "referrer", "works_at": "Caixifer",
+                                       "summary": "Opens doors in Leiria"})
+    assert not r.is_error, text(r)
+    o = direct.get("/api/orgs/by-slug/marco-cordeiro").json()
+    assert o["works_at"] == "Caixifer"
+    shown = text(await call(server, "org", {"slug": "marco-cordeiro"}))
+    assert "Works at: Caixifer" in shown and "Summary: Opens doors in Leiria" in shown and "About:" not in shown
+    r = await call(server, "edit_org", {"slug": "marco-cordeiro", "updated_at": o["updated_at"],
+                                        "value_estimate": 100})
+    assert r.is_error
+    r = await call(server, "edit_org", {"slug": "marco-cordeiro", "updated_at": o["updated_at"], "works_at": "Acme"})
+    assert not r.is_error, text(r)
+
+
 async def test_add_and_edit_a_contact(server, direct, acme):
     r = await call(server, "add_contact", {"slug": "acme-studio", "name": "Cy Example", "role": "Buyer",
                                            "email": "cy@example.com", "is_primary": False})

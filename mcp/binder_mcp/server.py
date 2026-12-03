@@ -42,17 +42,17 @@ UPDATED_AT = {"type": "string", "minLength": 1,
 TEXT = {"type": "string", "minLength": 1}
 CLEARABLE = {"type": ["string", "null"], "description": "Or null to clear it."}
 ORG_FIELDS = {
-    "website": dict(TEXT, description="Its website, https://..."),
+    "website": dict(TEXT, description="Its website, https://... Not for a referrer: a referrer is a person."),
     # Binder's own list (binder/statuses.py, SECTORS); the MCP package does not import Binder, so it is copied here.
     "sector": {"type": "string", "enum": ["manufacturing", "consulting", "technology", "retail_ecommerce",
                                           "healthcare", "construction_installations", "finance"],
-               "description": "Its sector, the nearest of Binder's."},
+               "description": "Its sector, the nearest of Binder's. Not for a referrer: a referrer is a person."},
     "location": dict(TEXT, description="Where it is: a city, a country."),
-    "description": dict(TEXT, description="A short description of the organisation."),
+    "works_at": dict(TEXT, description="Where the person works. Referrers only: a referrer is a person."),
     "source": dict(TEXT, description="How it came to us, in a few words."),
     "summary": dict(TEXT, description="Where things stand with it, in a few sentences."),
     "owner_email": dict(TEXT, description="Who handles it: a team member's email."),
-    "value_estimate": {"type": "number", "description": "What the work could be worth, a number."},
+    "value_estimate": {"type": "number", "description": "What the work could be worth, a number. Not for a referrer: a referrer is a person and has no value."},
     "tags": {"type": "array", "items": TEXT, "description": "Short labels."},
     "introduced_by": dict(TEXT, description="The slug of the referrer or partner who introduced it (binder.find "
                                             "or binder.people gives it)."),
@@ -144,9 +144,11 @@ TOOLS = [
         **{k: dict(v, type=[v["type"], "null"], description=v["description"] + " Null clears it.",
                    **({"enum": v["enum"] + [None]} if "enum" in v else {}))
            for k, v in ORG_FIELDS.items()}), ["slug", "updated_at"]),
-        description="Change an organisation's details: its name, website, sector, location, description, source, "
-                    "summary, who handles it, its value estimate, tags or who introduced it. Give only what "
-                    "changes. Its stage is binder.move and its next step binder.next_step."),
+        description="Change an organisation's details: its name, website, sector, location, source, "
+                    "summary, who handles it, its value estimate (not for a referrer), where a referrer works "
+                    "(works_at, referrers only), tags or who introduced it. Give only what changes. Its kind "
+                    "cannot change between person (referrer) and company (lead, client, partner). Its stage is "
+                    "binder.move and its next step binder.next_step."),
     types.Tool(name="add_contact", annotations=WRITE, input_schema=_obj(dict({
         "slug": SLUG, "name": dict(TEXT, description="Their name.")}, **CONTACT_FIELDS), ["slug", "name"]),
         description="Add a contact (a person) to an organisation."),
@@ -252,8 +254,8 @@ async def org(b: Binder, args: Dict[str, Any]) -> str:
         lines.append("Introduced by: %s, a %s" % (_name(i), i["kind"]))
     if o.get("introduced"):
         lines.append("Introduced: %s" % ", ".join(_name(i) for i in o["introduced"][:10]))
-    if o.get("description"):
-        lines.append("About: %s" % _cut(o["description"]))
+    if o.get("works_at"):
+        lines.append("Works at: %s" % o["works_at"])
     if o.get("summary"):
         lines.append("Summary: %s" % _cut(o["summary"], 600))
     lines.append("updated_at: %s (give it to binder.move or binder.next_step)" % o["updated_at"])

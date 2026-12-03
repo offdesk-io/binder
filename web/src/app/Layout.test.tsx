@@ -30,6 +30,7 @@ test('the top bar shows the nav and who is signed in', () => {
   expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/')
   expect(screen.getByRole('link', { name: 'Pipeline' })).toHaveAttribute('href', '/pipeline')
   expect(screen.getByRole('link', { name: 'Clients' })).toHaveAttribute('href', '/clients')
+  expect(screen.getByRole('link', { name: 'Partners & referrers' })).toHaveAttribute('href', '/partners')
   expect(screen.queryByRole('link', { name: 'List' })).toBeNull()
   expect(screen.getByText('Ana')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()

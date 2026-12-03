@@ -1,6 +1,9 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { newOrg, unique } from './helpers'
 
+/** Where the pages under test are photographed, for a look at both widths. */
+const shots = 'test-results/shots'
+
 test('search finds an organisation and opens it', async ({ page, request }) => {
   const name = unique('Searchable Studio')
   const org = await newOrg(request, name)
@@ -120,30 +123,79 @@ test('the old List address lands on Clients, and Clients holds clients only', as
   await expect(page.getByRole('link', { name: lead })).toHaveCount(0)
 })
 
-test('the top menu is Overview, Pipeline and Clients', async ({ page }) => {
+test('the top menu is Overview, Pipeline, Clients and Partners & referrers', async ({ page }) => {
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Main' }).or(page.getByRole('banner'))
   await expect(nav.getByRole('link', { name: 'Pipeline' }).first()).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Clients' }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Partners & referrers' }).first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'List', exact: true })).toHaveCount(0)
 })
 
-test('the pipeline switches to Partners and back, and remembers the choice', async ({ page, request }) => {
-  const partner = unique('Seg Partner')
-  const lead = unique('Seg Lead')
+test('Partners & referrers lists both groups, and the Pipeline holds leads only', async ({ page, request }, info) => {
+  const partner = unique('Page Partner')
+  const referrer = unique('Page Referrer')
+  const lead = unique('Page Lead')
   await newOrg(request, partner, { kind: 'partner' })
-  await newOrg(request, lead)
+  const made = await newOrg(request, referrer, { kind: 'referrer', works_at: 'Costa Kilns', summary: 'Knows every kiln maker' })
+  await newOrg(request, lead, { introduced_by_id: made.id })
   await page.goto('/pipeline')
   await expect(page.getByRole('link', { name: lead })).toBeVisible()
-  await page.getByRole('radio', { name: 'Partners' }).click()
+  await expect(page.getByRole('radio', { name: 'Partners' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: partner })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Partners & referrers' }).click()
+  await expect(page).toHaveURL(/\/partners/)
   await expect(page.getByRole('link', { name: partner })).toBeVisible()
+  await expect(page.getByRole('link', { name: referrer })).toBeVisible()
   await expect(page.getByRole('link', { name: lead })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Identified/ })).toBeVisible()
-  await page.reload()
-  await expect(page.getByRole('radio', { name: 'Partners' })).toBeChecked()
-  await expect(page.getByRole('link', { name: partner })).toBeVisible()
-  await page.getByRole('radio', { name: 'Leads' }).click()
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+  await page.screenshot({ path: `${shots}/partners-list-${info.project.name}.png`, fullPage: true })
+  expect(await fits()).toBe(true)
+  await page.getByRole('radio', { name: 'Board' }).click()
+  const card = page.locator('.tenon-card', { has: page.getByRole('link', { name: referrer }) })
+  await expect(card.getByText('Works at Costa Kilns')).toBeVisible()
+  await expect(card.getByText('1 introduced')).toBeVisible()
+  await card.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `${shots}/partners-board-${info.project.name}.png`, fullPage: true })
+  expect(await fits()).toBe(true)
+  await card.getByRole('link', { name: referrer }).click()
+  await expect(page.getByRole('dialog', { name: referrer })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`org=${made.slug}`))
+})
+
+test('a device that remembers the old Partners segment gets the leads', async ({ page, request }) => {
+  const lead = unique('Remembered Lead')
+  await newOrg(request, lead)
+  await page.addInitScript(() => localStorage.setItem('binder.pipeline.kind', 'partner'))
+  await page.goto('/pipeline')
+  await expect(page.getByRole('radio', { name: 'Leads' })).toBeChecked()
   await expect(page.getByRole('link', { name: lead })).toBeVisible()
+})
+
+test('a contact picked by name becomes a new referrer, and stays a contact at their company', async ({ page, request }, info) => {
+  const company = await newOrg(request, unique('Kiln Company'))
+  const name = unique('Marta Picked')
+  const r = await request.post(`/api/orgs/${company.id}/contacts`, { data: { name, email: 'marta.picked@example.com', phone: '+351 900 333 444' } })
+  expect(r.ok()).toBeTruthy()
+  await page.goto('/partners')
+  await page.getByRole('button', { name: '+ Add referrer' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel(/^Name/).pressSequentially(name)
+  const option = dialog.getByRole('option', { name: new RegExp(name) })
+  await expect(option).toBeVisible()
+  await page.screenshot({ path: `${shots}/form-suggest-${info.project.name}.png` })
+  await option.click()
+  await expect(dialog.getByText(`Also a contact at ${company.name}`)).toBeVisible()
+  await expect(dialog.getByLabel('Email')).toHaveValue('marta.picked@example.com')
+  await expect(dialog.getByLabel('Works at')).toHaveValue(company.name)
+  await page.screenshot({ path: `${shots}/form-picked-${info.project.name}.png` })
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('dialog', { name })).toBeVisible()
+  const slug = new URL(page.url()).searchParams.get('org')!
+  const saved = await (await request.get(`/api/orgs/by-slug/${slug}`)).json()
+  expect(saved).toMatchObject({ kind: 'referrer', works_at: company.name, person: { email: 'marta.picked@example.com', phone: '+351 900 333 444' } })
+  const theirs = await (await request.get(`/api/orgs/${company.id}/contacts`)).json()
+  expect(theirs.map((c: { name: string }) => c.name)).toEqual([name])
 })
 
 test('a lead moved to Won in the drawer shows in the Won group and on Clients', async ({ page, request }) => {
@@ -249,7 +301,7 @@ test('a referrer is made as a person and its page shows a person card and no Peo
   await page.getByRole('button', { name: 'New' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).fill(name)
-  await dialog.getByRole('radio', { name: 'Referrer' }).click()
+  await dialog.getByRole('radio', { name: 'Person' }).click()
   await expect(dialog.getByLabel('Website')).toHaveCount(0)
   await dialog.getByLabel('Email').fill('rui.ref@example.com')
   await dialog.getByLabel('Phone').fill('+351 900 111 222')

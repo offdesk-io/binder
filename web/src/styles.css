@@ -139,6 +139,27 @@ a.tenon-button:hover { text-decoration: none; }
 /* Two grid columns, the first wider, with their tops aligned. */
 .tn-custom-split { align-items: start; }
 
+/* Partners & referrers: each group's name with its add button at the far end. */
+.tn-custom-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tenon-dimension-100); }
+.tn-custom-group-title { margin: 0; font-size: var(--tenon-typography-size-md); font-weight: 700; }
+
+/* A referrer card's summary: two lines at most. */
+.tn-custom-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+
+/* The contacts offered under a person's name. The list takes room in the form, so the dialog never clips it. */
+.tn-custom-suggest { min-width: 0; }
+.tn-custom-suggest-list {
+  list-style: none; margin: var(--tenon-dimension-050) 0 0; padding: var(--tenon-dimension-050);
+  background: var(--tenon-background-raised);
+  border: var(--tenon-dimension-012) solid var(--tenon-stroke-default);
+  border-radius: var(--tenon-radius-md);
+}
+.tn-custom-suggest-list li {
+  padding: var(--tenon-dimension-100); border-radius: var(--tenon-radius-default); cursor: pointer; overflow-wrap: anywhere;
+}
+.tn-custom-suggest-list li:hover, .tn-custom-suggest-list li[aria-selected="true"] { background: var(--tenon-background-neutral); }
+.tn-custom-also { margin: 0; }
+
 /* Divided lists: activity, search hits and the timeline. Tenon has no list primitive for app screens. */
 .tn-custom-rows {
   list-style: none; margin: 0; padding: 0;
@@ -224,6 +245,8 @@ a.tenon-button:hover { text-decoration: none; }
   border-radius: var(--tenon-radius-md);
   font-size: var(--tenon-typography-size-sm); font-weight: 560;
   color: var(--tenon-text-subtle); text-decoration: none;
+  /* A long view name wraps onto two centred lines. */
+  text-align: center; line-height: 1.2;
 }
 .tn-custom-tab-list a[aria-current="page"] {
   background: var(--tenon-background-neutral); color: var(--tenon-text-default);

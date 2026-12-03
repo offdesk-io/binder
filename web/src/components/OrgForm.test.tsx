@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { org } from '../test/fixtures'
+import type { SearchHit } from '../api/types'
+import { contact, org } from '../test/fixtures'
 import { renderApp, SESSION, stubFetch } from '../test/render'
 import { OrgForm, orgBody, orgForm } from './OrgForm'
 
@@ -90,12 +91,12 @@ test('an empty name is refused with a message, even by Cmd+Enter', async () => {
   expect(onSaved).not.toHaveBeenCalled()
 })
 
-test('a new record can be any of the four kinds, and a lead or client can be introduced by a partner or referrer', async () => {
+test('a new company can be a lead, client or partner, and a lead or client can be introduced by a partner or referrer', async () => {
   const user = userEvent.setup()
   const calls = stubFetch({ ...introducers, 'POST /api/orgs': () => org() })
   renderApp(<OrgForm open onClose={() => {}} onSaved={() => {}} />)
   const kind = within(screen.getByRole('radiogroup', { name: 'Kind' }))
-  expect(kind.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Lead', 'Client', 'Partner', 'Referrer'])
+  expect(kind.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Lead', 'Client', 'Partner'])
   await user.type(screen.getByLabelText(/^Name/), 'Acme')
   await user.click(await screen.findByRole('button', { name: 'Introduced by' }))
   expect(screen.getAllByRole('menuitemradio').map((r) => r.textContent)).toEqual(['None', 'Pixel Partners (partner)', 'Rui (referrer)'])
@@ -249,11 +250,11 @@ test('a referrer is a person: its form has email, phone, LinkedIn and Works at, 
   stubFetch(introducers)
   renderApp(<OrgForm open onClose={() => {}} onSaved={() => {}} />)
   expect(screen.getByLabelText('Website')).toBeInTheDocument()
-  await user.click(screen.getByRole('radio', { name: 'Referrer' }))
+  await user.click(screen.getByRole('radio', { name: 'Person' }))
   for (const l of ['Email', 'Phone', 'LinkedIn', 'Works at']) expect(screen.getByLabelText(l)).toBeInTheDocument()
   for (const l of ['Website', 'Size', 'What they do']) expect(screen.queryByLabelText(l)).toBeNull()
   expect(screen.queryByRole('button', { name: 'Sector' })).toBeNull()
-  await user.click(screen.getByRole('radio', { name: 'Lead' }))
+  await user.click(screen.getByRole('radio', { name: 'Company' }))
   expect(screen.getByLabelText('Website')).toBeInTheDocument()
   // A lead's phone is its own, not a person's.
   expect(screen.getByLabelText('Phone')).toBeInTheDocument()
@@ -282,7 +283,7 @@ test('a new referrer posts its person fields and works-at, and no website, size 
   const user = userEvent.setup()
   const calls = stubFetch({ ...introducers, 'POST /api/orgs': () => org() })
   renderApp(<OrgForm open onClose={() => {}} onSaved={() => {}} />)
-  await user.click(screen.getByRole('radio', { name: 'Referrer' }))
+  await user.click(screen.getByRole('radio', { name: 'Person' }))
   await user.type(screen.getByLabelText(/^Name/), 'Rui Costa')
   await user.type(screen.getByLabelText('Email'), 'rui@example.com')
   await user.type(screen.getByLabelText('LinkedIn'), 'linkedin.com/in/rui')
@@ -325,4 +326,113 @@ test('clearing a person field sends null for it', async () => {
   await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(writes(calls)).toHaveLength(1))
   expect(writes(calls)[0].body).toEqual({ person: { phone: null }, updated_at: mine.updated_at })
+})
+
+const hit = (o: Partial<SearchHit>): SearchHit => ({
+  kind: 'contact', id: 5, org_id: 1, org_name: 'Costa Kilns', org_slug: 'costa', org_status: 'lead', org_kind: 'lead',
+  title: 'Marta Example', snippet: '', contact_id: null, key_person: false, ...o,
+})
+const marta = contact({
+  id: 5, name: 'Marta Example', org_name: 'Costa Kilns', email: 'marta@example.com', phone: '+351 900 000 001',
+  linkedin_url: 'linkedin.com/in/marta-example',
+})
+const searching = {
+  ...introducers,
+  'GET /api/search?q=mar': () => [
+    hit({}),
+    hit({ id: 6, title: 'Joao Example', org_name: 'Marble Co' }),
+    hit({ id: 7, title: 'Mario Example', org_kind: 'referrer', org_name: 'Mario Example' }),
+    hit({ id: 1, kind: 'org', title: 'Marble Co' }),
+  ],
+  'GET /api/contacts/5': () => marta,
+}
+
+async function newPerson(routes: Parameters<typeof stubFetch>[0], onClose = () => {}) {
+  const user = userEvent.setup()
+  const calls = stubFetch(routes)
+  renderApp(<OrgForm open onClose={onClose} onSaved={() => {}} />)
+  await user.click(screen.getByRole('radio', { name: 'Person' }))
+  return { user, calls }
+}
+
+test('a new form first asks Company or Person, and Company is where it starts', () => {
+  stubFetch(introducers)
+  renderApp(<OrgForm open onClose={() => {}} onSaved={() => {}} />)
+  const as = within(screen.getByRole('radiogroup', { name: 'Company or person' }))
+  expect(as.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Company', 'Person'])
+  expect(as.getByRole('radio', { name: 'Company' })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('a referrer preset opens the form on Person, with no Kind to pick, and an edit never asks', () => {
+  stubFetch(introducers)
+  const first = renderApp(<OrgForm open preset={{ kind: 'referrer' }} onClose={() => {}} onSaved={() => {}} />)
+  expect(screen.getByRole('radio', { name: 'Person' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
+  first.unmount()
+  renderApp(<OrgForm open org={org()} onClose={() => {}} onSaved={() => {}} />)
+  expect(screen.queryByRole('radiogroup', { name: 'Company or person' })).toBeNull()
+})
+
+test('Company after Person returns to the kind that was chosen', async () => {
+  const user = userEvent.setup()
+  stubFetch(introducers)
+  renderApp(<OrgForm open preset={{ kind: 'partner' }} onClose={() => {}} onSaved={() => {}} />)
+  await user.click(screen.getByRole('radio', { name: 'Person' }))
+  await user.click(screen.getByRole('radio', { name: 'Company' }))
+  expect(screen.getByRole('radio', { name: 'Partner' })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('picking an existing contact copies them into a new referrer and leaves the contact alone', async () => {
+  const { user, calls } = await newPerson({ ...searching, 'POST /api/orgs': () => org({ kind: 'referrer', status: 'identified' }) })
+  await user.type(screen.getByLabelText(/^Name/), 'mar')
+  const list = await screen.findByRole('listbox', { name: 'Existing contacts' })
+  // Only names that match, at companies: not a note's match, a referrer's own person or an organisation.
+  expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual(['Marta Example Costa Kilns'])
+  await user.click(within(list).getByRole('option'))
+  expect(await screen.findByText('Also a contact at Costa Kilns')).toBeInTheDocument()
+  expect(screen.queryByRole('listbox')).toBeNull()
+  expect(screen.getByLabelText(/^Name/)).toHaveValue('Marta Example')
+  expect(screen.getByLabelText('Email')).toHaveValue('marta@example.com')
+  expect(screen.getByLabelText('Phone')).toHaveValue('+351 900 000 001')
+  expect(screen.getByLabelText('LinkedIn')).toHaveValue('linkedin.com/in/marta-example')
+  expect(screen.getByLabelText('Works at')).toHaveValue('Costa Kilns')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(writes(calls)).toHaveLength(1))
+  expect(writes(calls)[0].key).toBe('POST /api/orgs')
+  expect(writes(calls)[0].body).toMatchObject({
+    kind: 'referrer', name: 'Marta Example', works_at: 'Costa Kilns',
+    person: { email: 'marta@example.com', phone: '+351 900 000 001', linkedin_url: 'linkedin.com/in/marta-example' },
+  })
+})
+
+test('arrows and Enter pick without saving, and typing on takes the line away', async () => {
+  const { user, calls } = await newPerson(searching)
+  await user.type(screen.getByLabelText(/^Name/), 'mar')
+  await screen.findByRole('listbox')
+  await user.keyboard('{ArrowDown}{Enter}')
+  expect(await screen.findByText('Also a contact at Costa Kilns')).toBeInTheDocument()
+  expect(writes(calls)).toHaveLength(0)
+  await user.type(screen.getByLabelText(/^Name/), 's')
+  expect(screen.queryByText(/Also a contact at/)).toBeNull()
+})
+
+test('Escape closes the list and leaves the form open', async () => {
+  const onClose = vi.fn()
+  const { user } = await newPerson(searching, onClose)
+  await user.type(screen.getByLabelText(/^Name/), 'mar')
+  await screen.findByRole('listbox')
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('listbox')).toBeNull()
+  expect(onClose).not.toHaveBeenCalled()
+  await user.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalled()
+})
+
+test('a company name is not looked up among the contacts', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch(introducers)
+  renderApp(<OrgForm open onClose={() => {}} onSaved={() => {}} />)
+  await user.type(screen.getByLabelText(/^Name/), 'mar')
+  await new Promise((r) => setTimeout(r, 300))
+  expect(calls.some((c) => c.key.startsWith('GET /api/search'))).toBe(false)
 })

@@ -140,3 +140,33 @@ test('the eyebrow names the sector and takes its colour', () => {
   expect(eyebrow).toHaveClass('tn-custom-sector')
   expect(eyebrow).toHaveStyle({ '--tn-sector': 'var(--tenon-chart-4)' })
 })
+
+const rita = org({
+  kind: 'referrer', status: 'identified', name: 'Rita Example', slug: 'rita', works_at: 'Costa Kilns',
+  summary: 'Knows every kiln maker\n\nSecond paragraph', sector: 'healthcare', value_estimate: 900, website: 'example.com',
+  owner_email: 'rui@example.com', last_contact: new Date(Date.now() - 12 * 86_400_000).toISOString(),
+  introduced: [
+    { id: 2, slug: 'a', name: 'A', kind: 'lead', status: 'lead' },
+    { id: 3, slug: 'b', name: 'B', kind: 'client', status: 'active' },
+  ],
+})
+
+test('a referrer card says where they work, who they introduced, the last contact and who handles them', () => {
+  renderApp(<OrgCard org={rita} showStatus={false} />)
+  expect(screen.getByText('Works at Costa Kilns')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Rita Example' })).toBeInTheDocument()
+  expect(screen.getByText('Knows every kiln maker')).toHaveClass('tn-custom-muted', 'tn-custom-clamp')
+  expect(screen.queryByText(/Second paragraph/)).toBeNull()
+  expect(screen.getByText('2 introduced')).toBeInTheDocument()
+  expect(screen.getByText('12 days ago')).toBeInTheDocument()
+  expect(screen.getByText('R')).toHaveAttribute('title', expect.stringContaining('Handled by Rui'))
+  expect(screen.queryByText(/Healthcare|€|example\.com/)).toBeNull()
+  expect(document.querySelector('.tenon-card')!.getAttribute('style')).toContain('var(--tenon-text-faint)')
+})
+
+test('a referrer with no workplace, introductions or contact leaves each out', () => {
+  renderApp(<OrgCard org={org({ kind: 'referrer', status: 'identified' })} />)
+  expect(screen.queryByText(/Works at/)).toBeNull()
+  expect(screen.queryByText(/introduced/)).toBeNull()
+  expect(screen.queryByText(/ago|never|today/)).toBeNull()
+})

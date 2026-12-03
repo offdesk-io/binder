@@ -206,10 +206,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
       + (cleared.length ? ` Cleared: ${cleared.join(', ')}.` : ''))
   }
 
-  /** Back to where this kind of record lives: Clients for a client, the Pipeline for the rest, on the segment
-   * that holds its kind. */
+  /** Back to where this kind of record lives: Clients for a client, the Pipeline's leads for a lead, and Partners &
+   * referrers for the rest. */
   function goAfterDelete() {
     if (org.kind === 'client') return navigate('/clients')
+    if (org.kind !== 'lead') return navigate('/partners')
     writeChoice(SEGMENT_KEY, org.kind)
     navigate('/pipeline')
   }

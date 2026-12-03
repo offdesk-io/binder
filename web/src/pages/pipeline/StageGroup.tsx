@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import type { Org } from '../../api/types'
 import { ColourDot } from '../../components/ColourTag'
+import { NextStep } from '../../components/OrgCard'
 import { SectorLabel } from '../../components/SectorLabel'
 import { stageColour } from '../../lib/colour'
 import { ago, firstLine, label, money, moneyShort } from '../../lib/format'
@@ -10,11 +11,12 @@ import { ownerName } from '../../lib/owners'
 import { openInPlace } from '../../lib/openInPlace'
 import { FOLDED_BY_DEFAULT, type Stage } from '../../lib/pipeline'
 
-const key = (status: string) => `binder.pipeline.fold.${status}`
+/** Where a stage's fold is kept. A kind keeps two tables that share a stage name apart. */
+const key = (status: string, kind?: string) => `binder.pipeline.fold.${kind ? `${kind}.` : ''}${status}`
 
-function readOpen(status: string): boolean {
+function readOpen(status: string, kind?: string): boolean {
   try {
-    const kept = localStorage.getItem(key(status))
+    const kept = localStorage.getItem(key(status, kind))
     if (kept === 'open') return true
     if (kept === 'closed') return false
   } catch {
@@ -23,9 +25,9 @@ function readOpen(status: string): boolean {
   return !FOLDED_BY_DEFAULT.has(status)
 }
 
-function writeOpen(status: string, open: boolean) {
+function writeOpen(status: string, open: boolean, kind?: string) {
   try {
-    localStorage.setItem(key(status), open ? 'open' : 'closed')
+    localStorage.setItem(key(status, kind), open ? 'open' : 'closed')
   } catch {
     // The stage still folds, it just isn't remembered.
   }
@@ -40,22 +42,25 @@ interface StageGroupProps {
   /** Show the rows whatever the fold says, as while the filter box has text; the stored choice is left alone. */
   forceOpen?: boolean
   onOpen: (org: Org) => void
+  /** Set on a page with more than one table: partners or referrers. Referrers have their own columns (name, works
+   * at, introduced, next step, handled by, last contact). */
+  kind?: 'partner' | 'referrer'
 }
 
 /**
  * One stage of the Pipeline as a table row group: a heading row that folds the stage (kept per device; Lost and
  * Parked start folded), then a row per organisation when it is open.
  */
-export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen }: StageGroupProps) {
+export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen, kind }: StageGroupProps) {
   const { status, orgs, total } = stage
   const { owners } = useSession().meta
-  const [kept, setKept] = useState(() => readOpen(status))
+  const [kept, setKept] = useState(() => readOpen(status, kind))
   const open = forceOpen || kept
   const toggle = () => {
     // While filtering every stage is shown; the click does nothing and the stored choice is left alone.
     if (forceOpen) return
     setKept(!kept)
-    writeOpen(status, !kept)
+    writeOpen(status, !kept, kind)
   }
   const count = orgs.length
   const name = (o: Org) => (
@@ -66,7 +71,7 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen }:
       <tr className="tn-custom-stage-head">
         <th colSpan={columns} scope="rowgroup">
           <button type="button" className="tn-custom-stage-toggle" aria-expanded={open}
-            aria-disabled={forceOpen ? 'true' : undefined} data-org-stage={status} onClick={toggle}>
+            aria-disabled={forceOpen ? 'true' : undefined} data-org-stage={status} data-org-stage-kind={kind} onClick={toggle}>
             <span className="tn-custom-stage-chevron" aria-hidden="true" />
             <ColourDot colour={stageColour(status)} />
             <span className="tn-custom-stage-name">{label(status)}</span>
@@ -81,7 +86,32 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen }:
         </th>
       </tr>
       {open && orgs.map((o) =>
-        phone ? (
+        kind === 'referrer' ? (
+          phone ? (
+            <tr key={o.id}>
+              <td className="tn-custom-stage-item">
+                <div className="tn-custom-stage-line">{name(o)} <span className="tn-custom-muted">{o.works_at}</span></div>
+                <div className="tn-custom-stage-line tn-custom-stage-sub">
+                  {[
+                    o.introduced.length > 0 && <span key="introduced">{o.introduced.length} introduced</span>,
+                    o.next_step && <NextStep key="step" org={o} />,
+                    <span key="owner">{ownerName(owners, o.owner_email)}</span>,
+                    o.last_contact && <span key="last">{ago(o.last_contact)}</span>,
+                  ]}
+                </div>
+              </td>
+            </tr>
+          ) : (
+            <tr key={o.id}>
+              <td>{name(o)}</td>
+              <td className="tn-custom-stage-step">{o.works_at}</td>
+              <td data-numeric className="tn-numeric">{o.introduced.length}</td>
+              <td className="tn-custom-stage-step"><NextStep org={o} /></td>
+              <td>{ownerName(owners, o.owner_email)}</td>
+              <td>{ago(o.last_contact)}</td>
+            </tr>
+          )
+        ) : phone ? (
           <tr key={o.id}>
             <td className="tn-custom-stage-item">
               <div className="tn-custom-stage-line">{name(o)} <SectorLabel sector={o.sector} /></div>

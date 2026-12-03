@@ -1,14 +1,15 @@
 import { Alert, Button, DrawerSection, Dropdown, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
-import type { Kind, Org, OrgFields, OrgPatch, Owner, PersonFields, Who } from '../api/types'
+import type { Kind, Org, OrgFields, OrgPatch, Owner, PersonFields, SearchHit, Who } from '../api/types'
 import type { NewOrgPreset } from '../app/newOrg'
 import { useSession } from '../app/session'
 import { changed, orNull, saveErrorText, text } from '../lib/forms'
 import { ownerName } from '../lib/owners'
 import { SECTOR_LABEL, sectorLabel } from '../lib/sectors'
 import { ConfirmDelete } from './ConfirmDelete'
+import { PersonName } from './PersonName'
 
 export interface OrgFormState {
   name: string
@@ -93,11 +94,16 @@ const KINDS: { value: Kind; label: string }[] = [
 ]
 
 /** The kinds a record can take. A referrer is a person and the rest are companies, and the API refuses a move
- * between the two, so an existing record offers only its own side. */
-function kindOptions(base: Org | undefined) {
-  if (!base) return KINDS
-  return KINDS.filter((k) => (k.value === 'referrer') === (base.kind === 'referrer'))
+ * between the two, so a form offers only the kinds on its own side. */
+function kindOptions(referrer: boolean) {
+  return KINDS.filter((k) => (k.value === 'referrer') === referrer)
 }
+
+/** What a new record is first: a company (a lead, client or partner) or a person (a referrer). */
+const NEW_AS: { value: 'company' | 'person'; label: string }[] = [
+  { value: 'company', label: 'Company' },
+  { value: 'person', label: 'Person' },
+]
 
 /** Only a lead or client is introduced by someone. */
 const isIntroduced = (kind: Kind) => kind === 'lead' || kind === 'client'
@@ -151,6 +157,13 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
   const [nameError, setNameError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [introducers, setIntroducers] = useState<Org[]>([])
+  // The contact a new referrer was copied from, while the name is still theirs.
+  const [picked, setPicked] = useState<{ name: string; company: string }>()
+  const [picking, setPicking] = useState(false)
+  // Which pick is current: an answer for an earlier one, or for a form since reset, is dropped.
+  const pickNo = useRef(0)
+  // The kind a switch back to Company returns to.
+  const companyKind = useRef<Kind>('lead')
 
   // The partners and referrers a lead or client can be introduced by. A failed load leaves the picker with None.
   useEffect(() => {
@@ -163,11 +176,17 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
     return () => { live = false }
   }, [open])
 
-  useEffect(() => {
+  // Before the browser paints, so a person's form never shows the company's name box first, to be swapped out under
+  // whoever has started typing in it.
+  useLayoutEffect(() => {
     if (!open) return
     setBase(org)
     const fresh = orgForm(org, me, meta.owners)
     setForm(!org && preset?.kind ? { ...fresh, kind: preset.kind } : fresh)
+    companyKind.current = preset?.kind && preset.kind !== 'referrer' ? preset.kind : 'lead'
+    pickNo.current += 1
+    setPicked(undefined)
+    setPicking(false)
     setError(undefined)
     setNameError(undefined)
   }, [open, org, preset, me, meta.owners])
@@ -176,8 +195,42 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
   const set = (k: keyof OrgFormState) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }))
 
+  function chooseNewAs(as: 'company' | 'person') {
+    if ((as === 'person') === referrer) return
+    if (as === 'person') companyKind.current = form.kind
+    setForm((f) => ({ ...f, kind: as === 'person' ? 'referrer' : companyKind.current }))
+  }
+
+  function typeName(name: string) {
+    pickNo.current += 1
+    setPicking(false)
+    setForm((f) => ({ ...f, name }))
+  }
+
+  /** A new referrer takes copies of an existing contact's details. The contact stays as it is, at its company. */
+  async function copyContact(hit: SearchHit) {
+    const no = ++pickNo.current
+    setForm((f) => ({ ...f, name: hit.title }))
+    setPicked(undefined)
+    setPicking(true)
+    setError(undefined)
+    try {
+      const c = await api.contact(hit.id)
+      if (no !== pickNo.current) return
+      setForm((f) => ({
+        ...f, name: c.name, person_email: text(c.email), person_phone: text(c.phone),
+        person_linkedin: text(c.linkedin_url), works_at: c.org_name,
+      }))
+      setPicked({ name: c.name, company: c.org_name })
+    } catch (e) {
+      if (no === pickNo.current) setError(saveErrorText(e))
+    } finally {
+      if (no === pickNo.current) setPicking(false)
+    }
+  }
+
   async function save() {
-    if (busy) return
+    if (busy || picking) return
     if (form.name.trim() === '') {
       setNameError('Name is required')
       return
@@ -249,7 +302,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
     <Modal
       open={open}
       onClose={onClose}
-      title={base ? `Edit ${base.name}` : 'New organisation'}
+      title={base ? `Edit ${base.name}` : referrer ? 'New referrer' : 'New organisation'}
       size="md"
       onSubmit={() => void save()}
       footer={
@@ -257,27 +310,44 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
           {base && onDeleted && <ConfirmDelete what="organisation" onConfirm={() => void remove()} />}
           <span className="tn-custom-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form="org-form" disabled={busy}>Save</Button>
+          <Button variant="primary" type="submit" form="org-form" disabled={busy || picking}>Save</Button>
         </>
       }
     >
       <form id="org-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
         {error && <Alert tone="error">{error}</Alert>}
+        {!base && (
+          <div className="tenon-field">
+            <span className="tenon-field__label">Company or person</span>
+            <SegmentedControl aria-label="Company or person" value={referrer ? 'person' : 'company'} onChange={chooseNewAs} options={NEW_AS} />
+          </div>
+        )}
         <DrawerSection title="General" collapsible={false} layout="form">
-          <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
+          {!base && referrer ? (
+            <>
+              <PersonName value={form.name} error={nameError} onChange={typeName} onPick={(h) => void copyContact(h)} />
+              {picked && picked.name === form.name && (
+                <p className="tenon-caption tn-custom-faint tn-custom-also" role="status">Also a contact at {picked.company}</p>
+              )}
+            </>
+          ) : (
+            <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
+          )}
           <Field label="Summary" multiline rows={3} value={form.summary} onChange={set('summary')} />
           {referrer && <Field label="Works at" value={form.works_at} onChange={set('works_at')} />}
         </DrawerSection>
         <DrawerSection title="Details" collapsible={false} layout="form">
-          <div className="tenon-field">
-            <span className="tenon-field__label">Kind</span>
-            <SegmentedControl
-              aria-label="Kind"
-              value={form.kind}
-              onChange={(kind) => setForm((f) => ({ ...f, kind }))}
-              options={kindOptions(base)}
-            />
-          </div>
+          {(base || !referrer) && (
+            <div className="tenon-field">
+              <span className="tenon-field__label">Kind</span>
+              <SegmentedControl
+                aria-label="Kind"
+                value={form.kind}
+                onChange={(kind) => setForm((f) => ({ ...f, kind }))}
+                options={kindOptions(base?.kind === 'referrer')}
+              />
+            </div>
+          )}
           {!referrer && (
             <>
               <div className="tenon-field">

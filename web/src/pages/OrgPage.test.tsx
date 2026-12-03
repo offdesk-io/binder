@@ -251,6 +251,7 @@ async function deleteFromPage(kind: 'lead' | 'client' | 'partner' | 'referrer') 
       <Route path="/o/:slug" element={<OrgPage />} />
       <Route path="/pipeline" element={<p>pipeline page</p>} />
       <Route path="/clients" element={<p>clients page</p>} />
+      <Route path="/partners" element={<p>partners page</p>} />
     </Routes>,
     '/o/acme',
   )
@@ -265,19 +266,16 @@ test('deleting a client from its page goes to Clients', async () => {
 })
 
 test('deleting a lead from its page goes to the Pipeline, on the Leads segment', async () => {
-  localStorage.setItem('binder.pipeline.kind', 'partner')
+  localStorage.setItem('binder.pipeline.kind', 'people')
   await deleteFromPage('lead')
   expect(await screen.findByText('pipeline page')).toBeInTheDocument()
   expect(localStorage.getItem('binder.pipeline.kind')).toBe('lead')
   localStorage.clear()
 })
 
-test.each(['partner', 'referrer'] as const)('deleting a %s from its page goes to the Pipeline with that segment selected', async (kind) => {
-  localStorage.clear()
+test.each(['partner', 'referrer'] as const)('deleting a %s from its page goes to Partners & referrers', async (kind) => {
   await deleteFromPage(kind)
-  expect(await screen.findByText('pipeline page')).toBeInTheDocument()
-  expect(localStorage.getItem('binder.pipeline.kind')).toBe(kind)
-  localStorage.clear()
+  expect(await screen.findByText('partners page')).toBeInTheDocument()
 })
 
 test('the summary shows once, under the name, with the sector and handler by name', async () => {

@@ -15,7 +15,7 @@ interface Props {
   onDeleted?: (slug: string) => void
 }
 
-/** One organisation in the drawer over Pipeline, List or Home. */
+/** One organisation in the drawer over Pipeline, Partners & referrers, Clients or Home. */
 export function OrgDrawer({ slug, onClose, onChanged, onDeleted }: Props) {
   return slug ? <Loaded slug={slug} onClose={onClose} onChanged={onChanged} onDeleted={onDeleted} /> : null
 }
@@ -29,7 +29,8 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
   // organisation is in now; failing that (a won lead has left the board), to the page's main region.
   const returnFocus = () =>
     Array.from(document.querySelectorAll<HTMLElement>('[data-org-open]')).find((el) => el.dataset.orgOpen === slug) ??
-    Array.from(document.querySelectorAll<HTMLElement>('[data-org-stage]')).find((el) => el.dataset.orgStage === org.data?.status) ??
+    Array.from(document.querySelectorAll<HTMLElement>('[data-org-stage]')).find((el) => el.dataset.orgStage === org.data?.status
+      && (!el.dataset.orgStageKind || el.dataset.orgStageKind === org.data?.kind)) ??
     document.getElementById('main')
   return (
     <Drawer open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">

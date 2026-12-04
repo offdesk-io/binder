@@ -220,12 +220,13 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
 
 - **Organisation** (`/api/orgs`, `/api/orgs/{id}`, `/api/orgs/by-slug/{slug}`):
   `id`, `slug`, `name`, `kind` (`lead`, `client`, `partner` or `referrer`),
-  `status`, `website`, `sector` (one of meta's `sectors`, or null),
-  `description` (what they do, or for a referrer where they work), `size`,
+  `status`, `website`, `sector` (one of meta's `sectors`, or null), `size`,
   `location`, `phone` (the organisation's own number, on every kind, up to 50 characters; an empty one is
   stored as null), `owner_email` (one of meta's `owners` on write, or null for nobody; left out of a POST it is the creator when they are on the list; an older
   value off the list stays until it is changed), `source`, `value_estimate`,
-  `tags` (list), `summary`, `next_step`, `next_step_due`, `introduced_by_id`,
+  `tags` (list), `summary` (the one text about the record: what they do and where
+  things stand), `works_at` (a referrer only: where the person works, as free text,
+  or null), `next_step`, `next_step_due`, `introduced_by_id`,
   `introduced_by`, `introduced`, `won_at`, `person`, `last_contact`,
   `created_at`, `updated_at`, `updated_by`. `won_at` is when the record was
   last moved to `won`, or null if it never was. `introduced_by` is the partner or
@@ -235,17 +236,20 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   always empty on a lead or client.
   A referrer is a person, and its primary contact holds their details:
   `person` is `{contact_id, email, phone, linkedin_url}` from that contact,
-  and null on every other kind. Creating a referrer, or refiling a record as
-  one, gives it a primary contact named after it when it has none. A `person`
+  and null on every other kind. Creating a referrer gives it a primary contact
+  named after it. A `person`
   object on POST or PATCH (any of `email`, `phone`, `linkedin_url`) is written
   to that contact in the same save, renaming a referrer renames its own contact,
   and the contact cannot be deleted or stop being primary while another has
-  not taken over. A referrer refuses `website`, `size` and `sector`, and any
-  other kind refuses `person` (422). Renaming a referrer renames only its own contact, the
-  one made for it or the primary when it became a referrer, whichever contact is
-  primary later. Refiling a record as a referrer clears its website, size and
-  sector and keeps its description, now where they work. An empty `person` is
-  the same as none. A record that stops being a referrer keeps its contacts.
+  not taken over. A referrer refuses `website`, `size`, `sector` and a
+  `value_estimate` other than null (one stored before that rule stays until
+  changed), and any other kind refuses `person` and a `works_at` other than null
+  (422). Renaming a referrer renames only its own contact, the
+  one made for it or the primary when it was refiled as a referrer, whichever contact is
+  primary later. An empty `person` is the same as none. A PATCH may change
+  `kind` among `lead`, `client` and `partner`, but never into or out of
+  `referrer`: a referrer is a person and the others are companies, so that
+  change is refused (422) and the record is left as it was.
   `GET /api/orgs` filters by `kind`, `status`, `owner`, `tag`, `q` (part of
   the name) and `won` (`true` keeps records ever moved to `won`, `false`
   those never were), and sorts by `sort`: `updated` (the default), `name`,
@@ -319,18 +323,20 @@ A record's `kind` is `lead`, `client`, `partner` or `referrer`, and only
 organisations have one. Leads and clients are the pipeline. A partner is an
 organisation OFFDESK has or seeks an agreement with; a referrer is a person who
 passes work on for a fee, kept as an organisation named after them. Partners
-and referrers never appear as organisations in needs attention or activity, and the Pipeline
-asks for leads only. `introduced_by_id` may be set, on create or PATCH, only
-on a lead or client, and only to a partner or referrer other than itself;
-anything else is 422.
+and referrers never appear in activity, appear in needs attention only when
+their next step is overdue, and the Pipeline asks for leads only.
+`introduced_by_id` may be set, on create or PATCH, only on a lead or client, and
+only to a partner or referrer other than itself; anything else is 422.
 
 A PATCH with a different `kind` refiles the record, so one filed as the wrong
-kind can be fixed. It takes the new kind's first status (`lead`, `active` for
-a client, `identified` for a partner or referrer), or the `status` sent in the
-same PATCH if that is one of the new kind's, and status history records the
-move. Becoming a partner or referrer clears `introduced_by_id`. A partner or
-referrer that becomes a lead or client stops introducing: the records it
-introduced lose their link, and their `updated_at` moves on.
+kind can be fixed, as long as it stays on its side of the person/company line:
+lead, client and partner move among themselves, and a referrer stays a referrer
+(anything else is 422, with a sentence saying why). It takes the new kind's
+first status (`lead`, `active` for a client, `identified` for a partner), or
+the `status` sent in the same PATCH if that is one of the new kind's, and
+status history records the move. Becoming a partner clears
+`introduced_by_id`. A partner that becomes a lead or client stops introducing:
+the records it introduced lose their link, and their `updated_at` moves on.
 
 ### Feed items
 
@@ -353,10 +359,39 @@ a status change can share an `id`.
   email) and `url`. Timeline interaction items
   also carry the interaction's other fields; activity items carry `org_name`
   and `org_slug`.
+- **Trends** (`/api/trends?since=&by=`): the Overview's charts. `by` is `day`
+  (default) or `week` (Monday first); `since` is `YYYY-MM-DD`, and without it
+  the counts start at the oldest status change or interaction (ten years at
+  most). Days are days in `BINDER_TZ`. The answer is `by`, `buckets` (the first
+  day of each, oldest first, up to today) and series with one number per bucket,
+  zeros included: `leads.won` (records that reached `won`, once per bucket each)
+  and `leads.forward` (lead moves to a later stage); `introducers.partner` and
+  `introducers.referrer` (their moves to a later status); `interactions.total`
+  and one series per interaction type, every kind of record. A move to `paused`,
+  `lost` or `parked` is never forward, and a change of kind is not a move. The
+  first week can start before `since`, and counts nothing dated before it.
+- **Calendar** (`/api/calendar?from=&to=`): the Calendar page. `from` and `to`
+  are `YYYY-MM-DD`, both included, at most 366 days apart, in the years 1900 to
+  2999; anything else is 422. Days are days in `BINDER_TZ`. The answer is
+  `today` (the date now there), `items` and `undated`. `items` holds every
+  organisation's next step whose `next_step_due` is in the range (`kind`
+  `next_step`, `id` the organisation's, `type` and `at` null) and every
+  interaction that happened in it (`kind` `interaction`, `id` the
+  interaction's, with its `type` and `at`), on records of every kind. Each has
+  `date` (its day), `text` (the next step, which can be null, or the summary),
+  `org_id`, `org_name`, `org_slug` and `owner_email` (the organisation's).
+  Oldest day first, next steps before interactions, then by time and name.
+  `undated` is every next step with no due date, whatever the range, A to Z:
+  `org_id`, `org_name`, `org_slug`, `owner_email` and `text`.
 - **Needs attention** (`/api/attention`): `{org, reasons}`, where `org` is an
-  organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`;
-  then, A to Z, `{contact, reasons: ["quiet_connector"]}` for each key person
-  with no log in 90 days (counted from when they were added if they have
+  organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`. It
+  holds records left hanging: leads in `contacted`, `in_conversation`
+  or `proposal_sent` with no interaction in 14 days (`quiet`) or no stage change
+  in 30 (`stuck`), and any lead past the first stage, client, partner or referrer
+  whose next step is overdue (`overdue`, the only reason a partner or referrer
+  gets). Leads still in `lead` (the backlog) never appear. After the
+  organisations come, A to Z, `{contact, reasons: ["quiet_connector"]}` for each key
+  person with no log in 90 days (counted from when they were added if they have
   none), where `contact` is a key person as `/api/people` lists them. A
   referrer's person counts only while the referrer is `active`; a starred
   contact always does.

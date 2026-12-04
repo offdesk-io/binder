@@ -51,5 +51,5 @@ export function undoMove(list: Org[] | undefined, was: Org, movedTo: string): Or
   return rest.map((o) => (o.id === was.id ? { ...now, status: was.status } : o))
 }
 
-/** Where the Pipeline's Leads | Partners | Referrers choice is kept per device. */
+/** Where the Pipeline's Leads | People choice is kept per device. */
 export const SEGMENT_KEY = 'binder.pipeline.kind'

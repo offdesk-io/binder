@@ -6,8 +6,10 @@ One row per organisation. Columns: slug, name, kind, status, website, sector, de
 location, owner_email, source, value_estimate, tags (semicolon list), summary, next_step, next_step_due,
 last_contact (a date), contacts (semicolon list of "name|role|email|phone|linkedin"), notes,
 sources, conflicts. The sheet holds real names and stays out of git. A `sector` that is one of
-Binder's sector keys is kept as the sector; any other text in it is what they do, and goes to
-`description` when that column is empty.
+Binder's sector keys is kept as the sector; any other text in it is what they do, and stands in for
+`description` when that column is empty. Binder keeps one text about a record, so `description`
+goes in front of `summary`, as migration 013 merged them, except on a referrer, where it says where
+the person works and becomes `works_at`.
 
 Running it twice adds nothing twice, the same rule as import_from_bench: an organisation that
 already exists (by slug) is left as it is, a contact whose name is already on it is skipped, and
@@ -97,14 +99,19 @@ def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str) ->
         except NotFound:
             data: Dict[str, Any] = {"name": r["name"], "slug": r["slug"], "kind": r["kind"],
                                     "tags": [t.strip() for t in r.get("tags", "").split(";") if t.strip()]}
-            for f in ("website", "description", "size", "location", "owner_email", "source", "summary",
-                      "next_step", "next_step_due"):
+            for f in ("website", "size", "location", "owner_email", "source", "summary", "next_step",
+                      "next_step_due"):
                 if r.get(f):
                     data[f] = r[f]
+            about = r.get("description")
             if r.get("sector") in statuses.SECTORS:
                 data["sector"] = r["sector"]
             elif r.get("sector"):
-                data.setdefault("description", r["sector"])
+                about = about or r["sector"]
+            if about and r["kind"] == "referrer":
+                data["works_at"] = about
+            elif about and about != data.get("summary"):
+                data["summary"] = about + "\n\n" + data["summary"] if data.get("summary") else about
             if r.get("value_estimate"):
                 data["value_estimate"] = float(r["value_estimate"])
             org = orgs.create(conn, data, by)

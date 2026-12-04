@@ -9,11 +9,14 @@ from ..errors import Conflict, Invalid, NotFound
 from ..statuses import INTRODUCER_KINDS, SECTORS, check_transition, initial_status
 from . import hooks as hook_queue, like, row
 
-FIELDS = ("name", "website", "sector", "description", "size", "location", "phone", "owner_email", "source",
-          "value_estimate", "tags", "summary", "next_step", "next_step_due", "introduced_by_id")
+FIELDS = ("name", "website", "sector", "size", "location", "phone", "owner_email", "source",
+          "value_estimate", "tags", "summary", "next_step", "next_step_due", "introduced_by_id", "works_at")
 # A referrer is a person: these fields live on its primary contact, and these are refused on the record.
 PERSON_FIELDS = ("email", "phone", "linkedin_url")
 NOT_FOR_REFERRERS = ("website", "size", "sector")
+# A referrer is a person and every other kind a company, and a record never crosses between the two.
+_ACROSS = ("A %s cannot become a %s: a referrer is a person and a lead, client or partner is a company. "
+           "Add a new record of the right kind instead")
 
 LAST_CONTACT = "(SELECT max(happened_at) FROM interactions i WHERE i.org_id = o.id)"
 # The partner or referrer who introduced this record, and the leads and clients
@@ -85,8 +88,13 @@ def _check_fields(kind: str, data: Dict[str, Any], person: Optional[Dict[str, An
         refused = [f for f in NOT_FOR_REFERRERS if data.get(f) is not None]
         if refused:
             raise Invalid("A referrer is a person and has no %s" % " or ".join(refused))
-    elif person:  # an empty `person` is the same as none
-        raise Invalid("Only a referrer has person fields")
+        if data.get("value_estimate") is not None:
+            raise Invalid("A referrer is a person and has no value: only leads, clients and partners have one")
+    else:
+        if person:  # an empty `person` is the same as none
+            raise Invalid("Only a referrer has person fields")
+        if data.get("works_at") is not None:
+            raise Invalid("Only a referrer has works_at: a %s is a company, and what it does goes in its summary" % kind)
     owner = data.get("owner_email")
     if owners is not None and owner is not None and owner not in owners:
         raise Invalid("Handled by must be one of the team (%s), or nobody" % (", ".join(owners) or "none set"))
@@ -171,16 +179,17 @@ def create(conn: sqlite3.Connection, data: Dict[str, Any], by: str,
 
 def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str,
            owners: Optional[Sequence[str]] = None, events: bool = False) -> Dict[str, Any]:
-    """A PATCH may change the kind, to fix a record filed as the wrong one. The
-    record then takes the new kind's first status, or `status` from the same
-    PATCH checked against the new kind, and history records the move like any
-    status change. A partner or referrer has no introducer, so becoming one
-    clears it; a partner or referrer that becomes a lead or client no longer
-    introduces anyone, so the records it introduced lose their link.
+    """A PATCH may change the kind among lead, client and partner, to fix a
+    record filed as the wrong one. The record then takes the new kind's first
+    status, or `status` from the same PATCH checked against the new kind, and
+    history records the move like any status change. A partner has no
+    introducer, so becoming one clears it; a partner that becomes a lead or
+    client no longer introduces anyone, so the records it introduced lose their
+    link. A referrer is a person and the other kinds are companies, so a change
+    of kind into or out of referrer is refused.
 
-    A record that is or becomes a referrer keeps one primary contact: made,
-    named after it, if it has none, renamed with it, and holding the `person`
-    fields. A record that stops being a referrer keeps its contacts.
+    A referrer keeps one primary contact: made, named after it, if it has none,
+    renamed with it, and holding the `person` fields.
 
     With `events` (the core's webhook is set), a change of status queues an
     event for the core in the same transaction: `org.won` for a lead won,
@@ -199,6 +208,8 @@ def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str
         kind, status = current["kind"], current["status"]
         new_kind = patch.get("kind")
         kind_changed = bool(new_kind) and new_kind != kind
+        if kind_changed and (new_kind == "referrer") != (kind == "referrer"):
+            raise Invalid(_ACROSS % (kind, new_kind))
         if kind_changed:
             kind, status = new_kind, initial_status(new_kind)
         new_status = patch.get("status")
@@ -211,13 +222,6 @@ def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str
             sets["introduced_by_id"] = None
         if "introduced_by_id" in sets or kind_changed:
             _check_introducer(conn, kind, sets.get("introduced_by_id", current["introduced_by_id"]), org_id)
-        if kind_changed and kind == "referrer":
-            # A referrer is a person: it takes no website, size or sector, so any it had go. description stays, and
-            # becomes where they work. One sent with a value is still refused below.
-            for f in NOT_FOR_REFERRERS:
-                sets.setdefault(f, None)
-        if kind_changed and current["kind"] == "referrer" and kind != "referrer":
-            sets["person_contact_id"] = None
         _check_fields(kind, sets, person, owners)
         if kind == "referrer":
             name = sets.get("name", current["name"])

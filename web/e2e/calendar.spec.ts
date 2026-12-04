@@ -1,0 +1,37 @@
+import { expect, test } from '@playwright/test'
+import { newOrg, unique } from './helpers'
+
+/** Today, as YYYY-MM-DD in the server's default zone. */
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())
+
+test('the calendar shows a next step and a logged call, and opens the organisation', async ({ page, request }, info) => {
+  const name = unique('Calendar Studio')
+  const org = await newOrg(request, name, { next_step: 'Send the proposal', next_step_due: today() })
+  const undated = unique('Someday Studio')
+  await newOrg(request, undated, { next_step: 'Think about it' })
+  const logged = await request.post(`/api/orgs/${org.id}/interactions`, { data: { type: 'call', summary: 'Talked budgets' } })
+  expect(logged.ok()).toBeTruthy()
+
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Calendar', exact: true }).click()
+  await expect(page).toHaveURL(/\/calendar$/)
+  const items = page.getByRole('button').filter({ hasText: name })
+  await expect(items).toHaveCount(2)
+  await expect(page.getByRole('heading', { name: /Next steps with no date/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: undated })).toBeVisible()
+  // The page never scrolls sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  await page.screenshot({ path: `test-results/shots/calendar-${info.project.name}.png`, fullPage: true })
+
+  await items.filter({ hasText: 'Next step' }).click()
+  await expect(page.getByRole('dialog', { name })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`org=${org.slug}`))
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Next month' }).click()
+  await expect(page).toHaveURL(/month=\d{4}-\d{2}/)
+  await expect(items).toHaveCount(0)
+  await page.getByRole('button', { name: 'Today' }).click()
+  await expect(items).toHaveCount(2)
+})

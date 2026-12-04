@@ -143,9 +143,9 @@ test('rows within a stage run by due date, overdue first, then undated by name',
   expect(names).toEqual(['Overdue', 'Earlier name', 'Later', 'Alpha', 'beta'])
 })
 
-test('a row shows sector, description, value, owner and last contact', async () => {
+test('a row shows sector, the summary\'s first line, value, owner and last contact', async () => {
   const full = org({
-    id: 1, name: 'Acme', slug: 'acme', sector: 'retail_ecommerce', description: 'Sells kilns', next_step: 'Send the proposal', next_step_due: '2099-01-01',
+    id: 1, name: 'Acme', slug: 'acme', sector: 'retail_ecommerce', summary: 'Sells kilns\n\nMet at a fair', next_step: 'Send the proposal', next_step_due: '2099-01-01',
     value_estimate: 12000, owner_email: 'rui@example.com', last_contact: null,
   })
   stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [full] })
@@ -157,7 +157,7 @@ test('a row shows sector, description, value, owner and last contact', async () 
   expect(cells[3]).toBe('€12,000')
   expect(cells[4]).toBe('Rui')
   expect(cells[5]).toBe('never')
-  expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Sector', 'Description', 'Value', 'Handled by', 'Last contact'])
+  expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Sector', 'Summary', 'Value', 'Handled by', 'Last contact'])
 })
 
 test('the pipeline has a visually hidden title', async () => {
@@ -245,7 +245,7 @@ test('a client opened by its link and edited in the drawer shows no notice', asy
 
 test('on a phone, rows are two-line items under the same stages, with no stage switcher', async () => {
   phone()
-  const full = org({ ...a, sector: 'Retail', description: 'Sells kilns', next_step: 'Send the proposal', owner_email: 'rui@example.com' })
+  const full = org({ ...a, sector: 'Retail', summary: 'Sells kilns', next_step: 'Send the proposal', owner_email: 'rui@example.com' })
   stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [full, b] })
   renderApp(<PipelinePage />)
   const row = (await screen.findByRole('link', { name: 'Acme' })).closest('tr')!
@@ -535,7 +535,7 @@ test('a failed move keeps what the drawer saved meanwhile and puts only the stat
     'PATCH /api/orgs/1': () => {
       calls++
       if (calls === 1) return new Promise<Response>((res) => { release = res })
-      return { ...a, status: 'contacted', description: 'Call Acme', updated_at: 'later' }
+      return { ...a, status: 'contacted', summary: 'Call Acme', updated_at: 'later' }
     },
   })
   await openColumns()
@@ -583,37 +583,21 @@ test('a column\'s add button opens the form with that status and the page\'s kin
   await waitFor(() => expect(within(columnOf('Contacted')).getByRole('link', { name: 'Cobalt' })).toBeInTheDocument())
 })
 
-test('a column\'s add button on Partners opens the form as a partner', async () => {
-  const user = userEvent.setup()
-  stubFetch({ ...segmentRoutes })
-  localStorage.setItem('binder.pipeline.view', 'columns')
-  localStorage.setItem('binder.pipeline.kind', 'partner')
-  inLayout()
-  await screen.findByRole('link', { name: 'Pixel Partners' })
-  await user.click(screen.getByRole('button', { name: 'Add to Active' }))
-  expect(within(await screen.findByRole('dialog')).getByRole('radio', { name: 'Partner' })).toHaveAttribute('aria-checked', 'true')
-})
-
 // Segments and the Won column
 
-const pixel = org({ id: 11, name: 'Pixel Partners', slug: 'pixel', kind: 'partner', status: 'identified' })
-const dune = org({ id: 12, name: 'Dune Co', slug: 'dune', kind: 'partner', status: 'active' })
-const nap = org({ id: 13, name: 'Nap Ltd', slug: 'nap', kind: 'partner', status: 'paused' })
-const rui = org({ id: 14, name: 'Rui', slug: 'rui', kind: 'referrer', status: 'in_talks' })
 const winner = org({ id: 20, name: 'Winner', slug: 'winner', kind: 'client', status: 'active', won_at: AT, value_estimate: 3000 })
 const segmentRoutes = {
   ...routes,
   'GET /api/orgs?kind=client&won=true': () => [winner],
-  'GET /api/orgs?kind=partner': () => [pixel, dune, nap],
-  'GET /api/orgs?kind=referrer': () => [rui],
+  'GET /api/people': () => [],
 }
 
-test('Leads, Partners, Referrers and People sit beside the view switch, Leads first', async () => {
+test('Leads and People sit beside the view switch, Leads first', async () => {
   stubFetch(routes)
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
   const kind = within(screen.getByRole('radiogroup', { name: 'Kind' }))
-  expect(kind.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Leads', 'Partners', 'Referrers', 'People'])
+  expect(kind.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Leads', 'People'])
   expect(kind.getByRole('radio', { name: 'Leads' })).toHaveAttribute('aria-checked', 'true')
   expect(within(screen.getByRole('radiogroup', { name: 'View' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['List', 'Board'])
 })
@@ -629,76 +613,6 @@ test('Leads always asks for the won clients, and shows them in a Won group at th
   expect(won).toHaveAttribute('aria-expanded', 'true')
   expect(won).toHaveTextContent('1 · €3k')
   expect(within(won.closest('tbody')!).getByRole('link', { name: 'Winner' })).toBeInTheDocument()
-})
-
-test('Partners shows its own stages, with Paused set apart and folded', async () => {
-  const user = userEvent.setup()
-  stubFetch(segmentRoutes)
-  renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Acme' })
-  await user.click(screen.getByRole('radio', { name: 'Partners' }))
-  await screen.findByRole('link', { name: 'Pixel Partners' })
-  const heads = screen.getAllByRole('rowheader').map((h) => h.querySelector('.tn-custom-stage-name')?.textContent)
-  expect(heads).toEqual(['Identified', 'Contacted', 'In talks', 'Terms sent', 'Active', 'Paused', 'Dropped'])
-  expect(screen.getByRole('button', { name: /^Paused/ })).toHaveAttribute('aria-expanded', 'false')
-  expect(screen.queryByRole('link', { name: 'Acme' })).toBeNull()
-  expect(screen.getByRole('table', { name: 'Partners by stage' })).toBeInTheDocument()
-})
-
-test('Referrers has no Terms sent', async () => {
-  const user = userEvent.setup()
-  stubFetch(segmentRoutes)
-  renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Acme' })
-  await user.click(screen.getByRole('radio', { name: 'Referrers' }))
-  await screen.findByRole('link', { name: 'Rui' })
-  const heads = screen.getAllByRole('rowheader').map((h) => h.querySelector('.tn-custom-stage-name')?.textContent)
-  expect(heads).toEqual(['Identified', 'Contacted', 'In talks', 'Active', 'Paused'])
-})
-
-test('the kind choice and the view choice are remembered separately, and a partner board is remembered too', async () => {
-  const user = userEvent.setup()
-  stubFetch(segmentRoutes)
-  const first = renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Acme' })
-  await user.click(screen.getByRole('radio', { name: 'Partners' }))
-  await user.click(screen.getByRole('radio', { name: 'Board' }))
-  expect(localStorage.getItem('binder.pipeline.kind')).toBe('partner')
-  expect(localStorage.getItem('binder.pipeline.view')).toBe('columns')
-  first.unmount()
-  renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Pixel Partners' })
-  expect(screen.getByRole('radio', { name: 'Partners' })).toHaveAttribute('aria-checked', 'true')
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Identified', 'Contacted', 'In talks', 'Terms sent', 'Active', 'Paused', 'Dropped'])
-})
-
-test('a stored kind that is not one of the four falls back to Leads', async () => {
-  localStorage.setItem('binder.pipeline.kind', 'client')
-  stubFetch(routes)
-  renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.getByRole('radio', { name: 'Leads' })).toHaveAttribute('aria-checked', 'true')
-})
-
-test('the segments work when storage is off', async () => {
-  stubFetch(segmentRoutes)
-  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('off') })
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('off') })
-  const user = userEvent.setup()
-  renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Acme' })
-  await user.click(screen.getByRole('radio', { name: 'Partners' }))
-  expect(await screen.findByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument()
-  vi.restoreAllMocks()
-})
-
-test('a segment with nobody in it says so', async () => {
-  const user = userEvent.setup()
-  stubFetch({ ...segmentRoutes, 'GET /api/orgs?kind=referrer': () => [] })
-  renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Acme' })
-  await user.click(screen.getByRole('radio', { name: 'Referrers' }))
-  expect(await screen.findByText('No referrers yet.')).toBeInTheDocument()
 })
 
 test('Board: Won is the last column, its cards open the drawer but cannot be dragged out', async () => {
@@ -742,39 +656,28 @@ test('a failed drop on Won puts the lead back where it was', async () => {
   expect(within(columnOf('Won')).queryByRole('link', { name: 'Acme' })).toBeNull()
 })
 
-test('Board on Partners: dragging between stages saves the status, and there is no Won column', async () => {
-  const calls = stubFetch({ ...segmentRoutes, 'PATCH /api/orgs/11': () => ({ ...pixel, status: 'in_talks', updated_at: 'later' }) })
-  localStorage.setItem('binder.pipeline.view', 'columns')
-  localStorage.setItem('binder.pipeline.kind', 'partner')
+test.each(['partner', 'referrer'])('a device that remembers the %s segment gets Leads', async (kind) => {
+  localStorage.setItem('binder.pipeline.kind', kind)
+  const calls = stubFetch(routes)
   renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Pixel Partners' })
-  expect(screen.queryByRole('heading', { name: 'Won', level: 2 })).toBeNull()
-  drag('Pixel Partners', 'In talks')
-  await waitFor(() => expect(within(columnOf('In talks')).getByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument())
-  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/11')).toHaveLength(1))
-  expect(calls.find((c) => c.key === 'PATCH /api/orgs/11')!.body).toEqual({ status: 'in_talks', updated_at: AT })
-  expect(within(columnOf('Paused')).getByRole('link', { name: 'Nap Ltd' })).toBeInTheDocument()
+  await screen.findByRole('link', { name: 'Acme' })
+  expect(screen.getByRole('radio', { name: 'Leads' })).toHaveAttribute('aria-checked', 'true')
+  expect(calls.some((c) => c.key === `GET /api/orgs?kind=${kind}`)).toBe(false)
 })
 
-test('a partner or referrer card in a drawer save that refiles it leaves the segment', async () => {
-  const user = userEvent.setup()
+test('an old partner link on the Pipeline still opens the drawer, over the leads', async () => {
+  localStorage.setItem('binder.pipeline.kind', 'partner')
   stubFetch({
-    ...segmentRoutes,
-    'GET /api/orgs/by-slug/pixel': () => pixel,
+    ...routes,
+    'GET /api/orgs/by-slug/pixel': () => org({ id: 11, name: 'Pixel Partners', slug: 'pixel', kind: 'partner', status: 'identified' }),
     'GET /api/orgs/11/contacts': () => [],
     'GET /api/orgs/11/timeline': () => [],
     'GET /api/orgs/11/research': () => [],
     'GET /api/orgs/11/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
-    'PATCH /api/orgs/11': () => ({ ...pixel, kind: 'referrer', status: 'identified' }),
   })
-  localStorage.setItem('binder.pipeline.kind', 'partner')
-  renderApp(<PipelinePage />)
-  await user.click(await screen.findByRole('link', { name: 'Pixel Partners' }))
-  const drawer = within(await screen.findByRole('dialog', { name: 'Pixel Partners' }))
-  await user.click(await drawer.findByRole('button', { name: 'Edit' }))
-  await user.click(screen.getByRole('radio', { name: 'Referrer' }))
-  await user.click(screen.getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(within(screen.getByRole('table', { name: 'Partners by stage' })).queryByRole('link', { name: 'Pixel Partners', hidden: true })).toBeNull())
+  renderApp(<PipelinePage />, '/pipeline?org=pixel&kind=partner')
+  expect(await screen.findByRole('dialog', { name: 'Pixel Partners' })).toBeInTheDocument()
+  expect(screen.getByRole('table', { name: 'Leads by stage', hidden: true })).toBeInTheDocument()
 })
 
 test('a won client edited in the drawer keeps its place in the newest-won-first order', async () => {
@@ -801,7 +704,7 @@ test('a won client edited in the drawer keeps its place in the newest-won-first 
   expect(names).toEqual(['Newer', 'Older'])
 })
 
-test('a move that finishes after switching segment does not touch the other segment', async () => {
+test('a move that fails after switching to People shows no alert there', async () => {
   const user = userEvent.setup()
   let release!: (r: Response) => void
   stubFetch({
@@ -810,29 +713,12 @@ test('a move that finishes after switching segment does not touch the other segm
   })
   await openColumns()
   drag('Acme', 'Contacted')
-  await user.click(screen.getByRole('radio', { name: 'Partners' }))
-  await screen.findByRole('link', { name: 'Pixel Partners' })
-  release(new Response(JSON.stringify({ ...a, status: 'identified', updated_at: 'later' }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
-  await new Promise((r) => setTimeout(r, 50))
-  expect(screen.queryByRole('link', { name: 'Acme' })).toBeNull()
-  expect(screen.getByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument()
-})
-
-test('a move that fails after switching segment shows no alert on the other segment', async () => {
-  const user = userEvent.setup()
-  let release!: (r: Response) => void
-  stubFetch({
-    ...segmentRoutes,
-    'PATCH /api/orgs/1': () => new Promise<Response>((res) => { release = res }),
-  })
-  await openColumns()
-  drag('Acme', 'Contacted')
-  await user.click(screen.getByRole('radio', { name: 'Partners' }))
-  await screen.findByRole('link', { name: 'Pixel Partners' })
+  await user.click(screen.getByRole('radio', { name: 'People' }))
   release(new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 }))
   await new Promise((r) => setTimeout(r, 50))
+  await user.click(screen.getByRole('radio', { name: 'Leads' }))
+  await screen.findByRole('link', { name: 'Acme' })
   expect(screen.queryByText('Server on fire')).toBeNull()
-  expect(screen.queryByRole('link', { name: 'Acme' })).toBeNull()
 })
 
 

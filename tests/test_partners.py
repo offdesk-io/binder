@@ -179,12 +179,12 @@ def _history(client, o):
     return [(h["from_status"], h["to_status"]) for h in client.get("/api/orgs/%d/status-history" % o["id"]).json()]
 
 
-def test_lead_becomes_referrer(client):
-    lead = _new(client, "Rita Reis")
+def test_lead_becomes_partner(client):
+    lead = _new(client, "Partner Co")
     lead = _patch(client, lead, status="contacted").json()
-    r = _patch(client, lead, kind="referrer")
+    r = _patch(client, lead, kind="partner")
     assert r.status_code == 200
-    assert (r.json()["kind"], r.json()["status"]) == ("referrer", "identified")
+    assert (r.json()["kind"], r.json()["status"]) == ("partner", "identified")
     assert _history(client, lead)[0] == ("contacted", "identified")
 
 
@@ -245,8 +245,8 @@ def test_kind_change_and_introducer_in_one_patch(client):
     assert r.status_code == 200 and r.json()["introduced_by"]["id"] == ref["id"]
 
 
-def test_referrer_that_becomes_a_lead_stops_introducing(client):
-    ref = _new(client, "Rita Reis", kind="referrer")
+def test_partner_that_becomes_a_lead_stops_introducing(client):
+    ref = _new(client, "Partner Co", kind="partner")
     lead = _new(client, "Acme", introduced_by_id=ref["id"])
     _patch(client, _get(client, ref), kind="lead")
     got = _get(client, lead)
@@ -262,12 +262,20 @@ def _db(client):
     return connect(client.app.state.settings.db_path)
 
 
-def test_partners_and_referrers_stay_out_of_attention(client):
-    _new(client, "Partner Co", kind="partner", next_step_due="2026-01-05")
-    _new(client, "Rita Reis", kind="referrer", next_step_due="2026-01-05")
-    lead = _new(client, "Acme", next_step_due="2026-01-05")
-    items = feeds.attention(_db(client), today="2026-11-11")
-    assert [i["org"]["id"] for i in items] == [lead["id"]]
+def test_partners_and_referrers_are_in_attention_for_an_overdue_step_only(client):
+    partner = _new(client, "Partner Co", kind="partner", next_step_due="2026-01-05")
+    ref = _new(client, "Rita Reis", kind="referrer", next_step_due="2026-01-05")
+    _new(client, "Quiet Partner", kind="partner")
+    _new(client, "Quiet Referrer", kind="referrer", next_step_due="2026-11-11")  # due today is not overdue
+    _new(client, "Backlog", next_step_due="2026-01-05")
+    conn = _db(client)
+    # Long without a log or a stage change, in the stages a lead would be quiet and stuck in.
+    old = "2026-01-01T00:00:00.000000+00:00"
+    conn.execute("UPDATE organisations SET created_at = ?", (old,))
+    conn.execute("UPDATE status_history SET at = ?", (old,))
+    conn.execute("UPDATE organisations SET status = 'contacted' WHERE kind IN ('partner', 'referrer')")
+    items = [i for i in feeds.attention(conn, today="2026-11-11") if "org" in i]
+    assert [(i["org"]["id"], i["reasons"]) for i in items] == [(partner["id"], ["overdue"]), (ref["id"], ["overdue"])]
 
 
 def test_partners_and_referrers_stay_out_of_activity(client):
@@ -293,8 +301,8 @@ def test_search_finds_partners_with_their_kind(client):
     assert sorted((h["kind"], h["org_kind"]) for h in hits) == [("contact", "partner"), ("org", "partner")]
     assert client.get("/api/search?q=rita").json()[0]["org_kind"] == "referrer"
     assert client.get("/api/search?q=acme").json()[0]["org_kind"] == "lead"
-    _patch(client, ref, kind="lead")
-    assert client.get("/api/search?q=rita").json()[0]["org_kind"] == "lead"
+    _patch(client, p, kind="lead")
+    assert client.get("/api/search?q=northwind").json()[0]["org_kind"] == "lead"
 
 
 # Won clients, for the Pipeline's Won column

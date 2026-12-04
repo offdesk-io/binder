@@ -1,4 +1,5 @@
 import { Alert, Card, Column, ColumnEmpty, Stat, Tag } from '@tiagopedras/tenon'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
 import type { ActivityItem, Org, OrgAttention, PersonAttention } from '../api/types'
@@ -9,9 +10,11 @@ import { Loading } from '../components/Loading'
 import { OrgCard } from '../components/OrgCard'
 import { OrgDrawer } from '../components/OrgDrawer'
 import { Star } from '../components/Star'
+import { Trends } from '../components/Trends'
 import { REASON_TONE, stageColour, typeColour } from '../lib/colour'
 import { ago, label, money, REASON_TEXT, statusLine } from '../lib/format'
 import { ownerName } from '../lib/owners'
+import { readReportWindow, reportWindowBucket, reportWindowStart, writeReportWindow, type ReportWindow } from '../lib/periods'
 import { useApi } from '../lib/useApi'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 
@@ -61,6 +64,9 @@ export function HomePage() {
   const attention = useApi(api.attention, [])
   const activity = useApi(() => api.activity(30), [])
   const orgs = useApi(() => api.orgs(), [])
+  const [period, setPeriod] = useState<ReportWindow>(readReportWindow)
+  const trends = useApi(() => api.trends(reportWindowBucket(period), reportWindowStart(period)), [period], { keep: true })
+  const choosePeriod = (p: ReportWindow) => { writeReportWindow(p); setPeriod(p) }
   const drawer = useOrgDrawer()
   const orgItems = attention.data?.filter((a): a is OrgAttention => 'org' in a)
   const personItems = attention.data?.filter((a): a is PersonAttention => 'contact' in a)
@@ -84,6 +90,7 @@ export function HomePage() {
           <Stat eyebrow="Active clients" value={String(figures.active)} caption={`${figures.paused} paused`} />
         </section>
       )}
+      <Trends trends={trends} period={period} onPeriod={choosePeriod} />
       <div className="tn-grid tn-custom-split">
         <Column className="tn-col-8" titleAs="h2" title="Needs attention" count={attention.data?.length}>
           {attention.error ? (
@@ -137,8 +144,8 @@ export function HomePage() {
       <OrgDrawer
         slug={drawer.slug}
         onClose={drawer.close}
-        onChanged={() => { attention.reload(); orgs.reload(); activity.reload() }}
-        onDeleted={() => { attention.reload(); orgs.reload() }}
+        onChanged={() => { attention.reload(); orgs.reload(); activity.reload(); trends.reload() }}
+        onDeleted={() => { attention.reload(); orgs.reload(); trends.reload() }}
       />
     </div>
   )

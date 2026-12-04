@@ -16,6 +16,8 @@ export const WORK_STOP_MS = 20000
 interface Props {
   orgId: number
   slug: string
+  /** What the record is called: a referrer is a person. */
+  noun?: 'organisation' | 'person'
   reloadMs?: number
   stopMs?: number
 }
@@ -46,7 +48,7 @@ function TaskLine({ task, finished }: { task: BenchTask; finished: boolean }) {
   )
 }
 
-export function WorkSection({ orgId, slug, reloadMs = WORK_RELOAD_MS, stopMs = WORK_STOP_MS }: Props) {
+export function WorkSection({ orgId, slug, noun = 'organisation', reloadMs = WORK_RELOAD_MS, stopMs = WORK_STOP_MS }: Props) {
   const work = useApi(() => api.work(orgId), [orgId])
   const reload = work.reload
   const refreshing = work.data?.refreshing === true
@@ -89,7 +91,7 @@ export function WorkSection({ orgId, slug, reloadMs = WORK_RELOAD_MS, stopMs = W
           )}
           {tasks.length === 0 && !error && readAt && (
             <ColumnEmpty>
-              No Bench tasks are tagged with this organisation yet. Add <code className="tenon-code">[lead:: {slug}]</code> to a task in Bench to link it.
+              No Bench tasks are tagged with this {noun} yet. Add <code className="tenon-code">[lead:: {slug}]</code> to a task in Bench to link it.
             </ColumnEmpty>
           )}
           {open.length > 0 && (

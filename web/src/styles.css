@@ -91,11 +91,11 @@ a.tenon-button:hover { text-decoration: none; }
   width: 200px; max-width: 100%; min-height: 0; padding: 6px 10px;
   border-radius: var(--tenon-radius-default); font-size: var(--tenon-typography-size-sm);
 }
-/* A card's sector label: small, bold, uppercase, in the sector's chart colour. */
+/* A card's sector label: small, bold, uppercase, in the muted text colour. */
 .tn-custom-sector {
   font-size: var(--tenon-typography-size-xs); font-weight: 700;
   letter-spacing: .03em; text-transform: uppercase;
-  color: var(--tn-sector);
+  color: var(--tenon-text-subtle);
 }
 /* A card's title: bold, in ink rather than link blue (the global a:hover still underlines it). These rules are
  * deliberately global: OrgCard is the only Card in the app. Then the chip row under the title. */
@@ -138,6 +138,27 @@ a.tenon-button:hover { text-decoration: none; }
 
 /* Two grid columns, the first wider, with their tops aligned. */
 .tn-custom-split { align-items: start; }
+
+/* Partners & referrers: each group's name with its add button at the far end. */
+.tn-custom-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tenon-dimension-100); }
+.tn-custom-group-title { margin: 0; font-size: var(--tenon-typography-size-md); font-weight: 700; }
+
+/* A referrer card's summary: two lines at most. */
+.tn-custom-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+
+/* The contacts offered under a person's name. The list takes room in the form, so the dialog never clips it. */
+.tn-custom-suggest { min-width: 0; }
+.tn-custom-suggest-list {
+  list-style: none; margin: var(--tenon-dimension-050) 0 0; padding: var(--tenon-dimension-050);
+  background: var(--tenon-background-raised);
+  border: var(--tenon-dimension-012) solid var(--tenon-stroke-default);
+  border-radius: var(--tenon-radius-md);
+}
+.tn-custom-suggest-list li {
+  padding: var(--tenon-dimension-100); border-radius: var(--tenon-radius-default); cursor: pointer; overflow-wrap: anywhere;
+}
+.tn-custom-suggest-list li:hover, .tn-custom-suggest-list li[aria-selected="true"] { background: var(--tenon-background-neutral); }
+.tn-custom-also { margin: 0; }
 
 /* Divided lists: activity, search hits and the timeline. Tenon has no list primitive for app screens. */
 .tn-custom-rows {
@@ -215,15 +236,17 @@ a.tenon-button:hover { text-decoration: none; }
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tn-custom-tab-list {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 3px;
   list-style: none; margin: 0; padding: 6px 8px;
 }
 .tn-custom-tab-list a {
-  min-height: 44px;
+  min-height: 44px; padding: 0 var(--tenon-dimension-050);
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--tenon-radius-md);
   font-size: var(--tenon-typography-size-sm); font-weight: 560;
   color: var(--tenon-text-subtle); text-decoration: none;
+  /* A long view name wraps onto two centred lines. */
+  text-align: center; line-height: 1.2;
 }
 .tn-custom-tab-list a[aria-current="page"] {
   background: var(--tenon-background-neutral); color: var(--tenon-text-default);
@@ -307,6 +330,41 @@ a.tenon-button:hover { text-decoration: none; }
   .tn-custom-figures > .tenon-stat + .tenon-stat { border-left: 0; border-top: var(--tenon-dimension-012) solid var(--tenon-stroke-subtle); }
 }
 
+/* Home's charts. One blue line, the others grey and told apart by their dashes. Strokes keep their width
+   however wide the chart is drawn. */
+.tn-custom-periods { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
+.tn-custom-trend { display: flex; flex-direction: column; gap: var(--tenon-dimension-075); min-width: 0; }
+.tn-custom-trend > svg { display: block; width: 100%; height: auto; }
+.tn-custom-trend-peak { margin: 0; }
+.tn-custom-trend-grid { stroke: var(--tenon-stroke-subtle); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tn-custom-line { fill: none; stroke: var(--tenon-text-subtle); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tn-custom-line-main { stroke: var(--tenon-text-accent); stroke-width: 2.5; }
+.tn-custom-line-dashed { stroke-dasharray: 7 4; }
+.tn-custom-line-dotted { stroke-dasharray: 2 3; }
+.tn-custom-line-dashdot { stroke-dasharray: 8 3 2 3; }
+.tn-custom-trend-dot { fill: var(--tenon-text-subtle); stroke: none; pointer-events: none; }
+.tn-custom-trend-dot.tn-custom-line-main { fill: var(--tenon-text-accent); }
+.tn-custom-trend-point { fill: transparent; }
+.tn-custom-trend-point:focus-visible { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 1px; }
+/* The labels are HTML under the chart, so they keep their size at any width. Each sits under its bucket, slid
+   by the same share of its own width so the first and last stay inside. */
+.tn-custom-trend-x { position: relative; height: 2.6rem; }
+.tn-custom-trend-tick {
+  position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap;
+  font-size: var(--tenon-typography-size-xs); color: var(--tenon-text-faint);
+}
+.tn-custom-trend-now { color: var(--tenon-text-default); font-weight: 650; }
+.tn-custom-trend-key { display: flex; flex-wrap: wrap; gap: var(--tenon-dimension-050); }
+.tn-custom-trend-key button {
+  display: inline-flex; align-items: center; gap: var(--tenon-dimension-075); cursor: pointer;
+  padding: 5px 10px; border: 0; border-radius: var(--tenon-radius-full);
+  background: var(--tenon-background-neutral); color: var(--tenon-text-subtle);
+  font: inherit; font-size: var(--tenon-typography-size-sm);
+}
+.tn-custom-trend-key button strong { color: var(--tenon-text-default); }
+.tn-custom-trend-key button[aria-pressed="false"] { opacity: .45; }
+.tn-custom-trend-key svg { width: 28px; height: 6px; }
+
 /* Key people. The star sits before a key person's name wherever they appear; a postal address keeps its lines. */
 .tn-custom-star { color: var(--tenon-text-warning); }
 .tn-custom-person-name { display: inline-flex; align-items: baseline; gap: var(--tenon-dimension-050); }
@@ -325,3 +383,28 @@ a.tenon-button:hover { text-decoration: none; }
 @media (max-width: 767px) {
   .tn-custom-thanks-line { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Calendar. Only a logged interaction before today fades to grey; everything else is the one blue, so what still
+ * needs attention stands out. Items are told apart by their words. */
+.tn-custom-month { display: flex; gap: var(--tenon-dimension-050); }
+.tn-custom-event {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--tenon-dimension-025);
+  width: 100%; min-width: 0; padding: var(--tenon-dimension-075);
+  border: 0; border-radius: var(--tenon-radius-default); cursor: pointer; text-align: left;
+  font: inherit; font-size: var(--tenon-typography-size-sm); overflow-wrap: anywhere;
+  background: var(--tenon-background-info); color: var(--tenon-text-on-info);
+}
+.tn-custom-event:hover .tn-custom-event-org { text-decoration: underline; }
+.tn-custom-event:focus-visible { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 2px; }
+.tn-custom-event-past { background: var(--tenon-background-neutral); color: var(--tenon-text-subtle); }
+.tn-custom-event-label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tenon-dimension-050); font-size: var(--tenon-typography-size-xs); }
+.tn-custom-event-overdue {
+  padding: 0 var(--tenon-dimension-050); font-weight: 700;
+  border: var(--tenon-dimension-012) solid currentColor; border-radius: var(--tenon-radius-full);
+}
+.tn-custom-event-org { font-weight: 700; }
+/* The phone's dated list: each day's name over its items. Today's name is in the accent. */
+.tn-custom-day { display: flex; flex-direction: column; gap: var(--tenon-dimension-075); }
+.tn-custom-day-name { margin: 0; font-size: var(--tenon-typography-size-sm); font-weight: 650; color: var(--tenon-text-subtle); }
+.tn-custom-day-today > .tn-custom-day-name { color: var(--tenon-text-info); }
+.tn-custom-day-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--tenon-dimension-075); }

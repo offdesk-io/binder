@@ -1,12 +1,17 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
-import { activity, keyPerson, org } from '../test/fixtures'
+import { reportWindowStart } from '../lib/periods'
+import { activity, keyPerson, org, trends } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { HomePage } from './HomePage'
 
+/** The charts' request at the default period. The date in the address moves with today. */
+const NO_TRENDS = { [`GET /api/trends?since=${reportWindowStart('30')}&by=week`]: () => trends() }
+
 test('shows what needs attention, with its reasons, and recent activity', async () => {
   stubFetch({
+    ...NO_TRENDS,
     'GET /api/orgs': () => [org({ value_estimate: 1000 }), org({ id: 2, kind: 'client', status: 'active' })],
     'GET /api/attention': () => [
       { org: org({ next_step: 'Send the deck', next_step_due: '2000-01-01' }), reasons: ['overdue', 'quiet'] },
@@ -34,6 +39,7 @@ test('shows what needs attention, with its reasons, and recent activity', async 
 
 test('the activity feed names who did it, in full when they are on the team and by email otherwise', async () => {
   stubFetch({
+    ...NO_TRENDS,
     'GET /api/attention': () => [],
     'GET /api/activity?limit=30': () => [
       activity({ by_email: 'rui@example.com' }),
@@ -54,6 +60,7 @@ test('says so when nothing needs attention', async () => {
 
 test('Home has a visually hidden title: the tab says where you are', async () => {
   stubFetch({
+    ...NO_TRENDS,
     'GET /api/orgs': () => [org()],
     'GET /api/attention': () => [],
     'GET /api/activity?limit=30': () => [],
@@ -65,6 +72,7 @@ test('Home has a visually hidden title: the tab says where you are', async () =>
 
 test('the three figures sit in one panel', async () => {
   stubFetch({
+    ...NO_TRENDS,
     'GET /api/orgs': () => [org()],
     'GET /api/attention': () => [],
     'GET /api/activity?limit=30': () => [],
@@ -79,6 +87,7 @@ test('the three figures sit in one panel', async () => {
 test('a card under Needs attention opens the drawer', async () => {
   const user = userEvent.setup()
   stubFetch({
+    ...NO_TRENDS,
     'GET /api/orgs': () => [org()],
     'GET /api/attention': () => [{ org: org({ next_step: 'Send the deck', next_step_due: '2000-01-01' }), reasons: ['overdue'] }],
     'GET /api/activity?limit=30': () => [],
@@ -95,6 +104,7 @@ test('a card under Needs attention opens the drawer', async () => {
 
 test('a quiet key person is under Needs attention after the organisations, linking to them', async () => {
   stubFetch({
+    ...NO_TRENDS,
     'GET /api/orgs': () => [],
     'GET /api/attention': () => [
       { org: org({ next_step_due: '2000-01-01' }), reasons: ['overdue'] },
@@ -119,4 +129,33 @@ test('a quiet key person is under Needs attention after the organisations, linki
   const panel = screen.getByTestId('figures')
   expect(within(panel).getByText('3')).toBeInTheDocument()
   expect(within(panel).getByText('1 with a missed next step')).toBeInTheDocument()
+})
+
+test('three charts sit under one period picker, 30 days by default, and the choice is remembered', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({
+    ...NO_TRENDS,
+    [`GET /api/trends?since=${reportWindowStart('7')}&by=day`]: () => trends({ by: 'day', interactions: { total: [7, 0], call: [7, 0] } }),
+    'GET /api/trends?by=week': () => trends(),
+    'GET /api/orgs': () => [],
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => [],
+  })
+  const { unmount } = renderApp(<HomePage />)
+  for (const name of ['Leads into clients', 'Referrers and partners', 'Messages and touch points']) {
+    expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
+  }
+  expect(screen.getByRole('radio', { name: '30d' })).toBeChecked()
+  for (const name of ['Won 1', 'Any step forward 5', 'Referrers forward 2', 'Partners forward 1', 'Total 4', 'Meeting 0']) {
+    expect(screen.getByRole('button', { name })).toBeInTheDocument()
+  }
+  await user.click(screen.getByRole('radio', { name: '7d' }))
+  expect(await screen.findByRole('button', { name: 'Total 7' })).toBeInTheDocument()
+  await user.click(screen.getByRole('radio', { name: 'All' }))
+  expect(await screen.findByRole('button', { name: 'Total 4' })).toBeInTheDocument()
+  expect(calls.map((c) => c.key)).toContain('GET /api/trends?by=week')
+  unmount()
+  renderApp(<HomePage />)
+  expect(await screen.findByRole('radio', { name: 'All' })).toBeChecked()
+  localStorage.clear()
 })

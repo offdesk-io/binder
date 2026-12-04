@@ -40,6 +40,7 @@ def _v8(tmp_path, monkeypatch):
 
 def _snapshot(conn):
     out = {t: [tuple(r) for r in conn.execute("SELECT * FROM %s ORDER BY 1, 2" % t)] for t in TABLES}
+    out["org_columns"] = [r[1] for r in conn.execute("PRAGMA table_info(organisations)")]
     out["search"] = [tuple(r) for r in conn.execute("SELECT kind, ref_id, org_id, title, body FROM search ORDER BY 1, 2")]
     return out
 
@@ -58,11 +59,15 @@ def test_a_v8_database_keeps_every_row(tmp_path, monkeypatch):
     # contacts gained two columns at the end, both empty
     assert [r[:-2] for r in after["contacts"]] == before["contacts"]
     assert [r[-2:] for r in after["contacts"]] == [(0, None), (0, None)]
-    # organisations may gain columns in later migrations (012: phone), all empty here; the search body may gain
-    # their separators, so it is compared by its words
-    width = len(before["organisations"][0])
-    assert [r[:width] for r in after["organisations"]] == before["organisations"]
-    assert all(v is None for r in after["organisations"] for v in r[width:])
+    # organisations may gain columns in later migrations (012: phone, 013: works_at), all empty here, and lose
+    # empty ones (013: description), so rows are compared by column name; the search body may gain their
+    # separators, so it is compared by its words
+    was = [dict(zip(before["org_columns"], r)) for r in before["organisations"]]
+    now = [dict(zip(after["org_columns"], r)) for r in after["organisations"]]
+    kept = [c for c in before["org_columns"] if c in after["org_columns"]]
+    assert [{c: r[c] for c in kept} for r in now] == [{c: r[c] for c in kept} for r in was]
+    assert all(r[c] is None for r in was for c in before["org_columns"] if c not in kept)
+    assert all(r[c] is None for r in now for c in after["org_columns"] if c not in kept)
     words = lambda rows: [r[:4] + (r[4].split(),) for r in rows]
     assert words(after["search"]) == words(before["search"])
     for t in ("interactions", "interaction_contacts", "status_history"):

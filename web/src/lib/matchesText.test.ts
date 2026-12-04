@@ -2,8 +2,8 @@ import { expect, test } from 'vitest'
 import { org } from '../test/fixtures'
 import { matchesText } from './matchesText'
 
-test('the filter box finds a description, and ignores the next step', () => {
-  expect(matchesText(org({ description: 'Makes kilns' }), 'kiln')).toBe(true)
+test('the filter box finds a summary, and ignores the next step', () => {
+  expect(matchesText(org({ summary: 'Makes kilns' }), 'kiln')).toBe(true)
   expect(matchesText(org({ next_step: 'Send proposal' }), 'proposal')).toBe(false)
 })
 

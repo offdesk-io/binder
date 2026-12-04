@@ -1,0 +1,188 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router-dom'
+import { afterEach, expect, test, vi } from 'vitest'
+import { Layout } from '../app/Layout'
+import { AT, org } from '../test/fixtures'
+import { renderApp, stubFetch } from '../test/render'
+import { PartnersPage } from './PartnersPage'
+
+const pixel = org({ id: 11, name: 'Pixel Partners', slug: 'pixel', kind: 'partner', status: 'identified', value_estimate: 4000 })
+const nap = org({ id: 13, name: 'Nap Ltd', slug: 'nap', kind: 'partner', status: 'paused' })
+const rita = org({
+  id: 14, name: 'Rita Example', slug: 'rita', kind: 'referrer', status: 'in_talks', works_at: 'Costa Kilns',
+  next_step: 'Buy her lunch', owner_email: 'rui@example.com',
+  introduced: [{ id: 2, slug: 'bolt', name: 'Bolt', kind: 'lead', status: 'lead' }],
+})
+const detail = (o: ReturnType<typeof org>) => ({
+  [`GET /api/orgs/by-slug/${o.slug}`]: () => o,
+  [`GET /api/orgs/${o.id}/contacts`]: () => [],
+  [`GET /api/orgs/${o.id}/timeline`]: () => [],
+  [`GET /api/orgs/${o.id}/research`]: () => [],
+  [`GET /api/orgs/${o.id}/work`]: () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
+})
+const routes = {
+  'GET /api/orgs?kind=partner': () => [pixel, nap],
+  'GET /api/orgs?kind=referrer': () => [rita],
+  'GET /api/orgs?kind=partner&sort=name': () => [],
+  'GET /api/orgs?kind=referrer&sort=name': () => [],
+}
+
+afterEach(() => localStorage.clear())
+
+function inLayout(path = '/partners') {
+  return renderApp(
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/partners" element={<PartnersPage />} />
+      </Route>
+    </Routes>,
+    path,
+  )
+}
+
+const table = (name: string) => screen.getByRole('table', { name })
+const stageNames = (name: string) =>
+  within(table(name)).getAllByRole('rowheader').map((h) => h.querySelector('.tn-custom-stage-name')?.textContent)
+
+test('two groups, Partners and Referrers, each over its own statuses from meta', async () => {
+  stubFetch(routes)
+  renderApp(<PartnersPage />, '/partners')
+  await screen.findByRole('link', { name: 'Pixel Partners' })
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Partners', 'Referrers'])
+  expect(stageNames('Partners by stage')).toEqual(['Identified', 'Contacted', 'In talks', 'Terms sent', 'Active', 'Paused', 'Dropped'])
+  expect(within(table('Partners by stage')).getByRole('button', { name: /^Dropped/ })).toHaveAttribute('aria-expanded', 'false')
+  expect(stageNames('Referrers by stage')).toEqual(['Identified', 'Contacted', 'In talks', 'Active', 'Paused'])
+})
+
+test('each list has its own columns, and a referrer row fills them', async () => {
+  stubFetch(routes)
+  renderApp(<PartnersPage />, '/partners')
+  await screen.findByRole('link', { name: 'Rita Example' })
+  const heads = (name: string) => within(table(name)).getAllByRole('columnheader').map((h) => h.textContent)
+  expect(heads('Partners by stage')).toEqual(['Name', 'Sector', 'Summary', 'Value', 'Handled by', 'Last contact'])
+  expect(heads('Referrers by stage')).toEqual(['Name', 'Works at', 'Introduced', 'Next step', 'Handled by', 'Last contact'])
+  const row = screen.getByRole('link', { name: 'Rita Example' }).closest('tr')!
+  expect(Array.from(row.cells).map((c) => c.textContent)).toEqual(['Rita Example', 'Costa Kilns', '1', 'Buy her lunch', 'Rui', 'never'])
+})
+
+test('the page counts partners and referrers by those names', async () => {
+  stubFetch(routes)
+  renderApp(<PartnersPage />, '/partners')
+  await screen.findByRole('link', { name: 'Rita Example' })
+  expect(within(table('Partners by stage')).getByRole('button', { name: /^Paused/ })).toHaveAccessibleName(expect.stringContaining('1 partner'))
+  expect(within(table('Referrers by stage')).getByRole('button', { name: /^In talks/ })).toHaveAccessibleName(expect.stringContaining('1 referrer'))
+  expect(within(table('Referrers by stage')).getByRole('button', { name: /^Active/ })).toHaveAccessibleName(expect.stringContaining('0 referrers'))
+  expect(document.body.textContent).not.toMatch(/organisation/i)
+})
+
+test('folding a stage in one group leaves the other alone', async () => {
+  const user = userEvent.setup()
+  stubFetch(routes)
+  renderApp(<PartnersPage />, '/partners')
+  await screen.findByRole('link', { name: 'Rita Example' })
+  await user.click(within(table('Partners by stage')).getByRole('button', { name: /^In talks/ }))
+  expect(within(table('Referrers by stage')).getByRole('button', { name: /^In talks/ })).toHaveAttribute('aria-expanded', 'true')
+  expect(localStorage.getItem('binder.pipeline.fold.partner.in_talks')).toBe('closed')
+})
+
+test('the filter narrows both groups, by where a referrer works too', async () => {
+  const user = userEvent.setup()
+  stubFetch(routes)
+  renderApp(<PartnersPage />, '/partners')
+  await user.type(await screen.findByRole('searchbox', { name: 'Filter partners and referrers' }), 'kilns')
+  expect(screen.getByRole('link', { name: 'Rita Example' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Pixel Partners' })).toBeNull()
+  expect(screen.getByText('Nothing matches these filters.')).toBeInTheDocument()
+})
+
+test('an empty group says so and keeps its add button', async () => {
+  stubFetch({ ...routes, 'GET /api/orgs?kind=referrer': () => [] })
+  renderApp(<PartnersPage />, '/partners')
+  expect(await screen.findByText('No referrers yet.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '+ Add referrer' })).toBeInTheDocument()
+})
+
+test('+ Add referrer opens the New form on Person, and the new one shows and opens', async () => {
+  const user = userEvent.setup()
+  const made = org({ id: 15, name: 'Zed', slug: 'zed', kind: 'referrer', status: 'identified' })
+  const calls = stubFetch({ ...routes, ...detail(made), 'POST /api/orgs': () => made })
+  inLayout()
+  await user.click(await screen.findByRole('button', { name: '+ Add referrer' }))
+  const form = within(screen.getByRole('dialog'))
+  expect(form.getByRole('radio', { name: 'Person' })).toHaveAttribute('aria-checked', 'true')
+  await user.type(form.getByLabelText(/^Name/), 'Zed')
+  await user.click(form.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('dialog', { name: 'Zed' })).toBeInTheDocument()
+  expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ kind: 'referrer' })
+  expect(within(table('Referrers by stage')).getByRole('link', { name: 'Zed', hidden: true })).toBeInTheDocument()
+})
+
+test('+ Add partner opens the New form as a partner', async () => {
+  const user = userEvent.setup()
+  stubFetch(routes)
+  inLayout()
+  await user.click(await screen.findByRole('button', { name: '+ Add partner' }))
+  expect(within(screen.getByRole('dialog')).getByRole('radio', { name: 'Partner' })).toHaveAttribute('aria-checked', 'true')
+})
+
+const dt = () => ({ setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: '', dropEffect: '' })
+const board = (name: string) => screen.getByLabelText(name)
+const columnOf = (name: string, column: string) =>
+  within(board(name)).getByRole('heading', { name: column, level: 3 }).closest('.tenon-column') as HTMLElement
+
+async function openBoards(more: Parameters<typeof stubFetch>[0] = {}) {
+  localStorage.setItem('binder.partners.view', 'columns')
+  const calls = stubFetch({ ...routes, ...more })
+  inLayout()
+  await screen.findByRole('link', { name: 'Pixel Partners' })
+  return calls
+}
+
+function drag(card: string, name: string, to: string) {
+  const el = screen.getByRole('link', { name: card }).closest('[draggable="true"]') as HTMLElement
+  const body = columnOf(name, to).querySelector('.tenon-column__body') as HTMLElement
+  fireEvent.dragStart(el, { dataTransfer: dt() })
+  fireEvent.dragOver(body, { dataTransfer: dt() })
+  fireEvent.drop(body, { dataTransfer: dt() })
+}
+
+test('Board: dragging between stages saves only the status', async () => {
+  const calls = await openBoards({ 'PATCH /api/orgs/11': () => ({ ...pixel, status: 'in_talks', updated_at: 'later' }) })
+  drag('Pixel Partners', 'Partners by stage', 'In talks')
+  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/11')).toHaveLength(1))
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/11')!.body).toEqual({ status: 'in_talks', updated_at: AT })
+  expect(within(columnOf('Partners by stage', 'In talks')).getByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument()
+})
+
+test('Board: a failed move puts the card back and says why', async () => {
+  await openBoards({ 'PATCH /api/orgs/11': () => new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 }) })
+  drag('Pixel Partners', 'Partners by stage', 'In talks')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Server on fire')
+  expect(within(columnOf('Partners by stage', 'Identified')).getByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument()
+})
+
+test('Board: a column\'s add button saves the kind and the stage', async () => {
+  const user = userEvent.setup()
+  const made = org({ id: 15, name: 'Zed', slug: 'zed', kind: 'referrer', status: 'identified' })
+  const calls = await openBoards({
+    ...detail(made), 'POST /api/orgs': () => made, 'PATCH /api/orgs/15': () => ({ ...made, status: 'active' }),
+  })
+  await user.click(within(board('Referrers by stage')).getByRole('button', { name: 'Add to Active' }))
+  const form = within(screen.getByRole('dialog'))
+  await user.type(form.getByLabelText(/^Name/), 'Zed')
+  await user.click(form.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(calls.some((c) => c.key === 'PATCH /api/orgs/15')).toBe(true))
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/15')!.body).toMatchObject({ status: 'active' })
+})
+
+test('an ?org= link opens the drawer, and a refile to lead takes the record off the page', async () => {
+  const user = userEvent.setup()
+  stubFetch({ ...routes, ...detail(pixel), 'PATCH /api/orgs/11': () => ({ ...pixel, kind: 'lead', status: 'lead' }) })
+  renderApp(<PartnersPage />, '/partners?org=pixel')
+  const drawer = within(await screen.findByRole('dialog', { name: 'Pixel Partners' }))
+  await user.click(await drawer.findByRole('button', { name: 'Edit' }))
+  await user.click(screen.getByRole('radio', { name: 'Lead' }))
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(within(table('Partners by stage')).queryByRole('link', { name: 'Pixel Partners', hidden: true })).toBeNull())
+})

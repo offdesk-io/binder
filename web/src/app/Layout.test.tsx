@@ -30,6 +30,8 @@ test('the top bar shows the nav and who is signed in', () => {
   expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/')
   expect(screen.getByRole('link', { name: 'Pipeline' })).toHaveAttribute('href', '/pipeline')
   expect(screen.getByRole('link', { name: 'Clients' })).toHaveAttribute('href', '/clients')
+  expect(screen.getByRole('link', { name: 'Partners & referrers' })).toHaveAttribute('href', '/partners')
+  expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/calendar')
   expect(screen.queryByRole('link', { name: 'List' })).toBeNull()
   expect(screen.getByText('Ana')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
@@ -171,10 +173,10 @@ test('a pending search keeps the organisation open in the drawer', async () => {
   expect(await screen.findByText('at /search?q=onex&org=acme')).toBeInTheDocument()
 })
 
-test('inside a frame the header leaves out the wordmark, the name and Sign out', () => {
+test('inside a frame the header keeps the wordmark and leaves out the name and Sign out', () => {
   vi.spyOn(embeddedModule, 'isEmbedded').mockReturnValue(true)
   app()
-  expect(screen.queryByRole('link', { name: 'Binder, home' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Binder, home' })).toBeInTheDocument()
   expect(screen.queryByText('Ana')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Pipeline' })).toBeInTheDocument()

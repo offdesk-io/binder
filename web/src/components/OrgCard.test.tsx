@@ -6,15 +6,16 @@ import { renderApp, SESSION } from '../test/render'
 import { OrgCard } from './OrgCard'
 
 const acme = org({
-  id: 1, slug: 'acme', name: 'Acme', sector: 'Retail', description: 'Sells kilns online', next_step: 'Send the proposal', next_step_due: '2026-11-20',
+  id: 1, slug: 'acme', name: 'Acme', sector: 'Retail', summary: 'Sells kilns online\n\nMet them at a fair in May', next_step: 'Send the proposal', next_step_due: '2026-11-20',
   value_estimate: 12000, owner_email: 'rui@example.com',
 })
 
-test('a card shows sector, name, description and the chips', () => {
+test('a card shows sector, name, the summary\'s first line and the chips', () => {
   renderApp(<OrgCard org={acme} />)
   expect(screen.getByText('Retail')).toHaveClass('tn-custom-sector')
   expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', '/o/acme')
   expect(screen.getByText('Sells kilns online')).toBeInTheDocument()
+  expect(screen.queryByText(/fair in May/)).toBeNull()
   expect(screen.queryByText('Send the proposal')).toBeNull()
   expect(screen.queryByText(/2026|Nov/)).toBeNull()
   expect(screen.getByText('€12k')).toBeInTheDocument()
@@ -26,8 +27,8 @@ test('the name link carries the slug the drawer hands focus back to', () => {
   expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('data-org-open', 'acme')
 })
 
-test('no description, no summary line', () => {
-  renderApp(<OrgCard org={org({ description: null, next_step: 'Send the proposal' })} />)
+test('no summary, no summary line', () => {
+  renderApp(<OrgCard org={org({ summary: '  ', next_step: 'Send the proposal' })} />)
   expect(document.querySelector('.tn-custom-muted')).toBeNull()
   expect(screen.queryByText('Send the proposal')).toBeNull()
 })
@@ -133,9 +134,47 @@ test('the avatar takes its initials from the name on the team list, and its tool
   expect(screen.getByText('AS')).toHaveAttribute('title', 'Handled by Ana Silva')
 })
 
-test('the eyebrow names the sector and takes its colour', () => {
+test('the eyebrow names the sector in the muted text colour, with no sector colour of its own', () => {
   renderApp(<OrgCard org={org({ sector: 'healthcare' })} />)
   const eyebrow = screen.getByText('Healthcare')
   expect(eyebrow).toHaveClass('tn-custom-sector')
-  expect(eyebrow).toHaveStyle({ '--tn-sector': 'var(--tenon-chart-4)' })
+  expect(eyebrow.getAttribute('style')).toBeNull()
+})
+
+test('every card has the same grey stripe, whatever its stage', () => {
+  for (const status of ['lead', 'proposal_sent', 'won']) {
+    const { container, unmount } = renderApp(<OrgCard org={org({ status })} />)
+    expect(container.querySelector('.tenon-card')).toHaveStyle({ '--tenon-card-accent': 'var(--tenon-text-faint)' })
+    unmount()
+  }
+})
+
+const rita = org({
+  kind: 'referrer', status: 'identified', name: 'Rita Example', slug: 'rita', works_at: 'Costa Kilns',
+  summary: 'Knows every kiln maker\n\nSecond paragraph', sector: 'healthcare', value_estimate: 900, website: 'example.com',
+  owner_email: 'rui@example.com', last_contact: new Date(Date.now() - 12 * 86_400_000).toISOString(),
+  introduced: [
+    { id: 2, slug: 'a', name: 'A', kind: 'lead', status: 'lead' },
+    { id: 3, slug: 'b', name: 'B', kind: 'client', status: 'active' },
+  ],
+})
+
+test('a referrer card says where they work, who they introduced, the last contact and who handles them', () => {
+  renderApp(<OrgCard org={rita} showStatus={false} />)
+  expect(screen.getByText('Works at Costa Kilns')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Rita Example' })).toBeInTheDocument()
+  expect(screen.getByText('Knows every kiln maker')).toHaveClass('tn-custom-muted', 'tn-custom-clamp')
+  expect(screen.queryByText(/Second paragraph/)).toBeNull()
+  expect(screen.getByText('2 introduced')).toBeInTheDocument()
+  expect(screen.getByText('12 days ago')).toBeInTheDocument()
+  expect(screen.getByText('R')).toHaveAttribute('title', expect.stringContaining('Handled by Rui'))
+  expect(screen.queryByText(/Healthcare|€|example\.com/)).toBeNull()
+  expect(document.querySelector('.tenon-card')!.getAttribute('style')).toContain('var(--tenon-text-faint)')
+})
+
+test('a referrer with no workplace, introductions or contact leaves each out', () => {
+  renderApp(<OrgCard org={org({ kind: 'referrer', status: 'identified' })} />)
+  expect(screen.queryByText(/Works at/)).toBeNull()
+  expect(screen.queryByText(/introduced/)).toBeNull()
+  expect(screen.queryByText(/ago|never|today/)).toBeNull()
 })

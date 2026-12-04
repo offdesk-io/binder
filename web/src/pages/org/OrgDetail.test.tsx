@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { api } from '../../api/endpoints'
 import type { Org } from '../../api/types'
 import { useApi } from '../../lib/useApi'
-import { AT, interaction, org } from '../../test/fixtures'
+import { AT, brief, contact, interaction, org, research } from '../../test/fixtures'
 import { renderApp, stubFetch } from '../../test/render'
 import { OrgDetail } from './OrgDetail'
 
@@ -55,18 +55,29 @@ test('in the drawer, picking a kind saves it and says where the record moved', a
   expect(screen.queryByText(/moved to/)).toBeNull()
 })
 
-test('in the drawer, a move to referrer names what it cleared, and only that', async () => {
+test('in the drawer, a move to partner names what it cleared, and only that', async () => {
   const user = userEvent.setup()
   const before = org({ website: 'https://acme.example.com', sector: 'retail_ecommerce', size: null, introduced_by_id: 7,
                        introduced_by: { id: 7, slug: 'pat', name: 'Pat', kind: 'partner' } })
   stubFetch({
     ...detailRoutes,
     'GET /api/orgs/by-slug/acme': () => before,
-    'PATCH /api/orgs/1': () => org({ kind: 'referrer', status: 'identified' }),
+    'PATCH /api/orgs/1': () => org({ kind: 'partner', status: 'identified', website: 'https://acme.example.com', sector: 'retail_ecommerce' }),
   })
   renderApp(<Drawer onChanged={() => {}} />)
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Referrer')
-  expect(await screen.findByText('Acme moved to Identified as a referrer. Cleared: website, sector, introducer.')).toBeInTheDocument()
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Partner')
+  expect(await screen.findByText('Acme moved to Identified as a partner. Cleared: introducer.')).toBeInTheDocument()
+})
+
+test('in the drawer, a company is never offered referrer, and a referrer only itself', async () => {
+  stubFetch(detailRoutes)
+  const { unmount } = renderApp(<Drawer onChanged={() => {}} />)
+  const options = async () => within(await screen.findByRole('combobox', { name: 'Kind' })).getAllByRole('option').map((o) => o.textContent)
+  expect(await options()).toEqual(['Lead', 'Partner'])
+  unmount()
+  stubFetch({ ...detailRoutes, 'GET /api/orgs/by-slug/acme': () => org({ kind: 'referrer', status: 'identified' }) })
+  renderApp(<Drawer onChanged={() => {}} />)
+  expect(await options()).toEqual(['Referrer'])
 })
 
 test('in the drawer, a partner moved to lead says how many records lost their link to it', async () => {
@@ -89,7 +100,7 @@ test('in the drawer, a refused kind shows the message and the slider stays on th
     'PATCH /api/orgs/1': () => new Response(JSON.stringify({ detail: 'A record that introduces others cannot become a lead' }), { status: 422 }),
   })
   renderApp(<Drawer onChanged={() => {}} />)
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Referrer')
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Kind' }), 'Partner')
   expect(await screen.findByText(/cannot become a lead/)).toBeInTheDocument()
   expect(screen.getByRole('slider', { name: 'Kind' })).toHaveAttribute('aria-valuetext', 'Lead')
 })
@@ -157,4 +168,30 @@ test('in the drawer, the organisation’s phone sits beside its website, and a r
   renderApp(<Drawer onChanged={() => {}} />)
   expect(await screen.findByRole('link', { name: '912 000 000' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '210 111 111' })).toBeNull()
+})
+
+test.each([['lead', true], ['referrer', false]] as const)('research on a %s offers to add a suggested person: %s', async (kind, offered) => {
+  const own = contact({ id: 4, name: 'Pat Example', is_referrer: kind === 'referrer' })
+  const run = research({
+    brief: brief({
+      people: [
+        { name: 'Pat Example', role: '', contact_id: 4, why: '' },
+        { name: 'Sam Example', role: 'Head of Product', contact_id: null, why: '' },
+      ],
+    }),
+  })
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': () => org(kind === 'referrer'
+      ? { kind, status: 'identified', person: { contact_id: 4, email: null, phone: null, linkedin_url: null } }
+      : {}),
+    'GET /api/orgs/1/contacts': () => [own],
+    'GET /api/orgs/1/research': () => [run],
+    'GET /api/contacts/4/research': () => [run],
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  // The tag shows once the contacts are in, which is when the button would too.
+  expect(await screen.findByText('In Binder')).toBeInTheDocument()
+  expect(screen.getByText('Sam Example')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add Sam Example' }) !== null).toBe(offered)
 })

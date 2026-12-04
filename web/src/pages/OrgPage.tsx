@@ -8,7 +8,7 @@ import { OrgDetail } from './org/OrgDetail'
 export function OrgPage() {
   const { slug = '' } = useParams()
   const org = useApi(() => api.orgBySlug(slug), [slug])
-  if (org.error && !org.data) return <Alert tone="error" title="Could not open this organisation">{org.error.message}</Alert>
+  if (org.error && !org.data) return <Alert tone="error" title="Could not open this page">{org.error.message}</Alert>
   if (!org.data) return <Loading />
   // A failed refresh keeps the page that is already on screen.
   return <OrgDetail key={org.data.id} frame="page" org={org.data} setOrg={org.setData} reloadOrg={org.reload} refreshError={org.error?.message} />

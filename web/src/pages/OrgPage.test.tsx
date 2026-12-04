@@ -251,12 +251,13 @@ async function deleteFromPage(kind: 'lead' | 'client' | 'partner' | 'referrer') 
       <Route path="/o/:slug" element={<OrgPage />} />
       <Route path="/pipeline" element={<p>pipeline page</p>} />
       <Route path="/clients" element={<p>clients page</p>} />
+      <Route path="/partners" element={<p>partners page</p>} />
     </Routes>,
     '/o/acme',
   )
   await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(screen.getByRole('button', { name: 'Delete' }))
-  await user.click(screen.getByRole('button', { name: 'Delete this organisation' }))
+  await user.click(screen.getByRole('button', { name: kind === 'referrer' ? 'Delete this person' : 'Delete this organisation' }))
 }
 
 test('deleting a client from its page goes to Clients', async () => {
@@ -265,34 +266,32 @@ test('deleting a client from its page goes to Clients', async () => {
 })
 
 test('deleting a lead from its page goes to the Pipeline, on the Leads segment', async () => {
-  localStorage.setItem('binder.pipeline.kind', 'partner')
+  localStorage.setItem('binder.pipeline.kind', 'people')
   await deleteFromPage('lead')
   expect(await screen.findByText('pipeline page')).toBeInTheDocument()
   expect(localStorage.getItem('binder.pipeline.kind')).toBe('lead')
   localStorage.clear()
 })
 
-test.each(['partner', 'referrer'] as const)('deleting a %s from its page goes to the Pipeline with that segment selected', async (kind) => {
-  localStorage.clear()
+test.each(['partner', 'referrer'] as const)('deleting a %s from its page goes to Partners & referrers', async (kind) => {
   await deleteFromPage(kind)
-  expect(await screen.findByText('pipeline page')).toBeInTheDocument()
-  expect(localStorage.getItem('binder.pipeline.kind')).toBe(kind)
-  localStorage.clear()
+  expect(await screen.findByText('partners page')).toBeInTheDocument()
 })
 
-test('what they do shows under the name, and the sector and handler by name', async () => {
-  stubs({ 'GET /api/orgs/by-slug/acme': () => org({ id: 1, description: 'Makes industrial kilns', sector: 'manufacturing', owner_email: 'rui@example.com' }) })
+test('the summary shows once, under the name, with the sector and handler by name', async () => {
+  stubs({ 'GET /api/orgs/by-slug/acme': () => org({ id: 1, summary: 'Makes industrial kilns', sector: 'manufacturing', owner_email: 'rui@example.com' }) })
   page()
   const title = await screen.findByRole('heading', { level: 1, name: 'Acme' })
   const text = screen.getByText('Makes industrial kilns')
   expect(title.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.getAllByText('Makes industrial kilns')).toHaveLength(1)
   expect(screen.getByText('Manufacturing')).toBeInTheDocument()
   expect(screen.getByText(/Lead · handled by Rui/)).toBeInTheDocument()
 })
 
 test('a referrer shows its details as a person card at the top and has no People section', async () => {
   const rui = org({
-    id: 1, name: 'Rui Costa', kind: 'referrer', status: 'identified', description: 'Costa Kilns',
+    id: 1, name: 'Rui Costa', kind: 'referrer', status: 'identified', works_at: 'Costa Kilns',
     person: { contact_id: 4, email: 'rui@example.com', phone: '+351 900 000 000', linkedin_url: 'linkedin.com/in/rui' },
   })
   stubs({ 'GET /api/orgs/by-slug/acme': () => rui })
@@ -332,4 +331,43 @@ test('a referrer’s page shows the person’s phone only, never the record’s 
   page()
   expect(await screen.findByRole('link', { name: '+351 900 000 000' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '210 111 111' })).toBeNull()
+})
+
+test('research on a referrer is the person brief of their own contact', async () => {
+  const user = userEvent.setup()
+  const rui = org({
+    id: 1, name: 'Rui Costa', kind: 'referrer', status: 'identified',
+    person: { contact_id: 4, email: null, phone: null, linkedin_url: null },
+  })
+  const calls = stubs({
+    'GET /api/orgs/by-slug/acme': () => rui,
+    'GET /api/contacts/4/research': () => [research({ contact_id: 4, status: 'failed', brief: null, error: 'No luck' })],
+    'POST /api/contacts/4/research': () => research({ id: 9, contact_id: 4, status: 'running', brief: null }),
+  })
+  page()
+  expect(await screen.findByText('No luck')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Research' })).toHaveAttribute('href', '#research')
+  await user.click(screen.getByRole('button', { name: 'Research' }))
+  await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/contacts/4/research')).toBe(true))
+  expect(calls.some((c) => c.key.endsWith('/api/orgs/1/research'))).toBe(false)
+})
+
+test('a referrer’s page and edit form never say organisation', async () => {
+  const user = userEvent.setup()
+  const rui = org({
+    id: 1, name: 'Rui Costa', kind: 'referrer', status: 'identified',
+    person: { contact_id: 4, email: null, phone: null, linkedin_url: null },
+  })
+  stubs({
+    'GET /api/orgs/by-slug/acme': () => rui,
+    'GET /api/contacts/4/research': () => [],
+    'GET /api/orgs?kind=partner&sort=name': () => [],
+    'GET /api/orgs?kind=referrer&sort=name': () => [],
+  })
+  page()
+  expect(await screen.findByText(/No Bench tasks are tagged with this person yet/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
+  await user.click(screen.getByRole('button', { name: 'Delete' }))
+  expect(screen.getByRole('button', { name: 'Delete this person' })).toBeInTheDocument()
+  expect(document.body.textContent).not.toMatch(/organisation/i)
 })

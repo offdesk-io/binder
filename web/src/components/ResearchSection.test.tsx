@@ -48,6 +48,17 @@ test('a known person links to them, and a new one can be added', async () => {
   expect(calls.find((c) => c.key === 'POST /api/orgs/1/contacts')!.body).toEqual({ name: 'Sam Example', role: 'Head of Product' })
 })
 
+test('a referrer offers no suggested person to add', async () => {
+  stubFetch({
+    'GET /api/orgs/1/research': () => [research({ brief: withPeople })],
+    'GET /api/orgs/1/contacts': () => [contact({ is_referrer: true })],
+  })
+  renderApp(<Section />)
+  expect(await screen.findByRole('link', { name: 'Bo' })).toBeInTheDocument()
+  expect(screen.getByText('Sam Example')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Add / })).toBeNull()
+})
+
 test('starting a run shows progress and polls until it is done', async () => {
   const user = userEvent.setup()
   let runs: Research[] = []

@@ -10,7 +10,7 @@ export function PersonCard({ org }: { org: Org }) {
   const p = org.person
   const link = safeHref(p?.linkedin_url)
   const rows: [string, React.ReactNode][] = [
-    ['Works at', org.description],
+    ['Works at', org.works_at],
     ['Email', p?.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : null],
     ['Phone', p?.phone ? <a href={`tel:${p.phone}`}>{p.phone}</a> : null],
     ['LinkedIn', p?.linkedin_url ? (link ? <a href={link} target="_blank" rel="noreferrer">{p.linkedin_url}</a> : p.linkedin_url) : null],

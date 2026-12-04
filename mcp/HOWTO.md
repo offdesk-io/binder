@@ -19,11 +19,12 @@ happened last time; and to write down what was just done.
   sense, and use the new `updated_at`. Never retry with the old one.
 - **Adding an organisation.** When someone mentions a company Binder does not have yet (check with
   `binder.find` first), add it with `binder.add_org`: its name, `lead` unless it is a client, partner or
-  referrer, and whatever is known (sector, location, description, source, a next step). When a referrer
+  referrer, and whatever is known (sector, location, a summary, source, a next step; for a referrer, where they work as `works_at`). When a referrer
   or partner introduced it, pass their slug as `introduced_by`. Then add the people you know there with
   `binder.add_contact`, and log what was said with `binder.log`. Do not make a Bench task to add it later.
 - **Changing details.** `binder.edit_org` changes an organisation's details (give only what changes, with
-  the `updated_at` you read); `binder.edit_contact` changes a contact's, by their id.
+  the `updated_at` you read); `binder.edit_contact` changes a contact's, by their id. A referrer is a person and the rest are companies, so
+  an organisation's kind cannot change between the two; add a new record of the right kind instead.
 - **Log what happened.** After a call, an email, a meeting or anything worth keeping, call
   `binder.log` with a short factual summary, the contacts it was with (their ids) and the next step
   if there is one. Write what was said and agreed, not your opinion of it.

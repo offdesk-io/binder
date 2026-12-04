@@ -1,8 +1,9 @@
 /* Response and request shapes. The README's API section is the reference:
  * change the two together. */
 
-/** Leads and clients are the pipeline. Partners and referrers introduce them, and never appear in the
- * pipeline, needs attention or activity. A referrer is a person, kept as an organisation named after them. */
+/** Leads and clients are the pipeline. Partners and referrers introduce them, never appear in the pipeline or
+ * activity, and need attention only for an overdue next step. A referrer is a person, kept as an organisation
+ * named after them. */
 export type Kind = 'lead' | 'client' | 'partner' | 'referrer'
 export type PipelineKind = 'lead' | 'client'
 export type IntroducerKind = 'partner' | 'referrer'
@@ -50,8 +51,8 @@ export interface Org {
   introduced: Introduced[]
   /** When the record was last moved to `won`, or null if it never was. */
   won_at: string | null
-  /** What they do, or for a referrer where they work. */
-  description: string | null
+  /** A referrer's only: where the person works, as free text. Null on every other kind. */
+  works_at: string | null
   /** A referrer's own details, kept on its primary contact. Null for every other kind. */
   person: Person | null
   last_contact: string | null
@@ -216,6 +217,52 @@ export interface ActivityItem {
   by_email: string
 }
 
+/** The organisation an item on the calendar belongs to. */
+export interface CalendarOrg {
+  org_id: number
+  org_name: string
+  org_slug: string
+  owner_email: string | null
+}
+
+/** A next step on its due day (`id` is the organisation's, `type` and `at` null), or an interaction on the day it
+ * happened. `date` is a day in BINDER_TZ. */
+export interface CalendarItem extends CalendarOrg {
+  kind: 'next_step' | 'interaction'
+  id: number
+  date: string
+  /** The next step, which can be null, or the interaction's summary. */
+  text: string | null
+  type: string | null
+  at: string | null
+  /** True for a next step due before today, unless its record is in the lead backlog, lost, parked or dropped. */
+  overdue: boolean
+}
+
+export interface UndatedStep extends CalendarOrg {
+  text: string
+}
+
+export interface CalendarFeed {
+  /** The date now in BINDER_TZ. */
+  today: string
+  items: CalendarItem[]
+  /** Every next step with no due date, A to Z, whatever the range. */
+  undated: UndatedStep[]
+}
+
+export type TrendBy = 'day' | 'week'
+
+/** Counts over time. `buckets` holds the first day of each, oldest first; every series has one number per bucket. */
+export interface Trends {
+  by: TrendBy
+  buckets: string[]
+  leads: { won: number[]; forward: number[] }
+  introducers: { partner: number[]; referrer: number[] }
+  /** `total`, then one series per interaction type. */
+  interactions: Record<string, number[]>
+}
+
 export interface SearchHit {
   kind: 'org' | 'contact' | 'interaction' | 'research'
   id: number
@@ -295,20 +342,21 @@ export interface OrgFields {
   next_step_due: string | null
 }
 /** `introduced_by_id` is a partner's or referrer's id, and only a lead or client takes one. */
-/** Only a referrer takes `person`, and a referrer refuses `website`, `size` and `sector`. */
+/** Only a referrer takes `person` and `works_at`, and a referrer refuses `website`, `size`, `sector` and a value. */
 export type OrgInput = Pick<OrgFields, 'name'> & Partial<OrgFields> & {
   kind?: Kind
   introduced_by_id?: number | null
-  description?: string | null
+  works_at?: string | null
   person?: Partial<PersonFields>
 }
 /** A `kind` that differs from the record's refiles it: it takes the new kind's first status, or `status` if the
- * same PATCH sends one for the new kind. Becoming a partner or referrer clears `introduced_by_id`. */
+ * same PATCH sends one for the new kind. Becoming a partner clears `introduced_by_id`. Lead, client and partner move
+ * among themselves; a change into or out of referrer is refused (422). */
 export type OrgPatch = Partial<OrgFields> & {
   kind?: Kind
   status?: string
   introduced_by_id?: number | null
-  description?: string | null
+  works_at?: string | null
   /** Only the person fields that changed. Renaming a referrer renames its primary contact too. */
   person?: Partial<PersonFields>
   updated_at: string

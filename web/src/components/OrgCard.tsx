@@ -3,8 +3,7 @@ import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../app/session'
 import type { Org } from '../api/types'
-import { stageColour } from '../lib/colour'
-import { moneyShort } from '../lib/format'
+import { ago, firstLine, moneyShort } from '../lib/format'
 import { ownerInitials, ownerName } from '../lib/owners'
 import { openInPlace } from '../lib/openInPlace'
 import { DueDate } from './ColourTag'
@@ -33,35 +32,48 @@ interface OrgCardProps extends Omit<CardProps, 'title'> {
 }
 
 /**
- * One organisation as a card: sector as the eyebrow in its colour, the name, the description, and a
- * row of chips (value, the initials of whoever handles it). The left stripe is the stage's colour. Any other Card prop
- * passes through. The name link carries data-org-open, so the drawer can hand focus back to this card when it closes.
+ * One organisation as a card: sector as the eyebrow in muted text, the name, the summary's first line, and a
+ * row of chips (value, the initials of whoever handles it). The left stripe is one neutral grey on every card. A referrer
+ * is a person, so its card says where they work instead of a sector, counts who they introduced and says when we were last
+ * in touch, with no value. Any other Card prop passes through. The name link carries data-org-open, so the drawer can hand focus back to this card when it closes.
  */
 export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, ...rest }: OrgCardProps) {
   const { owners } = useSession().meta
   const open = (e: MouseEvent<HTMLElement>) => {
     if (onOpen) openInPlace(e, () => onOpen(org))
   }
+  const referrer = org.kind === 'referrer'
+  const summary = firstLine(org.summary)
+  const handler = org.owner_email && (
+    <span className="tn-custom-avatar" title={`Handled by ${ownerName(owners, org.owner_email)}`}>{ownerInitials(owners, org.owner_email)}</span>
+  )
   return (
     <Card
-      eyebrow={org.sector?.trim() ? <SectorLabel sector={org.sector} /> : undefined}
+      eyebrow={referrer
+        ? org.works_at?.trim() ? `Works at ${org.works_at.trim()}` : undefined
+        : org.sector?.trim() ? <SectorLabel sector={org.sector} /> : undefined}
       title={
         <Link to={`/o/${org.slug}`} data-org-open={org.slug} onClick={openOnCard ? undefined : open}>
           {org.name}
         </Link>
       }
       titleAs="h3"
-      accent={stageColour(org.status).mark}
+      accent="var(--tenon-text-faint)"
       tags={showStatus ? <StatusTag status={org.status} /> : undefined}
       interactive={openOnCard || undefined}
       onClick={openOnCard ? open : undefined}
-      summary={org.description?.trim() ? <span className="tn-custom-muted">{org.description}</span> : undefined}
+      summary={summary ? <span className={referrer ? 'tn-custom-muted tn-custom-clamp' : 'tn-custom-muted'}>{summary}</span> : undefined}
       footer={
         <span className="tn-custom-chiprow">
-          {org.value_estimate != null && <Tag>{moneyShort(org.value_estimate)}</Tag>}
-          {org.owner_email && (
-            <span className="tn-custom-avatar" title={`Handled by ${ownerName(owners, org.owner_email)}`}>{ownerInitials(owners, org.owner_email)}</span>
+          {referrer ? (
+            <>
+              {org.introduced.length > 0 && <Tag>{org.introduced.length} introduced</Tag>}
+              {org.last_contact && <Tag>{ago(org.last_contact)}</Tag>}
+            </>
+          ) : (
+            org.value_estimate != null && <Tag>{moneyShort(org.value_estimate)}</Tag>
           )}
+          {handler}
         </span>
       }
       {...rest}

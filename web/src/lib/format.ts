@@ -98,6 +98,11 @@ export function person(email: string | null | undefined): string {
   return email ? email.split('@')[0] : 'Nobody'
 }
 
+/** The first line of a text such as a summary, trimmed, or null when there is none. */
+export function firstLine(text: string | null | undefined): string | null {
+  return text?.trim().split('\n')[0].trim() || null
+}
+
 /** Up to two capitals from the name part of an email, for an owner chip: ana.example@… is AE. */
 export function initials(email: string | null | undefined): string {
   if (!email) return ''

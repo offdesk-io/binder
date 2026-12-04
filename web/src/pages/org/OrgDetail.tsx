@@ -9,7 +9,7 @@ import { useSession } from '../../app/session'
 import { NextStep } from '../../components/OrgCard'
 import { OrgForm } from '../../components/OrgForm'
 import { QuickLog } from '../../components/QuickLog'
-import { ResearchSection } from '../../components/ResearchSection'
+import { ResearchSection, type Subject } from '../../components/ResearchSection'
 import { StatusPicker } from '../../components/StatusPicker'
 import { stageColour } from '../../lib/colour'
 import { ago, label, money, safeHref } from '../../lib/format'
@@ -44,19 +44,21 @@ function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
   return all.filter(([k, v]) => v && !(inDrawer && (k === 'Next step' || k === 'Tags')))
 }
 
-/** What a kind change took off the record, read from it before and after: a referrer takes no website, size or
- * sector, a partner or referrer no introducer, and a lead or client introduces nobody. */
+/** What a kind change took off the record, read from it before and after: a partner has no introducer, and a lead or
+ * client introduces nobody. */
 function clearedBy(before: Org, after: Org): string[] {
-  const out = (['website', 'size', 'sector'] as const).filter((f) => before[f] != null && after[f] == null) as string[]
+  const out: string[] = []
   if (before.introduced_by_id != null && after.introduced_by_id == null) out.push('introducer')
   const unlinked = before.introduced.length - after.introduced.length
   if (unlinked > 0) out.push(`the link from ${unlinked} record${unlinked === 1 ? '' : 's'} it introduced`)
   return out
 }
 
-/** Kinds a drawer can switch between. A client shows as itself, as the last step, and picking it does nothing. */
+/** Kinds a drawer can switch between. A client shows as itself, as the last step, and picking it does nothing. A
+ * referrer is a person and the rest are companies, and the API refuses a move between the two, so a referrer shows
+ * only itself and a company never offers referrer. */
 function kindSteps(kind: Kind) {
-  const kinds: Kind[] = kind === 'client' ? ['lead', 'partner', 'referrer', 'client'] : ['lead', 'partner', 'referrer']
+  const kinds: Kind[] = kind === 'referrer' ? ['referrer'] : kind === 'client' ? ['lead', 'partner', 'client'] : ['lead', 'partner']
   return kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))
 }
 
@@ -152,6 +154,9 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   const siteLink = siteHref ? <a href={siteHref} target="_blank" rel="noreferrer">{org.website}</a> : org.website
   const primary = contacts.data?.find((c) => c.is_primary)
   const isReferrer = org.kind === 'referrer'
+  // A referrer is a person, so their research is the person brief of their own contact.
+  const researched: Subject = isReferrer && org.person ? { kind: 'contact', id: org.person.contact_id } : { kind: 'org', id: org.id }
+  const noun = isReferrer ? 'person' : 'organisation'
   // The organisation's own number. A referrer's is the person's, in its person card.
   const orgPhone = !isReferrer && org.phone ? <a href={`tel:${org.phone}`}>{org.phone}</a> : null
 
@@ -204,10 +209,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
       + (cleared.length ? ` Cleared: ${cleared.join(', ')}.` : ''))
   }
 
-  /** Back to where this kind of record lives: Clients for a client, the Pipeline for the rest, on the segment
-   * that holds its kind. */
+  /** Back to where this kind of record lives: Clients for a client, the Pipeline's leads for a lead, and Partners &
+   * referrers for the rest. */
   function goAfterDelete() {
     if (org.kind === 'client') return navigate('/clients')
+    if (org.kind !== 'lead') return navigate('/partners')
     writeChoice(SEGMENT_KEY, org.kind)
     navigate('/pipeline')
   }
@@ -220,11 +226,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
       {orgPhone && <> · {orgPhone}</>}
     </p>
   )
-
-  // What they do, under the name. A referrer's goes in its person card as "Works at".
-  const about = org.description && org.kind !== 'referrer'
-    ? <p className="tenon-body tn-custom-body">{org.description}</p>
-    : null
 
   const overview = (
     <Section id="overview" title="Overview">
@@ -337,13 +338,12 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               onChange={(st) => void changeStatus(st)}
             />
           </DrawerField>
-          {about}
           <DrawerFields
             side={(
               <>
                 <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} limit={5} moreHref={`/o/${org.slug}`} onLog={() => setLog('new')} />
-                <ResearchSection subject={{ kind: 'org', id: org.id }} orgId={org.id} people={contacts} />
-                {meta.bench && <WorkSection orgId={org.id} slug={org.slug} />}
+                <ResearchSection subject={researched} orgId={org.id} people={contacts} />
+                {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
               </>
             )}
           >
@@ -376,7 +376,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             </div>
           </div>
           {caption}
-          {about}
           {(notice ?? refreshError) && <Alert tone="error">{notice ?? `Could not refresh this page: ${refreshError}`}</Alert>}
         </header>
 
@@ -386,11 +385,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             {overview}
             <IntroducedSection org={org} />
             <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} />
-            <ResearchSection subject={{ kind: 'org', id: org.id }} orgId={org.id} people={contacts} />
+            <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
           <div className="tn-col-4 tn-stack">
             {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
-            {meta.bench && <WorkSection orgId={org.id} slug={org.slug} />}
+            {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
           </div>
         </div>
 

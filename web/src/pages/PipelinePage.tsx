@@ -8,7 +8,6 @@ import { useSession } from '../app/session'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
 import { saveErrorText } from '../lib/forms'
-import { statusesOf } from '../lib/kinds'
 import { matchesText } from '../lib/matchesText'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
 import { SEGMENT_KEY, stages, undoMove, undoWon, wonStage, type Stage } from '../lib/pipeline'
@@ -20,44 +19,39 @@ import { PeopleView } from './people/PeopleView'
 import { ThanksView, years } from './people/ThanksView'
 import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
+import { COMPANY_HEADS, TableHead } from './pipeline/TableHead'
 
 type View = 'list' | 'columns'
 const VIEW_KEY = 'binder.pipeline.view'
 const VIEWS: readonly View[] = ['list', 'columns']
 
 /** On People the view switch reads People (the key people) and Thanks (the year-end checklist), kept apart from the
- * organisation segments' List and Board. */
+ * leads' List and Board. */
 type PeopleMode = 'people' | 'thanks'
 const PEOPLE_VIEW_KEY = 'binder.people.view'
 const PEOPLE_MODES: readonly PeopleMode[] = ['people', 'thanks']
 
-/** Which records the page shows: leads (with the clients won from them), partners, referrers, or the key people. */
-type OrgSegment = 'lead' | 'partner' | 'referrer'
-type Segment = OrgSegment | 'people'
-const SEGMENTS: readonly Segment[] = ['lead', 'partner', 'referrer', 'people']
+/** Which records the page shows: leads (with the clients won from them), or the key people. Partners and referrers
+ * have their own page, so a device that remembers one of them here gets Leads. */
+type Segment = 'lead' | 'people'
+const SEGMENTS: readonly Segment[] = ['lead', 'people']
 const SEGMENT_OPTIONS: { value: Segment; label: string }[] = [
   { value: 'lead', label: 'Leads' },
-  { value: 'partner', label: 'Partners' },
-  { value: 'referrer', label: 'Referrers' },
   { value: 'people', label: 'People' },
 ]
-const NOUN: Record<OrgSegment, string> = { lead: 'leads', partner: 'partners', referrer: 'referrers' }
-const TITLE: Record<OrgSegment, string> = { lead: 'Leads by stage', partner: 'Partners by stage', referrer: 'Referrers by stage' }
 
 /** A segment's records. Leads come with every client ever won, which has no time limit. People load their own list. */
 function load(segment: Segment): Promise<Org[]> {
   if (segment === 'people') return Promise.resolve([])
-  if (segment !== 'lead') return api.orgs({ kind: segment })
   return Promise.all([api.orgs({ kind: 'lead' }), api.orgs({ kind: 'client', won: true })]).then(([leads, won]) => [...leads, ...won])
 }
 
-/** A saved record replaces its old copy; one that no longer belongs to the segment leaves. A client belongs to Leads
- * only for having been won, and the won clients stay newest-won first. */
-function place(prev: Org[] | undefined, org: Org, segment: Segment): Org[] {
+/** A saved record replaces its old copy; one that no longer belongs among the leads leaves. A client belongs only for
+ * having been won, and the won clients stay newest-won first. */
+function place(prev: Org[] | undefined, org: Org): Org[] {
   const rest = (prev ?? []).filter((o) => o.id !== org.id)
-  const belongs = org.kind === segment || (segment === 'lead' && org.kind === 'client' && !!org.won_at)
+  const belongs = org.kind === 'lead' || (org.kind === 'client' && !!org.won_at)
   const out = belongs ? [org, ...rest] : rest
-  if (segment !== 'lead') return out
   const byWon = (a: Org, b: Org) => (a.won_at ?? '') < (b.won_at ?? '') ? 1 : (a.won_at ?? '') > (b.won_at ?? '') ? -1 : 0
   return [...out.filter((o) => o.kind !== 'client'), ...out.filter((o) => o.kind === 'client').sort(byWon)]
 }
@@ -111,20 +105,20 @@ export function PipelinePage() {
     setNotice(undefined)
     setMoveError(undefined)
     const from = segment
-    const won = from === 'lead' && status === 'won'
+    const won = status === 'won'
     const shown: Org = won
       ? { ...org, kind: 'client', status: meta.client_statuses[0] ?? 'active', won_at: new Date().toISOString() }
       : { ...org, status }
-    orgs.setData((prev) => place(prev, shown, segment))
+    orgs.setData((prev) => place(prev, shown))
     try {
       const saved = await api.patchOrg(org.id, { updated_at: org.updated_at, status })
       // The page has moved to another segment: that list is loading its own records, and this one is not in it.
-      if (onScreen.current === from) orgs.setData((prev) => place(prev, saved, from))
+      if (onScreen.current === from) orgs.setData((prev) => place(prev, saved))
     } catch (e) {
       if (onScreen.current !== from) return
       setMoveError(saveErrorText(e))
       const current = e instanceof ApiError && e.status === 409 ? (e.current as Org | undefined) : undefined
-      orgs.setData((prev) => (current ? place(prev, current, segment) : won ? undoWon(prev, org, shown) : undoMove(prev, org, status)))
+      orgs.setData((prev) => (current ? place(prev, current) : won ? undoWon(prev, org, shown) : undoMove(prev, org, status)))
     } finally {
       moving.current.delete(org.id)
     }
@@ -135,13 +129,13 @@ export function PipelinePage() {
   function changed(saved: Org) {
     setNotice(undefined)
     const was = orgs.data?.find((o) => o.id === saved.id)
-    orgs.setData((prev) => place(prev, saved, segment))
+    orgs.setData((prev) => place(prev, saved))
     if (saved.kind === 'client' && was?.kind === 'lead') setNotice(`${saved.name} is now a client.`)
   }
 
   /** A new organisation goes under its stage and opens in the drawer, with the filters cleared enough to show its row. */
   function created(o: Org) {
-    orgs.setData((prev) => place(prev, o, segment))
+    orgs.setData((prev) => place(prev, o))
     setFind('')
     drawer.open(o.slug, byOwner([o], owner).length === 0 ? ['owner'] : [])
   }
@@ -177,21 +171,13 @@ export function PipelinePage() {
   if (orgs.error) return <Alert tone="error">{orgs.error.message}</Alert>
   if (!orgs.data) return <Loading />
   const shown = byOwner(orgs.data, owner).filter((o) => matchesText(o, find))
-  // Leads: the lead statuses, Won left out (a won lead is a client), then Won at the end from the won clients. A status
-  // not in the kind's list isn't shown.
-  const groups: Stage[] =
-    segment === 'lead'
-      ? [
-          ...stages(shown.filter((o) => o.kind === 'lead'), meta.lead_statuses.filter((s) => s !== 'won')),
-          wonStage(shown.filter((o) => o.kind === 'client')),
-        ]
-      : stages(shown, statusesOf(meta, segment))
-  const locked = segment === 'lead' ? 'won' : undefined
-  const heads = [
-    { name: 'Name' }, { name: 'Sector' }, { name: 'Description' }, { name: 'Value', numeric: true }, { name: 'Handled by' },
-    { name: 'Last contact' },
+  // The lead statuses, Won left out (a won lead is a client), then Won at the end from the won clients. A status not in
+  // the list isn't shown.
+  const groups: Stage[] = [
+    ...stages(shown.filter((o) => o.kind === 'lead'), meta.lead_statuses.filter((s) => s !== 'won')),
+    wonStage(shown.filter((o) => o.kind === 'client')),
   ]
-  const columns = phone ? 1 : heads.length
+  const columns = phone ? 1 : COMPANY_HEADS.length
   const filtering = owner !== '' || find.trim() !== ''
 
   return (
@@ -212,23 +198,15 @@ export function PipelinePage() {
       {notice && <Alert tone="success">{notice}</Alert>}
       {moveError && <Alert tone="error">{moveError}</Alert>}
       {groups.every((g) => g.orgs.length === 0) ? (
-        <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : `No ${NOUN[segment]} yet.`}</ColumnEmpty>
+        <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</ColumnEmpty>
       ) : view === 'columns' ? (
-        <PipelineColumns stages={groups} noun={NOUN[segment]} title={TITLE[segment]} locked={locked}
+        <PipelineColumns stages={groups} noun="leads" title="Leads by stage" locked="won"
           onOpen={(o) => drawer.open(o.slug)} onMove={moveTo}
-          onAdd={(status) => addOrganisation({ kind: segment, status })} />
+          onAdd={(status) => addOrganisation({ kind: 'lead', status })} />
       ) : (
         <div className="tn-table-wrap">
-          <table className="tn-custom-table tn-custom-pipeline-table" aria-label={TITLE[segment]}>
-            {!phone && (
-              <thead>
-                <tr>
-                  {heads.map((h) => (
-                    <th key={h.name} scope="col" data-numeric={h.numeric ? true : undefined}>{h.name}</th>
-                  ))}
-                </tr>
-              </thead>
-            )}
+          <table className="tn-custom-table tn-custom-pipeline-table" aria-label="Leads by stage">
+            {!phone && <TableHead heads={COMPANY_HEADS} />}
             {groups.map((g) => (
               <StageGroup key={g.status} stage={g} phone={phone} columns={columns} forceOpen={!!find.trim()}
                 onOpen={(o) => drawer.open(o.slug)} />

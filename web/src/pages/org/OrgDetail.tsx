@@ -65,13 +65,15 @@ function kindSteps(kind: Kind) {
 /** A text or date field that saves what was typed when focus leaves it or Enter is pressed (a date, when it changes),
  * and only if it differs from the record. Shows the record's value again when the save is refused. While a save is
  * running, this field's or another's (`busy`), the field stays open, and the latest value typed is saved once it
- * ends, against the record that save brought back. */
-function SaveField({ label: name, hint, type, value, busy, onSave, onUnsaved }: {
+ * ends, against the record that save brought back. A new record never replaces typing that has not been sent. */
+function SaveField({ label: name, hint, type, value, busy, locked, onSave, onUnsaved }: {
   label: string
   hint?: string
   type?: 'date'
   value: string
   busy?: boolean
+  /** Closed to typing, while something else is about to replace the value. */
+  locked?: boolean
   onSave: (value: string) => Promise<unknown>
   /** Told whether what is in the field differs from the record. */
   onUnsaved?: (unsaved: boolean) => void
@@ -79,8 +81,16 @@ function SaveField({ label: name, hint, type, value, busy, onSave, onUnsaved }: 
   const [draft, setDraft] = useState(value)
   const [queued, setQueued] = useState<string>()
   const [running, setRunning] = useState(false)
-  // A new record shows its value, unless a value typed since is waiting to be saved.
-  useEffect(() => { if (queued === undefined) setDraft(value) }, [value])
+  // A new record shows its value, unless the field holds typing of its own: something other than the last record's
+  // value or what was last sent from here, or a value waiting to be saved.
+  const shown = useRef(value)
+  const sent = useRef<string>()
+  useEffect(() => {
+    const before = shown.current
+    shown.current = value
+    if (queued === undefined && (draft === before || draft === sent.current)) setDraft(value)
+    sent.current = undefined
+  }, [value])
   // Enter and then the blur it causes must save once: the second waits, and is dropped if it matches the record.
   const inflight = useRef(false)
   const commit = async (v: string) => {
@@ -90,9 +100,11 @@ function SaveField({ label: name, hint, type, value, busy, onSave, onUnsaved }: 
       return
     }
     inflight.current = true
+    sent.current = v
     setRunning(true)
     try {
-      if (!(await onSave(v))) setDraft(value)
+      // Refused: back to the record's value, unless something else has been typed since.
+      if (!(await onSave(v))) setDraft((d) => (d === v ? shown.current : d))
     } finally {
       inflight.current = false
       setRunning(false)
@@ -111,6 +123,7 @@ function SaveField({ label: name, hint, type, value, busy, onSave, onUnsaved }: 
       label={name}
       hint={hint}
       type={type}
+      disabled={locked}
       value={draft}
       onChange={(e) => {
         setDraft(e.target.value)
@@ -184,6 +197,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     setBusy(true)
     setNotice(undefined)
     setMoved(undefined)
+    setHeld(false)
     try {
       const saved = await send()
       setOrg(saved)
@@ -199,25 +213,27 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     }
   }
 
-  // Mark done clears both Next step fields, so it never runs over typing that has not been saved. Pressing it takes
-  // focus off the field, which saves what was typed; the press is then refused, to be made again on what was saved.
+  // Mark done clears both Next step fields, so it never runs over typing that has not been saved. The press leaves
+  // focus where it is (a blur would save, and could move the button from under the pointer). With typing unsaved the
+  // press then saves it and is refused, to be made again on what was saved.
   const unsaved = useRef({ step: false, due: false })
-  const pressedUnsaved = useRef(false)
-  const marking = useRef(false)
-  const notePress = () => { pressedUnsaved.current = unsaved.current.step || unsaved.current.due }
+  const [held, setHeld] = useState(false)
+  const [marking, setMarking] = useState(false)
+  const inMark = useRef(false)
   async function markDone() {
-    if (marking.current) return
-    const refused = pressedUnsaved.current || busy
-    pressedUnsaved.current = false
-    if (refused) {
-      setMoved('Not marked done yet, because a change was still unsaved. Check the next step, then press Mark done again.')
+    if (inMark.current) return
+    if (unsaved.current.step || unsaved.current.due || busy) {
+      if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+      setHeld(true) // after the blur, whose save clears it
       return
     }
-    marking.current = true
+    inMark.current = true
+    setMarking(true)
     try {
       await write(() => api.nextStepDone(org.id, { updated_at: org.updated_at }))
     } finally {
-      marking.current = false
+      inMark.current = false
+      setMarking(false)
     }
   }
 
@@ -277,14 +293,21 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <DrawerField label="Introduced by"><Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></DrawerField>
           )}
           <DrawerFieldRow>
-            <SaveField label="Next step" value={org.next_step ?? ''} busy={busy} onSave={(v) => save({ next_step: orNull(v) })}
+            <SaveField label="Next step" value={org.next_step ?? ''} busy={busy} locked={marking} onSave={(v) => save({ next_step: orNull(v) })}
               onUnsaved={(u) => { unsaved.current.step = u }} />
-            <SaveField label="Next step due" type="date" value={org.next_step_due ?? ''} busy={busy} onSave={(v) => save({ next_step_due: v || null })}
+            <SaveField label="Next step due" type="date" value={org.next_step_due ?? ''} busy={busy} locked={marking} onSave={(v) => save({ next_step_due: v || null })}
               onUnsaved={(u) => { unsaved.current.due = u }} />
           </DrawerFieldRow>
           {org.next_step && (
-            <div className="tn-cluster">
-              <Button size="sm" variant="secondary" onPointerDown={notePress} onClick={() => void markDone()}>Mark done</Button>
+            <div className="tn-stack">
+              <div className="tn-cluster">
+                <Button size="sm" variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={() => void markDone()}>Mark done</Button>
+              </div>
+              {held && (
+                <Alert tone="warning" actions={<Button size="sm" variant="secondary" onClick={() => setHeld(false)}>Dismiss</Button>}>
+                  Not marked done yet, because a change was still unsaved. Check the next step, then press Mark done again.
+                </Alert>
+              )}
             </div>
           )}
           <SaveField

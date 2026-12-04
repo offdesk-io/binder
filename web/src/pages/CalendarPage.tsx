@@ -1,4 +1,4 @@
-import { Alert, Button, CalendarView, ColumnEmpty, Dropdown } from '@tiagopedras/tenon'
+import { Alert, Button, CalendarView, ColumnEmpty, Dropdown, SegmentedControl } from '@tiagopedras/tenon'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/endpoints'
 import type { CalendarItem } from '../api/types'
@@ -14,6 +14,20 @@ import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 
 const key = (i: CalendarItem) => `${i.kind}${i.id}`
+
+/** What the calendar shows, kept in the address as ?show=; without it, everything. */
+type Show = 'all' | 'steps' | 'logged'
+const SHOW_OPTIONS: { value: Show; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'steps', label: 'Next steps' },
+  { value: 'logged', label: 'Logged' },
+]
+const NOTHING: Record<Show, string> = {
+  all: 'Nothing on this month.',
+  steps: 'No next steps due this month.',
+  logged: 'Nothing logged this month.',
+}
+const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
 
 /** One thing on a day: what it is (Next step, or the interaction's type), the organisation, and its text. Only a
  * logged interaction before today is faded. A next step the API marks overdue says so. */
@@ -53,7 +67,8 @@ function DayList({ month, items, today, onOpen }: { month: string; items: Calend
 }
 
 /** Next steps on their due days and logged interactions on theirs, one month at a time. The month is kept in the
- * address as ?month=YYYY-MM; without it the page shows this month. */
+ * address as ?month=YYYY-MM; without it the page shows this month. ?show=steps or ?show=logged narrows it to one of
+ * the two. */
 export function CalendarPage() {
   const { meta, me } = useSession()
   const [params, setParams] = useSearchParams()
@@ -65,24 +80,30 @@ export function CalendarPage() {
   const orgs = useApi(() => api.orgs(), [])
   const [owner, setOwner] = useOwnerFilter()
   const drawer = useOrgDrawer()
+  const askedShow = params.get('show')
+  const showing: Show = askedShow === 'steps' || askedShow === 'logged' ? askedShow : 'all'
   const phone = useIsPhone()
 
-  function show(next: string) {
+  /** Sets one setting in the address, or takes it out when it is the usual one. */
+  function keep(name: string, value: string, usual: string) {
     const p = new URLSearchParams(params)
-    if (next === thisMonth) p.delete('month')
-    else p.set('month', next)
+    if (value === usual) p.delete(name)
+    else p.set(name, value)
     setParams(p, { replace: true })
   }
+  const show = (next: string) => keep('month', next, thisMonth)
 
   const reload = () => { feed.reload(); orgs.reload() }
-  const items = byOwner(feed.data?.items ?? [], owner)
-  const undated = byOwner(feed.data?.undated ?? [], owner)
+  const items = byOwner(feed.data?.items ?? [], owner).filter((i) => shows(showing, i))
+  // Only next steps can be without a date.
+  const undated = showing === 'logged' ? [] : byOwner(feed.data?.undated ?? [], owner)
   const today = feed.data?.today ?? todayIso()
 
   return (
     <div className="tn-stack">
       <h1 className="tn-custom-sr-only">Calendar</h1>
       <div className="tn-custom-filterbar">
+        <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
         <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
           options={ownerOptions(orgs.data ?? [], me.email, owner, meta.owners)} />
         <div className="tn-custom-month" role="group" aria-label="Month">
@@ -114,7 +135,7 @@ export function CalendarPage() {
           ) : (
             <>
               {items.length === 0 && (
-                <ColumnEmpty>{owner ? 'Nothing matches these filters this month.' : 'Nothing on this month.'}</ColumnEmpty>
+                <ColumnEmpty>{owner ? 'Nothing matches these filters this month.' : NOTHING[showing]}</ColumnEmpty>
               )}
               {undated.length > 0 && (
                 <section className="tn-stack" aria-labelledby="undated">

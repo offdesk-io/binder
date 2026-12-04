@@ -325,6 +325,11 @@ export interface Who {
 /* Request bodies. A PATCH carries the updated_at it loaded and only the
  * fields that changed. */
 
+/** Marks the next step done: it is logged as a note and cleared. */
+export interface NextStepDone {
+  updated_at: string
+}
+
 export interface OrgFields {
   name: string
   website: string | null

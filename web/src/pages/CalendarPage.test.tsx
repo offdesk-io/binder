@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { CalendarFeed, CalendarItem } from '../api/types'
 import { monthDays, shiftMonth } from '../lib/months'
@@ -90,6 +91,63 @@ test('the owner filter narrows the days and the undated list', async () => {
   expect(await screen.findByText('Soon Co')).toBeInTheDocument()
   expect(screen.queryByText('Past Co')).toBeNull()
   expect(screen.queryByRole('heading', { name: /no date/ })).toBeNull()
+})
+
+function Address() {
+  return <output data-testid="address">{useLocation().search}</output>
+}
+
+const page = (at: string) => renderApp(<><CalendarPage /><Address /></>, at)
+
+test('All is the default, and Next steps and Logged narrow the month and stay in the address', async () => {
+  const user = userEvent.setup()
+  routes()
+  page('/calendar')
+  expect(await screen.findByText('Past Co')).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: 'All' })).toHaveAttribute('aria-checked', 'true')
+  await user.click(screen.getByRole('radio', { name: 'Next steps' }))
+  expect(screen.getByTestId('address')).toHaveTextContent('?show=steps')
+  expect(screen.getByText('Soon Co')).toBeInTheDocument()
+  expect(screen.queryByText('Past Co')).toBeNull()
+  expect(screen.getByRole('heading', { name: 'Next steps with no date (1)' })).toBeInTheDocument()
+  await user.click(screen.getByRole('radio', { name: 'Logged' }))
+  expect(screen.getByTestId('address')).toHaveTextContent('?show=logged')
+  expect(screen.getByText('Past Co')).toBeInTheDocument()
+  expect(screen.queryByText('Soon Co')).toBeNull()
+  expect(screen.queryByRole('heading', { name: /no date/ })).toBeNull()
+  await user.click(screen.getByRole('radio', { name: 'All' }))
+  expect(screen.getByTestId('address').textContent).toBe('')
+  expect(screen.getByText('Soon Co')).toBeInTheDocument()
+})
+
+test('what is shown is read from the address, works with Handled by and keeps the month', async () => {
+  const user = userEvent.setup()
+  routes({ 'GET /api/calendar?from=2027-01-01&to=2027-01-31': () => EMPTY })
+  page('/calendar?show=logged&owner=rui@example.com')
+  expect(await screen.findByText('Nothing matches these filters this month.')).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: 'Logged' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.queryByText('Soon Co')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Next month' }))
+  expect(screen.getByTestId('address')).toHaveTextContent('show=logged')
+  expect(screen.getByTestId('address')).toHaveTextContent('month=2027-01')
+})
+
+test.each([
+  ['/calendar', 'Nothing on this month.'],
+  ['/calendar?show=steps', 'No next steps due this month.'],
+  ['/calendar?show=logged', 'Nothing logged this month.'],
+])('an empty month at %s says %s', async (at, message) => {
+  routes({ [MONTH]: () => EMPTY })
+  page(at)
+  expect(await screen.findByText(message)).toBeInTheDocument()
+})
+
+test('a phone narrows its dated list too', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+  routes()
+  page('/calendar?show=steps')
+  expect(await screen.findByText('Soon Co')).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Tue 1 Dec', 'Tue 15 Dec'])
 })
 
 test('the month moves back and forward, and Today returns', async () => {

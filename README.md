@@ -338,6 +338,12 @@ status history records the move. Becoming a partner clears
 `introduced_by_id`. A partner that becomes a lead or client stops introducing:
 the records it introduced lose their link, and their `updated_at` moves on.
 
+**Mark done** (`POST /api/orgs/{id}/next-step/done`, `{updated_at}`): in one
+write, logs an interaction of type `note` with the summary `Done: <next step>`,
+dated now and authored by the caller, and clears `next_step` and
+`next_step_due`. Answers the organisation. A stale `updated_at` is 409 with
+`current`, and a record with no next step is 422.
+
 ### Feed items
 
 Search, timeline and activity return items, not records. On an item, `kind` is

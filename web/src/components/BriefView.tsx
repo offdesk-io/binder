@@ -32,7 +32,7 @@ function Out({ url, children }: { url: string; children: ReactNode }) {
 interface Props {
   run: Research
   orgId: number
-  /** The organisation's people: a suggestion links to them or can be added. */
+  /** The organisation's people: a suggestion links to them or, unless it is a referrer, can be added. */
   people: Loaded<Contact[]>
 }
 
@@ -42,6 +42,8 @@ export function BriefView({ run, orgId, people }: Props) {
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string>()
   const known = people.data ?? []
+  // A referrer is one person and its page lists no others, so it offers nobody to add.
+  const referrer = known.some((c) => c.is_referrer)
   const facts: [string, string][] = [
     ['What they do', b.what_they_do],
     ['Size and funding', b.size_and_funding],
@@ -89,7 +91,7 @@ export function BriefView({ run, orgId, people }: Props) {
                     {c ? <Link to={`/c/${c.id}`}>{p.name}</Link> : <span>{p.name}</span>}
                     {p.role && <span className="tn-custom-faint">· {p.role}</span>}
                     {c && <Tag>In Binder</Tag>}
-                    {!c && people.data && (
+                    {!c && people.data && !referrer && (
                       <Button size="sm" variant="secondary" disabled={adding} onClick={() => void add(p)} aria-label={`Add ${p.name}`}>
                         Add?
                       </Button>

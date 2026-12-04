@@ -235,6 +235,8 @@ export interface CalendarItem extends CalendarOrg {
   text: string | null
   type: string | null
   at: string | null
+  /** True for a next step due before today, unless its record is in the lead backlog, lost, parked or dropped. */
+  overdue: boolean
 }
 
 export interface UndatedStep extends CalendarOrg {

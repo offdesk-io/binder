@@ -18,7 +18,7 @@ afterEach(() => {
 function item(o: Partial<CalendarItem>): CalendarItem {
   return {
     kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', at: '2026-12-01T10:00:00.000000+00:00',
-    org_id: 1, org_name: 'Acme', org_slug: 'acme', owner_email: 'ana@example.com', ...o,
+    org_id: 1, org_name: 'Acme', org_slug: 'acme', owner_email: 'ana@example.com', overdue: false, ...o,
   }
 }
 
@@ -27,7 +27,7 @@ const step = (o: Partial<CalendarItem>) => item({ kind: 'next_step', type: null,
 const FEED: CalendarFeed = {
   today: '2026-12-03',
   items: [
-    step({ id: 4, date: '2026-12-01', org_name: 'Late Co', org_slug: 'late' }),
+    step({ id: 4, date: '2026-12-01', org_name: 'Late Co', org_slug: 'late', overdue: true }),
     item({ id: 1, date: '2026-12-02', org_name: 'Past Co' }),
     item({ id: 2, date: '2026-12-03', org_name: 'Today Co', type: 'meeting' }),
     step({ id: 5, date: '2026-12-15', org_name: 'Soon Co', owner_email: 'rui@example.com' }),
@@ -67,6 +67,14 @@ test('items say what they are, and only an overdue next step says Overdue', asyn
   expect(within(await entry('Past Co')).getByText('Call')).toBeInTheDocument()
   expect(within(await entry('Today Co')).getByText('Meeting')).toBeInTheDocument()
   expect(screen.getAllByText('Overdue')).toHaveLength(1)
+})
+
+test('a past next step the API does not call overdue has no label and is not faded', async () => {
+  routes({ [MONTH]: () => ({ ...EMPTY, items: [step({ date: '2026-12-01', org_name: 'Parked Co' })] }) })
+  renderApp(<CalendarPage />, '/calendar')
+  const parked = await entry('Parked Co')
+  expect(within(parked).queryByText('Overdue')).toBeNull()
+  expect(parked).not.toHaveClass('tn-custom-event-past')
 })
 
 test('next steps with no date are counted and listed under the month', async () => {

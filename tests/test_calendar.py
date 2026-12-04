@@ -40,11 +40,34 @@ def test_calendar_holds_next_steps_and_interactions_of_every_kind_and_type(clien
     ]
     assert feed["items"][0] == {
         "kind": "next_step", "id": bolt["id"], "date": "2026-12-01", "text": None, "type": None, "at": None,
-        "org_id": bolt["id"], "org_name": "Bolt", "org_slug": bolt["slug"], "owner_email": None}
+        "org_id": bolt["id"], "org_name": "Bolt", "org_slug": bolt["slug"], "owner_email": None, "overdue": True}
     call = feed["items"][3]
     assert call["text"] == "Talked" and call["at"] == "2026-12-10T10:00:00.000000+00:00"
     assert call["org_id"] == referrer["id"] and call["owner_email"] == "ana@example.com"
     assert {lead["id"], partner["id"]} <= {i["org_id"] for i in feed["items"]}
+
+
+def test_calendar_marks_a_past_next_step_overdue_unless_the_record_is_backlog_or_set_aside(client):
+    cases = [("lead", "lead", False), ("lead", "contacted", True), ("lead", "in_conversation", True),
+             ("lead", "proposal_sent", True), ("lead", "lost", False), ("lead", "parked", False),
+             ("lead", "dropped", False), ("client", "active", True), ("client", "paused", True),
+             ("client", "past", True), ("partner", "identified", True), ("partner", "paused", True),
+             ("partner", "dropped", False), ("referrer", "identified", True)]
+    for kind, status, _ in cases:
+        org = _new(client, "%s %s" % (kind, status), kind=kind, next_step="Send", next_step_due="2026-12-02")
+        if status != org["status"]:
+            r = client.patch("/api/orgs/%d" % org["id"], json={"status": status, "updated_at": org["updated_at"]})
+            assert r.status_code == 200, r.text
+    items = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")["items"]
+    assert {i["org_name"]: i["overdue"] for i in items} == {"%s %s" % (k, s): o for k, s, o in cases}
+
+
+def test_calendar_calls_nothing_overdue_on_or_after_today_and_never_an_interaction(client):
+    org = _new(client, "Acme Studio", kind="client", next_step="Send", next_step_due="2026-12-03")
+    _new(client, "Bolt", kind="client", next_step="Call", next_step_due="2026-12-04")
+    _log(client, org, "2026-12-01T10:00:00+00:00")
+    items = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")["items"]
+    assert [i["overdue"] for i in items] == [False, False, False]
 
 
 def test_calendar_leaves_out_what_falls_outside_the_range(client):

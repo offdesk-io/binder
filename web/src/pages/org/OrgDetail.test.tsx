@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { api } from '../../api/endpoints'
 import type { Org } from '../../api/types'
 import { useApi } from '../../lib/useApi'
-import { AT, interaction, org } from '../../test/fixtures'
+import { AT, brief, contact, interaction, org, research } from '../../test/fixtures'
 import { renderApp, stubFetch } from '../../test/render'
 import { OrgDetail } from './OrgDetail'
 
@@ -168,4 +168,30 @@ test('in the drawer, the organisation’s phone sits beside its website, and a r
   renderApp(<Drawer onChanged={() => {}} />)
   expect(await screen.findByRole('link', { name: '912 000 000' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '210 111 111' })).toBeNull()
+})
+
+test.each([['lead', true], ['referrer', false]] as const)('research on a %s offers to add a suggested person: %s', async (kind, offered) => {
+  const own = contact({ id: 4, name: 'Pat Example', is_referrer: kind === 'referrer' })
+  const run = research({
+    brief: brief({
+      people: [
+        { name: 'Pat Example', role: '', contact_id: 4, why: '' },
+        { name: 'Sam Example', role: 'Head of Product', contact_id: null, why: '' },
+      ],
+    }),
+  })
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': () => org(kind === 'referrer'
+      ? { kind, status: 'identified', person: { contact_id: 4, email: null, phone: null, linkedin_url: null } }
+      : {}),
+    'GET /api/orgs/1/contacts': () => [own],
+    'GET /api/orgs/1/research': () => [run],
+    'GET /api/contacts/4/research': () => [run],
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  // The tag shows once the contacts are in, which is when the button would too.
+  expect(await screen.findByText('In Binder')).toBeInTheDocument()
+  expect(screen.getByText('Sam Example')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add Sam Example' }) !== null).toBe(offered)
 })

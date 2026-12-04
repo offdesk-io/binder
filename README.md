@@ -368,8 +368,9 @@ a status change can share an `id`.
   and `leads.forward` (lead moves to a later stage); `introducers.partner` and
   `introducers.referrer` (their moves to a later status); `interactions.total`
   and one series per interaction type, every kind of record. A move to `paused`,
-  `lost` or `parked` is never forward, and a change of kind is not a move. The
-  first week can start before `since`, and counts nothing dated before it.
+  `lost`, `parked` or `dropped` is never forward, and a change of kind is not a
+  move. The first week can start before `since`, and counts nothing dated before
+  it.
 - **Calendar** (`/api/calendar?from=&to=`): the Calendar page. `from` and `to`
   are `YYYY-MM-DD`, both included, at most 366 days apart, in the years 1900 to
   2999; anything else is 422. Days are days in `BINDER_TZ`. The answer is
@@ -379,7 +380,10 @@ a status change can share an `id`.
   interaction that happened in it (`kind` `interaction`, `id` the
   interaction's, with its `type` and `at`), on records of every kind. Each has
   `date` (its day), `text` (the next step, which can be null, or the summary),
-  `org_id`, `org_name`, `org_slug` and `owner_email` (the organisation's).
+  `org_id`, `org_name`, `org_slug`, `owner_email` (the organisation's) and
+  `overdue` (bool: true for a next step due before today, unless its record is
+  a lead still in `lead`, or is `lost`, `parked` or `dropped`; the page labels
+  those Overdue, and fades only interactions before today).
   Oldest day first, next steps before interactions, then by time and name.
   `undated` is every next step with no due date, whatever the range, A to Z:
   `org_id`, `org_name`, `org_slug`, `owner_email` and `text`.

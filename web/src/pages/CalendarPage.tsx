@@ -16,16 +16,16 @@ import { useOrgDrawer } from '../lib/useOrgDrawer'
 const key = (i: CalendarItem) => `${i.kind}${i.id}`
 
 /** One thing on a day: what it is (Next step, or the interaction's type), the organisation, and its text. Only a
- * logged interaction before today is faded. A next step past its day says Overdue. */
+ * logged interaction before today is faded. A next step the API marks overdue says so. */
 function Event({ item, today, onOpen }: { item: CalendarItem; today: string; onOpen: (slug: string) => void }) {
   const step = item.kind === 'next_step'
-  const before = item.date < today
+  const past = !step && item.date < today
   return (
-    <button type="button" className={!step && before ? 'tn-custom-event tn-custom-event-past' : 'tn-custom-event'}
+    <button type="button" className={past ? 'tn-custom-event tn-custom-event-past' : 'tn-custom-event'}
       data-org-open={item.org_slug} onClick={() => onOpen(item.org_slug)}>
       <span className="tn-custom-event-label">
         <span>{step ? 'Next step' : label(item.type ?? '')}</span>
-        {step && before && <span className="tn-custom-event-overdue">Overdue</span>}
+        {item.overdue && <span className="tn-custom-event-overdue">Overdue</span>}
       </span>
       <span className="tn-custom-event-org">{item.org_name}</span>
       {item.text && <span className="tn-custom-clamp">{item.text}</span>}

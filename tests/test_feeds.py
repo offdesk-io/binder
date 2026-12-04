@@ -52,6 +52,22 @@ def test_client_with_overdue_step_is_listed_for_overdue_only(client):
     assert [(i["org"]["id"], i["reasons"]) for i in items] == [(c["id"], ["overdue"])]
 
 
+def test_a_lost_parked_or_dropped_record_is_never_listed_as_overdue(client):
+    cases = [("lead", "contacted", True), ("lead", "lost", False), ("lead", "parked", False),
+             ("lead", "dropped", False), ("client", "paused", True), ("client", "past", True),
+             ("partner", "identified", True), ("partner", "paused", True), ("partner", "dropped", False),
+             ("referrer", "identified", True)]
+    for kind, status, _ in cases:
+        r = client.post("/api/orgs", json={"name": "%s %s" % (kind, status), "kind": kind, "next_step_due": "2026-11-01"})
+        org = r.json()
+        if status != org["status"]:
+            r = client.patch("/api/orgs/%d" % org["id"], json={"status": status, "updated_at": org["updated_at"]})
+            assert r.status_code == 200, r.text
+    items = feeds.attention(db(client), today="2026-11-11")
+    assert {i["org"]["name"]: i["reasons"] for i in items} == {
+        "%s %s" % (kind, status): ["overdue"] for kind, status, listed in cases if listed}
+
+
 def test_quiet_boundary_is_by_day(client, org):
     conn = db(client)
     conn.execute("UPDATE organisations SET status = 'contacted' WHERE id = ?", (org["id"],))

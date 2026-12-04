@@ -393,7 +393,8 @@ a status change can share an `id`.
   or `proposal_sent` with no interaction in 14 days (`quiet`) or no stage change
   in 30 (`stuck`), and any lead past the first stage, client, partner or referrer
   whose next step is overdue (`overdue`, the only reason a partner or referrer
-  gets). Leads still in `lead` (the backlog) never appear. After the
+  gets). Leads still in `lead` (the backlog) never appear, and neither does a
+  lead or partner that is `lost`, `parked` or `dropped`. After the
   organisations come, A to Z, `{contact, reasons: ["quiet_connector"]}` for each key
   person with no log in 90 days (counted from when they were added if they have
   none), where `contact` is a key person as `/api/people` lists them. A

@@ -7,8 +7,9 @@ Activity is about the pipeline, so partners and referrers stay out of it as
 organisations. Needs attention is for records left hanging: leads mid-pipeline,
 and any client, partner or referrer whose next step is overdue (partners and
 referrers are never quiet or stuck). A lead still in the first stage (the
-backlog, never contacted) is never listed. Needs attention also nudges key people
-we have not logged with in a while. Trends and the calendar count every kind.
+backlog, never contacted) is never listed, and neither is a lead or partner that
+is lost, parked or dropped. Needs attention also nudges key people we have not
+logged with in a while. Trends and the calendar count every kind.
 """
 
 import datetime
@@ -26,7 +27,7 @@ QUIET_DAYS = 14
 STUCK_DAYS = 30
 PERSON_QUIET_DAYS = 90  # a key person with no log for this long needs a word
 NEVER_FORWARD = ("paused", "dropped", "lost", "parked")
-# A next step on a record in the lead backlog, or set aside, is never called overdue on the calendar.
+# A next step on a record in the lead backlog, or set aside, is never called overdue.
 NOT_CHASED = (LEAD_STATUSES[0], "lost", "parked", "dropped")
 TRENDS_MAX_DAYS = 3660  # how far back trends reach
 CALENDAR_MAX_DAYS = 366  # the longest stretch one calendar request covers
@@ -56,16 +57,16 @@ def attention(conn: sqlite3.Connection, today: Optional[str] = None,
     today = today or _today(tz)
     quiet_before = _cutoff(today, QUIET_DAYS)
     stuck_before = _cutoff(today, STUCK_DAYS)
-    backlog = LEAD_STATUSES[0]
-    open_list = ",".join("'%s'" % s for s in OPEN_LEAD_STATUSES if s != backlog)
+    open_list = ",".join("'%s'" % s for s in OPEN_LEAD_STATUSES if s != LEAD_STATUSES[0])
+    not_chased = ",".join("'%s'" % s for s in NOT_CHASED)
     rows = conn.execute(
         "SELECT o.id, "
-        "  (o.next_step_due IS NOT NULL AND o.next_step_due < ? AND NOT (o.kind = 'lead' AND o.status = '%s')) AS overdue, "
+        "  (o.next_step_due IS NOT NULL AND o.next_step_due < ? AND o.status NOT IN (%s)) AS overdue, "
         "  (o.kind = 'lead' AND o.status IN (%s) AND "
         "     coalesce((SELECT max(happened_at) FROM interactions i WHERE i.org_id = o.id), o.created_at) < ?) AS quiet, "
         "  (o.kind = 'lead' AND o.status IN (%s) AND "
         "     coalesce((SELECT max(at) FROM status_history h WHERE h.org_id = o.id), o.created_at) < ?) AS stuck "
-        "FROM organisations o" % (backlog, open_list, open_list),
+        "FROM organisations o" % (not_chased, open_list, open_list),
         (today, quiet_before, stuck_before)).fetchall()
     out = []
     for r in rows:

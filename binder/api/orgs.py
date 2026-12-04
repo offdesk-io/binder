@@ -7,8 +7,8 @@ from ..auth import Identity, guard
 from ..bench import task_url
 from ..db import get_db
 from ..errors import NotFound
-from ..repo import bench_links, orgs
-from ..schemas import OrgCreate, OrgPatch
+from ..repo import bench_links, interactions, orgs
+from ..schemas import NextStepDone, OrgCreate, OrgPatch
 
 router = APIRouter(prefix="/orgs")
 
@@ -51,6 +51,12 @@ def patch_org(org_id: int, body: OrgPatch, request: Request, db: sqlite3.Connect
     if hooks is not None:
         hooks.wake()
     return out
+
+
+@router.post("/{org_id}/next-step/done")
+def next_step_done(org_id: int, body: NextStepDone, db: sqlite3.Connection = Depends(get_db),
+                   who: Identity = Depends(guard)):
+    return interactions.next_step_done(db, org_id, body.updated_at, who.by)
 
 
 @router.delete("/{org_id}", status_code=204)

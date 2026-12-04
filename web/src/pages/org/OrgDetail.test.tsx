@@ -195,3 +195,72 @@ test.each([['lead', true], ['referrer', false]] as const)('research on a %s offe
   expect(screen.getByText('Sam Example')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Add Sam Example' }) !== null).toBe(offered)
 })
+
+const withStep = () => org({ next_step: 'Send the proposal', next_step_due: '2026-12-01' })
+
+test('in the drawer, Mark done clears the fields, shows the note and tells the page behind', async () => {
+  const user = userEvent.setup()
+  let done = false
+  const calls = stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': withStep,
+    'GET /api/orgs/1/timeline': () => (done
+      ? [{ ...interaction({ type: 'note', summary: 'Done: Send the proposal' }), kind: 'interaction', by_email: 'ana@example.com', at: AT }]
+      : []),
+    'POST /api/orgs/1/next-step/done': () => {
+      done = true
+      return org({ updated_at: '2026-12-02T10:00:00.000000+00:00' })
+    },
+  })
+  const onChanged = vi.fn()
+  renderApp(<Drawer onChanged={onChanged} />)
+  await user.click(await screen.findByRole('button', { name: 'Mark done' }))
+  expect(await screen.findByText('Done: Send the proposal')).toBeInTheDocument()
+  expect(screen.getByLabelText('Next step')).toHaveValue('')
+  expect(screen.getByLabelText('Next step due')).toHaveValue('')
+  expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull()
+  expect(onChanged).toHaveBeenCalledTimes(1)
+  expect(calls.find((c) => c.key === 'POST /api/orgs/1/next-step/done')!.body).toEqual({ updated_at: withStep().updated_at })
+})
+
+test('a record with no next step has no Mark done', async () => {
+  stubFetch(detailRoutes)
+  renderApp(<Drawer onChanged={() => {}} />)
+  expect(await screen.findByLabelText('Next step')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull()
+})
+
+test('Mark done over unsaved typing saves the typing and marks nothing', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': withStep,
+    'PATCH /api/orgs/1': () => org({ next_step: 'Book the room', next_step_due: '2026-12-01' }),
+    'POST /api/orgs/1/next-step/done': () => org(),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  const field = await screen.findByLabelText('Next step')
+  await user.clear(field)
+  await user.type(field, 'Book the room')
+  await user.click(screen.getByRole('button', { name: 'Mark done' }))
+  expect(await screen.findByText(/Not marked done yet/)).toBeInTheDocument()
+  expect(field).toHaveValue('Book the room')
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toMatchObject({ next_step: 'Book the room' })
+  expect(calls.map((c) => c.key)).not.toContain('POST /api/orgs/1/next-step/done')
+  await user.click(screen.getByRole('button', { name: 'Mark done' }))
+  await waitFor(() => expect(calls.map((c) => c.key)).toContain('POST /api/orgs/1/next-step/done'))
+})
+
+test('a stale Mark done shows their version and says so', async () => {
+  const user = userEvent.setup()
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': withStep,
+    'POST /api/orgs/1/next-step/done': () => new Response(
+      JSON.stringify({ detail: 'Stale', current: org({ next_step: 'Their step' }) }), { status: 409 }),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.click(await screen.findByRole('button', { name: 'Mark done' }))
+  expect(await screen.findByText(/Someone changed this/)).toBeInTheDocument()
+  expect(screen.getByLabelText('Next step')).toHaveValue('Their step')
+})

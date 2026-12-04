@@ -1,7 +1,7 @@
 import { request } from './client'
 import type {
   ActivityItem, AttentionItem, CalendarFeed, Contact, ContactInput, ContactPatch, Interaction, InteractionInput,
-  InteractionPatch, KeyPerson, Kind, Meta, Org, OrgInput, OrgPatch, Research, SearchHit, Summary, Thanks, ThanksItem,
+  InteractionPatch, KeyPerson, Kind, Meta, NextStepDone, Org, OrgInput, OrgPatch, Research, SearchHit, Summary, Thanks, ThanksItem,
   ThanksPut, TimelineItem, TrendBy, Trends, Who, Work,
 } from './types'
 
@@ -42,6 +42,7 @@ export const api = {
   orgBySlug: (s: string) => request<Org>('GET', `/api/orgs/by-slug/${slug(s)}`),
   createOrg: (body: OrgInput) => request<Org>('POST', '/api/orgs', body),
   patchOrg: (id: number, body: OrgPatch) => request<Org>('PATCH', `/api/orgs/${id}`, body),
+  nextStepDone: (id: number, body: NextStepDone) => request<Org>('POST', `/api/orgs/${id}/next-step/done`, body),
   deleteOrg: (id: number) => request<void>('DELETE', `/api/orgs/${id}`),
 
   contacts: (orgId: number) => request<Contact[]>('GET', `/api/orgs/${orgId}/contacts`),

@@ -245,6 +245,12 @@ def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str
     return get(conn, org_id)
 
 
+def clear_next_step(conn: sqlite3.Connection, org_id: int, by: str, at: str) -> None:
+    """Runs inside the caller's transaction."""
+    conn.execute("UPDATE organisations SET next_step = NULL, next_step_due = NULL, updated_at = ?, updated_by = ? "
+                 "WHERE id = ?", (at, by, org_id))
+
+
 def delete(conn: sqlite3.Connection, org_id: int) -> None:
     if conn.execute("DELETE FROM organisations WHERE id = ?", (org_id,)).rowcount == 0:
         raise NotFound("No organisation %d" % org_id)

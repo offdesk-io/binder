@@ -132,6 +132,10 @@ class OrgPatch(_Body):
     _phone = field_validator("phone", "works_at")(blank_to_none)
 
 
+class NextStepDone(_Body):
+    updated_at: str
+
+
 class ContactCreate(_Body):
     name: str = Field(min_length=1, max_length=200)
     role: Optional[str] = None

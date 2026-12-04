@@ -171,10 +171,10 @@ test('a pending search keeps the organisation open in the drawer', async () => {
   expect(await screen.findByText('at /search?q=onex&org=acme')).toBeInTheDocument()
 })
 
-test('inside a frame the header leaves out the wordmark, the name and Sign out', () => {
+test('inside a frame the header keeps the wordmark and leaves out the name and Sign out', () => {
   vi.spyOn(embeddedModule, 'isEmbedded').mockReturnValue(true)
   app()
-  expect(screen.queryByRole('link', { name: 'Binder, home' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Binder, home' })).toBeInTheDocument()
   expect(screen.queryByText('Ana')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Pipeline' })).toBeInTheDocument()

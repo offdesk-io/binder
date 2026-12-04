@@ -303,6 +303,22 @@ test('a record arriving from another save leaves unsent typing in the Next step 
   expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1)
 })
 
+test('a field holding only a trailing space takes a newer value from another save', async () => {
+  const user = userEvent.setup()
+  stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': withStep,
+    'PATCH /api/orgs/1': () => org({ tags: ['cold'], next_step: 'Their step' }),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.type(await screen.findByLabelText('Tags'), ' ')
+  const step = screen.getByLabelText('Next step')
+  await user.click(step)
+  await user.type(step, 'x')
+  await user.tab() // leaving Next step saves it, and the reply carries tags from another save
+  await waitFor(() => expect(screen.getByLabelText('Tags')).toHaveValue('cold'))
+})
+
 test('typing again with the warning showing, Mark done warns again and marks nothing', async () => {
   const user = userEvent.setup()
   let step = 'Send the proposal'

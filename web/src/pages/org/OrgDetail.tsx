@@ -88,7 +88,7 @@ function SaveField({ label: name, hint, type, value, busy, locked, onSave, onUns
   useEffect(() => {
     const before = shown.current
     shown.current = value
-    if (queued === undefined && (draft === before || draft === sent.current)) setDraft(value)
+    if (queued === undefined && (draft.trim() === before.trim() || draft === sent.current)) setDraft(value)
     sent.current = undefined
   }, [value])
   // Enter and then the blur it causes must save once: the second waits, and is dropped if it matches the record.

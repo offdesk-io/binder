@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 export interface Org { id: number; slug: string; name: string; updated_at: string }
 
@@ -13,4 +13,11 @@ export async function newOrg(request: APIRequestContext, name: string, extra: Re
   const r = await request.post('/api/orgs', { data: { name, ...extra } })
   expect(r.ok()).toBeTruthy()
   return r.json()
+}
+
+/** Opens every day the calendar has folded behind See all. The tests share one database, so today is often busy. */
+export async function openBusyDays(page: Page): Promise<void> {
+  await expect(page.locator('button.tn-custom-event').first()).toBeVisible()
+  const seeAll = page.getByRole('button', { name: /^See all \(\d+\)$/ })
+  while (await seeAll.count()) await seeAll.first().click()
 }

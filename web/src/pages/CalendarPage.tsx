@@ -15,6 +15,10 @@ import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 
+/** A busy day folds behind See all past this many. Tenon lists a day's untimed items first, and only a logged
+ * interaction has a time, so the next steps are the ones that stay in view. */
+const MAX_PER_DAY = 3
+
 const key = (i: CalendarItem) => `${i.kind}${i.id}`
 
 /** What the calendar shows, kept in the address as ?show=; without it, everything. */
@@ -163,6 +167,8 @@ export function CalendarPage() {
               layout="stack"
               getKey={key}
               getDate={(i) => i.date}
+              getTime={(i) => clock(i.at)}
+              maxPerDay={MAX_PER_DAY}
               renderItem={(i) => <Event item={i} today={today} onOpen={drawer.open} onDone={markDone} />}
             />
           )}

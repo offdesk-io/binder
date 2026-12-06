@@ -159,9 +159,9 @@ const rita = org({
   ],
 })
 
-test('a referrer card says where they work, who they introduced, the last contact and who handles them', () => {
+test('a referrer card has no eyebrow, and says who they introduced, the last contact and who handles them', () => {
   renderApp(<OrgCard org={rita} showStatus={false} />)
-  expect(screen.getByText('Works at Costa Kilns')).toBeInTheDocument()
+  expect(screen.queryByText(/Works at/)).toBeNull()
   expect(screen.getByRole('link', { name: 'Rita Example' })).toBeInTheDocument()
   expect(screen.getByText('Knows every kiln maker')).toHaveClass('tn-custom-muted', 'tn-custom-clamp')
   expect(screen.queryByText(/Second paragraph/)).toBeNull()

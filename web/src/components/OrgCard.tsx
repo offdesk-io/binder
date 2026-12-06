@@ -34,7 +34,7 @@ interface OrgCardProps extends Omit<CardProps, 'title'> {
 /**
  * One organisation as a card: sector as the eyebrow in muted text, the name, the summary's first line, and a
  * row of chips (value, the initials of whoever handles it). The left stripe is one neutral grey on every card. A referrer
- * is a person, so its card says where they work instead of a sector, counts who they introduced and says when we were last
+ * is a person, so its card has no eyebrow, counts who they introduced and says when we were last
  * in touch, with no value. Any other Card prop passes through. The name link carries data-org-open, so the drawer can hand focus back to this card when it closes.
  */
 export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, ...rest }: OrgCardProps) {
@@ -49,9 +49,7 @@ export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, ..
   )
   return (
     <Card
-      eyebrow={referrer
-        ? org.works_at?.trim() ? `Works at ${org.works_at.trim()}` : undefined
-        : org.sector?.trim() ? <SectorLabel sector={org.sector} /> : undefined}
+      eyebrow={!referrer && org.sector?.trim() ? <SectorLabel sector={org.sector} /> : undefined}
       title={
         <Link to={`/o/${org.slug}`} data-org-open={org.slug} onClick={openOnCard ? undefined : open}>
           {org.name}

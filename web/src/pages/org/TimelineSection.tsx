@@ -1,5 +1,5 @@
 import { Alert, Button, ColumnEmpty } from '@tiagopedras/tenon'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { Contact, TimelineInteraction, TimelineItem } from '../../api/types'
 import { useSession } from '../../app/session'
@@ -22,9 +22,11 @@ interface Props {
   moreHref?: string
   /** A Log button in the section's heading row (the drawer's; the page has its own). */
   onLog?: () => void
+  /** The planned steps, drawn above the log (PlannedSteps). */
+  planned?: ReactNode
 }
 
-export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLog }: Props) {
+export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLog, planned }: Props) {
   const { owners } = useSession().meta
   const names = new Map(contacts.map((c) => [c.id, c.name]))
   const { hash } = useLocation()
@@ -40,6 +42,7 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLo
       title="Timeline"
       action={onLog && <Button size="sm" variant="primary" onClick={onLog}>Log</Button>}
     >
+      {planned}
       {items.error ? (
         <Alert tone="error">{items.error.message}</Alert>
       ) : !items.data ? (

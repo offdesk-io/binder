@@ -1,8 +1,8 @@
 import { request } from './client'
 import type {
   ActivityItem, AttentionItem, CalendarFeed, Contact, ContactInput, ContactPatch, Interaction, InteractionInput,
-  InteractionPatch, KeyPerson, Kind, Meta, NextStepDone, Org, OrgInput, OrgPatch, Research, SearchHit, Summary, Thanks, ThanksItem,
-  ThanksPut, TimelineItem, TrendBy, Trends, Who, Work,
+  InteractionPatch, KeyPerson, Kind, Meta, NextStepDone, Org, OrgInput, OrgPatch, Research, SearchHit, Step, StepDone, StepInput,
+  StepPatch, Summary, Thanks, ThanksItem, ThanksPut, TimelineItem, TrendBy, Trends, Who, Work,
 } from './types'
 
 export type OrgSort = 'updated' | 'name' | 'last_contact' | 'value' | 'won'
@@ -44,6 +44,12 @@ export const api = {
   patchOrg: (id: number, body: OrgPatch) => request<Org>('PATCH', `/api/orgs/${id}`, body),
   nextStepDone: (id: number, body: NextStepDone) => request<Org>('POST', `/api/orgs/${id}/next-step/done`, body),
   deleteOrg: (id: number) => request<void>('DELETE', `/api/orgs/${id}`),
+
+  addStep: (orgId: number, body: StepInput) => request<Step>('POST', `/api/orgs/${orgId}/steps`, body),
+  patchStep: (id: number, body: StepPatch) => request<Step>('PATCH', `/api/steps/${id}`, body),
+  /** Logs the step and deletes it; gives back the organisation. */
+  stepDone: (id: number, body: StepDone) => request<Org>('POST', `/api/steps/${id}/done`, body),
+  deleteStep: (id: number) => request<void>('DELETE', `/api/steps/${id}`),
 
   contacts: (orgId: number) => request<Contact[]>('GET', `/api/orgs/${orgId}/contacts`),
   contact: (id: number) => request<Contact>('GET', `/api/contacts/${id}`),

@@ -124,7 +124,9 @@ TOOLS = [
         "next_step": {"type": ["string", "null"], "description": "The next step, or null to clear it."},
         "due": {"anyOf": [DATE, {"type": "null"}], "description": "When it is due (YYYY-MM-DD), or null."},
         "updated_at": UPDATED_AT}, ["slug", "next_step", "updated_at"]),
-        description="Set an organisation's next step and when it is due."),
+        description="Set an organisation's next step and when it is due. A record can have several planned "
+                    "steps; this changes the first one (the earliest due), or adds one when there are none. "
+                    "Clearing it with null removes that step, and the planned step after it becomes the next."),
     types.Tool(name="move", annotations=WRITE, input_schema=_obj({
         "slug": SLUG,
         "status": {"type": "string", "description": "The new stage, one of its kind's (binder.pipeline lists "
@@ -243,6 +245,11 @@ async def org(b: Binder, args: Dict[str, Any]) -> str:
     if o.get("owner_email"):
         lines.append("Handled by: %s" % o["owner_email"])
     lines.append("Next step: %s" % (_next(o)[6:] if o.get("next_step") else "none"))
+    later = (o.get("steps") or [])[1:]
+    if later:
+        lines.append("Planned after it: %s" % "; ".join(
+            "%s%s" % (_cut(st["text"] or "(no words)", 120), ", due %s" % st["due"] if st.get("due") else "")
+            for st in later[:MAX_ROWS]))
     for label, key in (("Value estimate", "value_estimate"), ("Website", "website"), ("Sector", "sector"),
                        ("Location", "location"), ("Source", "source"), ("Last contact", "last_contact")):
         if o.get(key) not in (None, ""):

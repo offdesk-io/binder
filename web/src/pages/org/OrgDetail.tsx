@@ -24,6 +24,7 @@ import { useIsPhone } from '../../lib/useIsPhone'
 import { IntroducedSection } from './IntroducedSection'
 import { PeopleSection } from './PeopleSection'
 import { PersonCard } from './PersonCard'
+import { PlannedSteps } from './PlannedSteps'
 import { FrameContext, Section, type Frame } from './Section'
 import { TimelineSection } from './TimelineSection'
 import { WorkSection } from './WorkSection'
@@ -162,6 +163,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   const [notice, setNotice] = useState<string>()
   const [moved, setMoved] = useState<string>()
   const [log, setLog] = useState<'new' | TimelineInteraction>()
+  const afterStep = () => {
+    timeline.reload()
+    reloadOrg() // the next step may have moved
+  }
+  const planned = <PlannedSteps org={org} onChanged={afterStep} />
   const afterLog = () => {
     setLog(undefined)
     timeline.reload()
@@ -399,7 +405,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           <DrawerFields
             side={(
               <>
-                <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} limit={5} moreHref={`/o/${org.slug}`} onLog={() => setLog('new')} />
+                <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} limit={5} moreHref={`/o/${org.slug}`} onLog={() => setLog('new')} planned={planned} />
                 <ResearchSection subject={researched} orgId={org.id} people={contacts} />
                 {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
               </>
@@ -442,7 +448,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             {isReferrer && <PersonCard org={org} />}
             {overview}
             <IntroducedSection org={org} />
-            <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} />
+            <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} planned={planned} />
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
           <div className="tn-col-4 tn-stack">

@@ -327,3 +327,22 @@ async def test_org_lists_at_most_fifty_contacts_and_says_how_many_more(server, d
     shown = out.split("Contacts:\n")[1].split("Last interactions")[0]
     assert shown.count("- #") == 50
     assert "and 6 more contacts" in out
+
+
+async def test_org_lists_the_steps_planned_after_the_next(server, direct, acme):
+    oid = acme["org"]["id"]
+    direct.post("/api/orgs/%d/steps" % oid, json={"text": "Book the workshop", "due": "2026-12-20"})
+    direct.post("/api/orgs/%d/steps" % oid, json={"text": "Ask for a referral"})
+    out = text(await call(server, "org", {"slug": "acme-studio"}))
+    assert "Next step: Send the deck, due 2026-12-01" in out
+    assert "Planned after it: Book the workshop, due 2026-12-20; Ask for a referral" in out
+
+
+async def test_clearing_the_next_step_brings_up_the_planned_one_after_it(server, direct, acme):
+    oid = acme["org"]["id"]
+    direct.post("/api/orgs/%d/steps" % oid, json={"text": "Book the workshop", "due": "2026-12-20"})
+    o = direct.get("/api/orgs/%d" % oid).json()
+    r = await call(server, "next_step", {"slug": "acme-studio", "next_step": None, "due": None,
+                                         "updated_at": o["updated_at"]})
+    assert not r.is_error, text(r)
+    assert "next: Book the workshop, due 2026-12-20" in text(r)

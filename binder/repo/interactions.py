@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional
 from ..db import now
 from ..errors import Conflict, Invalid, NotFound
 from ..statuses import INTERACTION_TYPES as TYPES
-from . import orgs, row
+from . import orgs, row, steps
 
 FIELDS = ("type", "summary", "happened_at", "next_step", "next_step_due")
 
@@ -82,25 +82,52 @@ def create(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str)
     return get(conn, new_id)
 
 
+def _finish(conn, step: Dict[str, Any], by: str) -> None:
+    """Logs a planned step, as an interaction of its type, "Done: <text>", deletes it and brings up the next one. Runs
+    inside the caller's transaction."""
+    text = step["text"].strip()
+    if not text:
+        raise Invalid("There is no next step to mark done")
+    at = now()
+    _insert(conn, step["org_id"], {"type": step["type"], "summary": "Done: %s" % text, "happened_at": at}, by, at)
+    conn.execute("DELETE FROM steps WHERE id = ?", (step["id"],))
+    steps.sync(conn, step["org_id"], by, at)
+
+
 def next_step_done(conn: sqlite3.Connection, org_id: int, expected: str, by: str) -> Dict[str, Any]:
-    """Logs the record's next step as a note, "Done: <text>", and clears it and its due date, all or nothing. Gives
-    back the organisation."""
+    """Marks the record's next step done, its first planned step (repo/steps.py), against the organisation's
+    `updated_at`: logs it and deletes it, all or nothing, and the step after it becomes the next step. Gives back the
+    organisation."""
     conn.execute("BEGIN IMMEDIATE")
     try:
         current = orgs.get(conn, org_id)
         if current["updated_at"] != expected:
             raise Conflict(current)
-        step = (current["next_step"] or "").strip()
-        if not step:
+        step = steps.first(conn, org_id)
+        if step is None:
             raise Invalid("There is no next step to mark done")
-        at = now()
-        _insert(conn, org_id, {"type": "note", "summary": "Done: %s" % step, "happened_at": at}, by, at)
-        orgs.clear_next_step(conn, org_id, by, at)
+        _finish(conn, step, by)
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
         raise
     return orgs.get(conn, org_id)
+
+
+def step_done(conn: sqlite3.Connection, step_id: int, expected: str, by: str) -> Dict[str, Any]:
+    """Ticks one planned step, against its own `updated_at`: logs it and deletes it, all or nothing. Gives back the
+    organisation."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        step = steps.get(conn, step_id)
+        if step["updated_at"] != expected:
+            raise Conflict(step)
+        _finish(conn, step, by)
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    return orgs.get(conn, step["org_id"])
 
 
 def update(conn: sqlite3.Connection, interaction_id: int, patch: Dict[str, Any], by: str) -> Dict[str, Any]:

@@ -136,6 +136,37 @@ class NextStepDone(_Body):
     updated_at: str
 
 
+def has_words(v: Optional[str]) -> Optional[str]:
+    if v is not None and not v.strip():
+        raise ValueError("cannot be empty")
+    return v
+
+
+class StepCreate(_Body):
+    """A planned step. Its type is one of the interaction types, a note unless given."""
+    type: str = "note"
+    text: str = Field(min_length=1, max_length=1000)
+    due: Optional[str] = None
+
+    _text = field_validator("text")(has_words)
+    _due = field_validator("due")(iso_date)
+
+
+class StepPatch(_Body):
+    updated_at: str
+    type: Optional[str] = None
+    text: Optional[str] = Field(default=None, min_length=1, max_length=1000)
+    due: Optional[str] = None
+
+    _required = field_validator("type", "text")(not_null)
+    _text = field_validator("text")(has_words)
+    _due = field_validator("due")(iso_date)
+
+
+class StepDone(_Body):
+    updated_at: str
+
+
 class ContactCreate(_Body):
     name: str = Field(min_length=1, max_length=200)
     role: Optional[str] = None

@@ -7,10 +7,12 @@ from typing import Any, Dict, List, Optional, Sequence
 from ..db import now
 from ..errors import Conflict, Invalid, NotFound
 from ..statuses import INTRODUCER_KINDS, SECTORS, check_transition, initial_status
-from . import hooks as hook_queue, like, row
+from . import hooks as hook_queue, like, row, steps as step_rows
 
 FIELDS = ("name", "website", "sector", "size", "location", "phone", "owner_email", "source",
           "value_estimate", "tags", "summary", "next_step", "next_step_due", "introduced_by_id", "works_at")
+# The single Next step fields write the first planned step (repo/steps.py), which is copied back into them.
+STEP_FIELDS = ("next_step", "next_step_due")
 # A referrer is a person: these fields live on its primary contact, and these are refused on the record.
 PERSON_FIELDS = ("email", "phone", "linkedin_url")
 NOT_FOR_REFERRERS = ("website", "size", "sector")
@@ -30,8 +32,12 @@ WON_AT = "(SELECT max(at) FROM status_history h WHERE h.org_id = o.id AND h.to_s
 # A referrer's own contact details, from its primary contact. Null for every other kind.
 PERSON = ("(SELECT json_object('contact_id', c.id, 'email', c.email, 'phone', c.phone, 'linkedin_url', "
           "c.linkedin_url) FROM contacts c WHERE o.kind = 'referrer' AND c.org_id = o.id AND c.is_primary = 1)")
-COLUMNS = "o.*, %s AS last_contact, %s AS won_at, %s AS introduced_by, %s AS introduced, %s AS person" % (
-    LAST_CONTACT, WON_AT, INTRODUCED_BY, INTRODUCED, PERSON)
+# Every planned step, still to do, as JSON; _out puts them in order (steps.ORDER).
+STEPS = ("(SELECT json_group_array(json_object('id', s.id, 'org_id', s.org_id, 'type', s.type, 'text', s.text, "
+         "'due', s.due, 'created_at', s.created_at, 'updated_at', s.updated_at, 'updated_by', s.updated_by)) "
+         "FROM steps s WHERE s.org_id = o.id)")
+COLUMNS = ("o.*, %s AS last_contact, %s AS won_at, %s AS introduced_by, %s AS introduced, %s AS person, "
+           "%s AS steps" % (LAST_CONTACT, WON_AT, INTRODUCED_BY, INTRODUCED, PERSON, STEPS))
 
 
 def slugify(text: str) -> str:
@@ -54,6 +60,7 @@ def _out(r: Optional[sqlite3.Row]) -> Optional[Dict[str, Any]]:
         d["introduced_by"] = json.loads(d["introduced_by"]) if d["introduced_by"] else None
         d["introduced"] = sorted(json.loads(d["introduced"]), key=lambda x: (x["name"].lower(), x["id"]))
         d["person"] = json.loads(d["person"]) if d["person"] else None
+        d["steps"] = sorted(json.loads(d["steps"]), key=lambda x: (x["due"] is None, x["due"] or "", x["id"]))
         d.pop("person_contact_id", None)  # bookkeeping for renames, not part of the record
     return d
 
@@ -152,6 +159,7 @@ def create(conn: sqlite3.Connection, data: Dict[str, Any], by: str,
     if data.get("introduced_by_id") is None:
         data.pop("introduced_by_id", None)
     requested_slug = data.pop("slug", None)
+    step = {k: data.pop(k) for k in STEP_FIELDS if k in data}
     # Not sent means the creator, when they are on the list; an explicit null means nobody.
     if "owner_email" not in data:
         data["owner_email"] = by if owners is None or by in owners else None
@@ -170,6 +178,9 @@ def create(conn: sqlite3.Connection, data: Dict[str, Any], by: str,
         _history(conn, cur.lastrowid, None, status, by, at)
         if kind == "referrer":
             _person(conn, cur.lastrowid, data["name"], person, False, by, at)
+        if step:
+            step_rows.set_first(conn, cur.lastrowid, step, by, at)
+            step_rows.sync(conn, cur.lastrowid, by, at)
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
@@ -202,7 +213,8 @@ def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str
         if current["updated_at"] != expected:
             raise Conflict(current)
         at = now()
-        sets: Dict[str, Any] = {k: v for k, v in patch.items() if k in FIELDS}
+        sets: Dict[str, Any] = {k: v for k, v in patch.items() if k in FIELDS and k not in STEP_FIELDS}
+        step = {k: v for k, v in patch.items() if k in STEP_FIELDS}
         if "tags" in sets:
             sets["tags"] = json.dumps(sets["tags"] or [])
         kind, status = current["kind"], current["status"]
@@ -232,6 +244,9 @@ def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str
         sets["updated_at"], sets["updated_by"] = at, by
         conn.execute("UPDATE organisations SET %s WHERE id = ?" % ", ".join("%s = ?" % k for k in sets),
                      list(sets.values()) + [org_id])
+        if step:
+            step_rows.set_first(conn, org_id, step, by, at)
+            step_rows.sync(conn, org_id, by, at)
         if events and (kind_changed or status != current["status"]):
             to = new_status or status
             hook_queue.queue(conn, "org.won" if to == "won" else "org.moved", {
@@ -243,12 +258,6 @@ def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str
         conn.execute("ROLLBACK")
         raise
     return get(conn, org_id)
-
-
-def clear_next_step(conn: sqlite3.Connection, org_id: int, by: str, at: str) -> None:
-    """Runs inside the caller's transaction."""
-    conn.execute("UPDATE organisations SET next_step = NULL, next_step_due = NULL, updated_at = ?, updated_by = ? "
-                 "WHERE id = ?", (at, by, org_id))
 
 
 def delete(conn: sqlite3.Connection, org_id: int) -> None:

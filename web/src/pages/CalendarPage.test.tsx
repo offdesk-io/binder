@@ -243,3 +243,39 @@ test('months are worked out across years and leap days', () => {
   expect(shiftMonth('2026-12', 1)).toBe('2027-01')
   expect(monthDays('2028-02')).toEqual(['2028-02-01', '2028-02-29'])
 })
+
+test('a busy day folds behind See all, with next steps first', async () => {
+  const user = userEvent.setup()
+  const busy: CalendarFeed = {
+    today: '2026-12-03',
+    items: [
+      item({ id: 10, date: '2026-12-10', org_name: 'Call A', at: '2026-12-10T08:00:00.000000+00:00' }),
+      item({ id: 11, date: '2026-12-10', org_name: 'Call B', at: '2026-12-10T09:00:00.000000+00:00' }),
+      step({ id: 12, org_id: 12, date: '2026-12-10', org_name: 'Step A' }),
+      step({ id: 13, org_id: 13, date: '2026-12-10', org_name: 'Step B' }),
+    ],
+    undated: [],
+  }
+  routes({ [MONTH]: () => busy })
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await entry('Step A')).toBeInTheDocument()
+  expect(await entry('Step B')).toBeInTheDocument()
+  expect(screen.queryByText('Call B')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'See all (4)' }))
+  expect(await entry('Call B')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Show fewer' })).toBeInTheDocument()
+})
+
+test('the phone list shows a busy day whole', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+  const busy: CalendarFeed = {
+    today: '2026-12-03',
+    items: [1, 2, 3, 4].map((n) => item({ id: n, date: '2026-12-10', org_name: `Call ${n}` })),
+    undated: [],
+  }
+  routes({ [MONTH]: () => busy })
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await entry('Call 4')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /See all/ })).not.toBeInTheDocument()
+  vi.unstubAllGlobals()
+})

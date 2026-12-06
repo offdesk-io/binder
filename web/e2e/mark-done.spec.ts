@@ -1,13 +1,16 @@
 import { expect, test } from '@playwright/test'
-import { newOrg, unique } from './helpers'
+import { newOrg, openBusyDays, unique } from './helpers'
 
 /** Today, as YYYY-MM-DD in the server's default zone. */
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())
 
 test('Mark done in the drawer logs the step, clears it and updates the calendar behind', async ({ page, request }, info) => {
   const name = unique('Done Studio')
-  const org = await newOrg(request, name, { next_step: 'Send the proposal', next_step_due: today() })
-  await page.goto(`/calendar?org=${org.slug}`)
+  await newOrg(request, name, { next_step: 'Send the proposal', next_step_due: today() })
+  // Today is busy in a shared database, so its day is opened before the drawer covers the page.
+  await page.goto('/calendar')
+  await openBusyDays(page)
+  await page.locator('button.tn-custom-event').filter({ hasText: name }).click()
   const drawer = page.getByRole('dialog', { name })
   const button = drawer.getByRole('button', { name: 'Mark done' })
   await expect(button).toBeVisible()

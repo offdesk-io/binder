@@ -407,11 +407,13 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-event:hover .tn-custom-event-org { text-decoration: underline; }
 .tn-custom-event:focus-visible { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 2px; }
 .tn-custom-event-past { background: var(--tenon-background-neutral); color: var(--tenon-text-subtle); }
-.tn-custom-event-overdue {
+/* The Next step label and Overdue are pills. Next step is neutral, Overdue red. */
+.tn-custom-event-pill {
   margin-right: var(--tenon-dimension-050); padding: 0 var(--tenon-dimension-050);
-  font-size: var(--tenon-typography-size-xs); font-weight: 700;
-  border: var(--tenon-dimension-012) solid currentColor; border-radius: var(--tenon-radius-full);
+  font-size: var(--tenon-typography-size-xs); font-weight: 700; border-radius: var(--tenon-radius-full);
+  background: var(--tenon-background-neutral); color: var(--tenon-text-default);
 }
+.tn-custom-event-overdue { background: var(--tenon-background-error); color: var(--tenon-text-on-error); }
 .tn-custom-event-time { margin-right: var(--tenon-dimension-050); font-variant-numeric: tabular-nums; }
 .tn-custom-event-org { font-weight: 700; }
 /* The phone's dated list: each day's name over its items. Today's name is in the accent. */

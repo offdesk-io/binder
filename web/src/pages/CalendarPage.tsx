@@ -7,7 +7,7 @@ import type { CalendarItem } from '../api/types'
 import { useSession } from '../app/session'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
-import { clock, label, todayIso } from '../lib/format'
+import { clock, label, onDay, todayIso } from '../lib/format'
 import { dayName, monthDays, monthName, monthOf, shiftMonth } from '../lib/months'
 import { openInPlace } from '../lib/openInPlace'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
@@ -51,9 +51,11 @@ function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: str
   const card = (
     <button type="button" className={past ? 'tn-custom-event tn-custom-event-past' : 'tn-custom-event'}
       data-org-open={item.org_slug} onClick={() => onOpen(item.org_slug)}>
-      {item.overdue && <span className="tn-custom-event-overdue">Overdue</span>}
+      {item.overdue && <span className="tn-custom-event-pill tn-custom-event-overdue">Overdue</span>}
       {time && <span className="tn-custom-event-time">{time}</span>}
-      <span className="tn-custom-event-label">{step ? 'Next step' : label(item.type ?? '')}</span>
+      {step
+        ? <span className="tn-custom-event-pill tn-custom-event-label">Next step</span>
+        : <span className="tn-custom-event-label">{label(item.type ?? '')}</span>}
       {sep}
       <span className="tn-custom-event-org">{item.org_name}</span>
       {item.text && <>{sep}<span className="tn-custom-event-text">{item.text}</span></>}
@@ -121,7 +123,7 @@ export function CalendarPage() {
   const [failed, setFailed] = useState<string>()
   const [marking, setMarking] = useState(false)
   async function markDone(item: CalendarItem) {
-    if (marking || !item.updated_at) return
+    if (marking) return
     setMarking(true)
     setFailed(undefined)
     try {
@@ -130,6 +132,22 @@ export function CalendarPage() {
       if (!(e instanceof ApiError && e.status === 409)) setFailed(e instanceof Error ? e.message : String(e))
     } finally {
       setMarking(false)
+      reload()
+    }
+  }
+  // Dragging a card to another day (desktop only). A next step's due date is the record's; a logged interaction keeps
+  // its time of day. The promise holds the card on the new day until the answer; the month reloads whatever it is,
+  // a 409 just shows what the record is now, and any other error is shown and puts the card back.
+  async function move(item: CalendarItem, newDate: string) {
+    setFailed(undefined)
+    try {
+      if (item.kind === 'next_step') await api.patchOrg(item.org_id, { next_step_due: newDate, updated_at: item.updated_at })
+      else await api.patchInteraction(item.id, { happened_at: onDay(item.at ?? '', newDate), updated_at: item.updated_at })
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) return
+      setFailed(e instanceof Error ? e.message : String(e))
+      throw e
+    } finally {
       reload()
     }
   }
@@ -169,6 +187,7 @@ export function CalendarPage() {
               getDate={(i) => i.date}
               getTime={(i) => clock(i.at)}
               maxPerDay={MAX_PER_DAY}
+              onMoveItem={move}
               renderItem={(i) => <Event item={i} today={today} onOpen={drawer.open} onDone={markDone} />}
             />
           )}

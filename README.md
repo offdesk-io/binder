@@ -409,10 +409,15 @@ a status change can share an `id`.
   interaction's, with its `type` and `at`), on records of every kind. Each has
   `date` (its day), `text` (the next step, which can be null, or the summary),
   `org_id`, `org_name`, `org_slug`, `owner_email` (the organisation's) and
-  `updated_at` (the organisation's on a next step, null on an interaction) and
+  `updated_at` (the organisation's on a next step, the interaction's own on an
+  interaction: what a change to it must send back) and
   `overdue` (bool: true for a next step due before today, unless its record is
   a lead still in `lead`, or is `lost`, `parked` or `dropped`; the page labels
   those Overdue, and fades only interactions before today).
+  On a desktop the page drags a card to another day, past days included: a next
+  step does `PATCH /api/orgs/{id}` with `next_step_due`, a logged interaction
+  `PATCH /api/interactions/{id}` with `happened_at` on the new day at the same
+  time of day; both send the item's `updated_at`. The phone's list does not drag.
   Oldest day first, next steps before interactions, then by time and name.
   `undated` is every next step with no due date, whatever the range, A to Z:
   `org_id`, `org_name`, `org_slug`, `owner_email` and `text`.

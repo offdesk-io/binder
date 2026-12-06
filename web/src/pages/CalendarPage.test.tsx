@@ -18,7 +18,7 @@ afterEach(() => {
 
 function item(o: Partial<CalendarItem>): CalendarItem {
   return {
-    kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', at: '2026-12-01T10:00:00.000000+00:00', updated_at: null,
+    kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', at: '2026-12-01T10:00:00.000000+00:00', updated_at: '2026-12-01T10:00:01.000000+00:00',
     org_id: 1, org_name: 'Acme', org_slug: 'acme', owner_email: 'ana@example.com', overdue: false, ...o,
   }
 }
@@ -278,4 +278,50 @@ test('the phone list shows a busy day whole', async () => {
   expect(await entry('Call 4')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /See all/ })).not.toBeInTheDocument()
   vi.unstubAllGlobals()
+})
+
+/** Picks a card up from the keyboard, carries it `days` days on, and puts it down. */
+async function dragByKeyboard(user: ReturnType<typeof userEvent.setup>, name: string, days: number) {
+  const wrapper = (await entry(name)).closest('li.tenon-calendar-view__item') as HTMLElement
+  wrapper.focus()
+  await user.keyboard(' ')
+  for (let n = 0; n < days; n++) await user.keyboard('{ArrowRight}')
+  await user.keyboard(' ')
+}
+
+test('dragging a next step to another day sets the record\'s due date, then reloads', async () => {
+  const user = userEvent.setup()
+  const calls = routes({ 'PATCH /api/orgs/5': () => org() })
+  renderApp(<CalendarPage />, '/calendar')
+  await dragByKeyboard(user, 'Soon Co', 2)
+  await waitFor(() => expect(calls.find((c) => c.key === 'PATCH /api/orgs/5')).toBeTruthy())
+  expect(calls.find((c) => c.key === 'PATCH /api/orgs/5')!.body).toEqual({ next_step_due: '2026-12-17', updated_at: '2026-11-30T09:00:00.000000+00:00' })
+  await waitFor(() => expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1))
+})
+
+test('dragging a logged interaction sets its date and keeps its time of day', async () => {
+  const user = userEvent.setup()
+  const calls = routes({ 'PATCH /api/interactions/3': () => ({}) })
+  renderApp(<CalendarPage />, '/calendar')
+  await dragByKeyboard(user, 'Later Co', 1)
+  await waitFor(() => expect(calls.find((c) => c.key === 'PATCH /api/interactions/3')).toBeTruthy())
+  const sent = calls.find((c) => c.key === 'PATCH /api/interactions/3')!.body as { happened_at: string; updated_at: string }
+  expect(sent.updated_at).toBe('2026-12-01T10:00:01.000000+00:00')
+  const was = new Date('2026-12-01T10:00:00.000000+00:00')
+  const now = new Date(sent.happened_at)
+  expect([now.getFullYear(), now.getMonth(), now.getDate()]).toEqual([2026, 11, 21])
+  expect([now.getHours(), now.getMinutes()]).toEqual([was.getHours(), was.getMinutes()])
+})
+
+test('a conflict on a drag just reloads, and any other error is shown', async () => {
+  const user = userEvent.setup()
+  let answer: () => unknown = () => new Response(JSON.stringify({ detail: 'Changed', current: org() }), { status: 409 })
+  const calls = routes({ 'PATCH /api/orgs/5': () => answer() })
+  renderApp(<CalendarPage />, '/calendar')
+  await dragByKeyboard(user, 'Soon Co', 1)
+  await waitFor(() => expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1))
+  expect(screen.queryByRole('alert')).toBeNull()
+  answer = () => new Response(JSON.stringify({ detail: 'Nope' }), { status: 500 })
+  await dragByKeyboard(user, 'Soon Co', 1)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Nope')
 })

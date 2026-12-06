@@ -24,8 +24,8 @@ def test_calendar_holds_next_steps_and_interactions_of_every_kind_and_type(clien
     bolt = _new(client, "Bolt", kind="client", next_step_due="2026-12-01", owner_email=None)
     partner = _new(client, "Crate", kind="partner", next_step="Lunch", next_step_due="2026-12-31")
     referrer = _new(client, "Dana Example", kind="referrer", next_step="Thank her", next_step_due="2026-12-10")
-    for hour, kind in enumerate(("call", "email", "meeting", "note"), start=10):
-        _log(client, referrer, "2026-12-10T%d:00:00+00:00" % hour, kind)
+    logged = [_log(client, referrer, "2026-12-10T%d:00:00+00:00" % hour, kind)
+              for hour, kind in enumerate(("call", "email", "meeting", "note"), start=10)]
     feed = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")
     assert feed["today"] == "2026-12-03"
     assert [(i["date"], i["kind"], i["org_name"], i["type"]) for i in feed["items"]] == [
@@ -45,7 +45,7 @@ def test_calendar_holds_next_steps_and_interactions_of_every_kind_and_type(clien
     call = feed["items"][3]
     assert call["text"] == "Talked" and call["at"] == "2026-12-10T10:00:00.000000+00:00"
     assert call["org_id"] == referrer["id"] and call["owner_email"] == "ana@example.com"
-    assert call["updated_at"] is None
+    assert call["updated_at"] == logged[0]["updated_at"]
     assert {lead["id"], partner["id"]} <= {i["org_id"] for i in feed["items"]}
 
 
@@ -129,4 +129,18 @@ def test_a_next_step_carries_the_updated_at_that_mark_done_takes(client):
     after = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")["items"]
     assert [i["kind"] for i in after] == ["interaction"]
     stale = client.post("/api/orgs/%d/next-step/done" % org["id"], json={"updated_at": step["updated_at"]})
+    assert stale.status_code == 409
+
+
+def test_an_interactions_updated_at_moves_it_to_another_day_and_keeps_its_time(client):
+    org = _new(client, "Acme Studio")
+    call = _log(client, org, "2026-12-10T10:30:00+00:00")
+    item = feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["items"][0]
+    moved = client.patch("/api/interactions/%d" % item["id"],
+                         json={"happened_at": "2026-12-14T10:30:00+00:00", "updated_at": item["updated_at"]})
+    assert moved.status_code == 200, moved.text
+    after = feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["items"][0]
+    assert (after["date"], after["at"]) == ("2026-12-14", "2026-12-14T10:30:00.000000+00:00")
+    stale = client.patch("/api/interactions/%d" % call["id"],
+                         json={"happened_at": "2026-12-15T10:30:00+00:00", "updated_at": item["updated_at"]})
     assert stale.status_code == 409

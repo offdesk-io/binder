@@ -28,8 +28,9 @@ happened last time; and to write down what was just done.
 - **Log what happened.** After a call, an email, a meeting or anything worth keeping, call
   `binder.log` with a short factual summary, the contacts it was with (their ids) and the next step
   if there is one. Write what was said and agreed, not your opinion of it.
-- **Next steps.** Each organisation has one next step and a due date. Set it with
-  `binder.next_step` when one is agreed or done; clear it with `null`.
+- **Next steps.** An organisation can have several planned steps; the next step is the first of them
+  (the earliest due), and `binder.org` lists the rest. `binder.next_step` sets or changes that first
+  one; clearing it with `null` removes it, and the planned step after it becomes the next.
 - **Key people** (`binder.people`) are the connectors to thank and keep close: people who open doors,
   and each referrer's own person. When one has not been spoken to for a while, say so; when they
   helped, suggest thanking them.

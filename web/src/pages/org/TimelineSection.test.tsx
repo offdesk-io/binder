@@ -37,3 +37,10 @@ test('without a limit every entry shows and there is no link', () => {
   expect(screen.getAllByRole('listitem')).toHaveLength(7)
   expect(screen.queryByRole('link', { name: /Show all/ })).toBeNull()
 })
+
+test('the planned steps go above the log, and show while nothing is logged', () => {
+  renderApp(<TimelineSection items={{ ...loaded, data: [] }} contacts={[]} onEdit={() => {}} planned={<p>Planned here</p>} />)
+  const planned = screen.getByText('Planned here')
+  const empty = screen.getByText('Nothing logged yet.')
+  expect(planned.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})

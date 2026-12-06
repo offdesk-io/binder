@@ -226,9 +226,11 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   value off the list stays until it is changed), `source`, `value_estimate`,
   `tags` (list), `summary` (the one text about the record: what they do and where
   things stand), `works_at` (a referrer only: where the person works, as free text,
-  or null), `next_step`, `next_step_due`, `introduced_by_id`,
+  or null), `next_step`, `next_step_due`, `steps`, `introduced_by_id`,
   `introduced_by`, `introduced`, `won_at`, `person`, `last_contact`,
-  `created_at`, `updated_at`, `updated_by`. `won_at` is when the record was
+  `created_at`, `updated_at`, `updated_by`. `steps` lists the record's planned
+  steps (below), the next one first, and `next_step` and `next_step_due` are
+  that first step's text (null when it has none) and due date. `won_at` is when the record was
   last moved to `won`, or null if it never was. `introduced_by` is the partner or
   referrer who introduced a lead or client, as `{id, slug, name, kind}`, or
   null. `introduced` lists the leads and clients a partner or referrer
@@ -288,6 +290,24 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   `id`, `org_id`, `type`, `happened_at`, `summary`, `next_step`,
   `next_step_due`, `contact_ids`, `author_email`, `created_at`, `updated_at`,
   `updated_by`.
+- **Planned step** (`POST /api/orgs/{id}/steps`, `PATCH` and `DELETE /api/steps/{id}`,
+  `POST /api/steps/{id}/done`): something still to do for the record, several
+  written ahead. `id`, `org_id`, `type` (one of meta's `interaction_types`; a
+  POST without one makes a `note`), `text` (up to 1000 characters, never empty
+  on a POST or PATCH), `due` (a date, or null), `created_at`, `updated_at`,
+  `updated_by`. The steps run dated before undated, earliest due first, then
+  oldest, and the first is the record's next step: a write that changes which
+  step that is, or its text or date, copies it into the organisation's
+  `next_step` and `next_step_due` and moves the organisation's `updated_at`.
+  POST answers 201 with the step, PATCH (with the step's `updated_at`, 409 with
+  `current` when stale) answers the step, and DELETE answers 204. **Done**
+  (`{updated_at}`, the step's) logs it and deletes it in one write, as for Mark
+  done below, and answers the organisation. The organisation's own
+  `next_step` and `next_step_due`, on POST or PATCH, write its first step:
+  they change it, make one (a note) when there is none, and clearing both
+  deletes it, so the step after it becomes the next. A step made from a due
+  date alone has an empty `text`, cannot be marked done, and reads as a null
+  `next_step`.
 - **Status change** (`/api/orgs/{id}/status-history`): `id`, `org_id`,
   `from_status`, `to_status`, `at`, `by_email`.
 - **Bench task** (`GET /api/orgs/{id}/work`, answering a **Work** record):
@@ -338,9 +358,11 @@ status history records the move. Becoming a partner clears
 `introduced_by_id`. A partner that becomes a lead or client stops introducing:
 the records it introduced lose their link, and their `updated_at` moves on.
 
-**Mark done** (`POST /api/orgs/{id}/next-step/done`, `{updated_at}`): in one
-write, logs an interaction of type `note` with the summary `Done: <next step>`,
-dated now and authored by the caller, and clears `next_step` and
+**Mark done** (`POST /api/orgs/{id}/next-step/done`, `{updated_at}`, the
+organisation's): in one write, logs the first planned step as an interaction
+of the step's type (a `note` for every step carried over by migration 014)
+with the summary `Done: <next step>`, dated now and authored by the caller,
+and deletes it, so the step after it, if any, becomes `next_step` and
 `next_step_due`. Answers the organisation. A stale `updated_at` is 409 with
 `current`, and a record with no next step is 422.
 

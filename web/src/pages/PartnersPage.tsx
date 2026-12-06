@@ -23,6 +23,8 @@ import { COMPANY_HEADS, REFERRER_HEADS, TableHead } from './pipeline/TableHead'
 type View = 'list' | 'columns'
 const VIEW_KEY = 'binder.partners.view'
 const VIEWS: readonly View[] = ['list', 'columns']
+const KIND_KEY = 'binder.partners.kind'
+const KINDS: readonly IntroducerKind[] = ['partner', 'referrer']
 
 const WORDS: Record<IntroducerKind, { title: string; noun: string; one: string }> = {
   partner: { title: 'Partners', noun: 'partners', one: 'partner' },
@@ -61,7 +63,7 @@ function useGroup(kind: IntroducerKind) {
   return { kind, orgs, put, move, moveError, clearError: () => setMoveError(undefined) }
 }
 
-/** Partners and referrers, the two kinds that introduce work: a group each, over its own stages, as a list or a board. */
+/** Partners and referrers, the two kinds that introduce work: one group at a time, over its own stages, as a list or a board. */
 export function PartnersPage() {
   const { meta, me } = useSession()
   const phone = useIsPhone()
@@ -71,6 +73,7 @@ export function PartnersPage() {
   const [owner, setOwner] = useOwnerFilter()
   const [find, setFind] = useState('')
   const [view, setView] = useState<View>(() => readChoice(VIEW_KEY, VIEWS, 'list'))
+  const [kind, setKind] = useState<IntroducerKind>(() => readChoice(KIND_KEY, KINDS, 'partner'))
   const drawer = useOrgDrawer()
   const clearErrors = () => groups.forEach((g) => g.clearError())
 
@@ -80,12 +83,27 @@ export function PartnersPage() {
     writeChoice(VIEW_KEY, v)
   }
 
+  function chooseKind(k: IntroducerKind) {
+    setKind(k)
+    clearErrors()
+    writeChoice(KIND_KEY, k)
+  }
+
   // A failed move's message belongs to the board behind; opening a record moves on from it.
   useEffect(() => { if (drawer.slug) clearErrors() }, [drawer.slug])
+
+  // A record of the other kind brings its group with it, once the lists are in.
+  const loaded = !!partners.orgs.data && !!referrers.orgs.data
+  useEffect(() => {
+    if (!drawer.slug || !loaded) return
+    const other = groups.find((g) => g.kind !== kind)
+    if (other?.orgs.data?.some((o) => o.slug === drawer.slug)) chooseKind(other.kind)
+  }, [drawer.slug, loaded])
 
   /** A new organisation goes under its stage and opens in the drawer, with the filters cleared enough to show its row. */
   function created(o: Org) {
     groups.forEach((g) => g.put(o))
+    if (o.kind === 'partner' || o.kind === 'referrer') chooseKind(o.kind)
     setFind('')
     drawer.open(o.slug, byOwner([o], owner).length === 0 ? ['owner'] : [])
   }
@@ -94,6 +112,7 @@ export function PartnersPage() {
   const error = partners.orgs.error ?? referrers.orgs.error
   if (error) return <Alert tone="error">{error.message}</Alert>
   if (!partners.orgs.data || !referrers.orgs.data) return <Loading />
+  const g = groups.find((x) => x.kind === kind) ?? partners
   const filtering = owner !== '' || find.trim() !== ''
 
   return (
@@ -101,7 +120,9 @@ export function PartnersPage() {
       <h1 className="tn-custom-sr-only">Partners &amp; referrers</h1>
       <div className="tn-custom-filterbar">
         <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
-          options={ownerOptions([...partners.orgs.data, ...referrers.orgs.data], me.email, owner, meta.owners)} />
+          options={ownerOptions(g.orgs.data ?? [], me.email, owner, meta.owners)} />
+        <SegmentedControl aria-label="Kind" value={kind} onChange={chooseKind}
+          options={[{ value: 'partner', label: 'Partners' }, { value: 'referrer', label: 'Referrers' }]} />
         <SegmentedControl aria-label="View" value={view} onChange={chooseView}
           options={[{ value: 'list', label: 'List' }, { value: 'columns', label: 'Board' }]} />
         <div className="tn-custom-filterbar-end">
@@ -109,7 +130,7 @@ export function PartnersPage() {
             value={find} onChange={(e) => setFind(e.target.value)} />
         </div>
       </div>
-      {groups.map((g) => {
+      {[g].map((g) => {
         const { title, noun, one } = WORDS[g.kind]
         const shown = byOwner(g.orgs.data ?? [], owner).filter((o) => matchesText(o, find))
         const byStage = stages(shown, statusesOf(meta, g.kind))

@@ -67,14 +67,14 @@ def test_done_needs_x_binder(make_client):
 
 
 def test_a_failed_clear_leaves_no_note(client, org, monkeypatch):
-    from binder.repo import orgs
+    from binder.repo import steps
 
     before = _with_step(client, org)
 
     def broken(*args):
         raise RuntimeError("disk full")
 
-    monkeypatch.setattr(orgs, "clear_next_step", broken)
+    monkeypatch.setattr(steps, "sync", broken)
     try:
         _done(client, before, before["updated_at"])
     except RuntimeError:

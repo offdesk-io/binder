@@ -228,7 +228,9 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
     days in `tz`): every organisation's next step due then, and every interaction
     that happened then, on records of every kind. `items` are oldest day first,
     next steps before interactions on a day, then by time and name. `overdue` is
-    true for a next step due before today on a record not in NOT_CHASED. `undated`
+    true for a next step due before today on a record not in NOT_CHASED.
+    `updated_at` is the organisation's on a next step (what "done" must send back)
+    and null on an interaction. `undated`
     lists every next step with no due date, A to Z, whatever the range. `today`
     is the date now in `tz`, so the page and the server agree on what is past."""
     first, last = datetime.date.fromisoformat(since), datetime.date.fromisoformat(until)
@@ -248,12 +250,12 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
     org = "o.id AS org_id, o.name AS org_name, o.slug AS org_slug, o.owner_email"
     items = []  # type: List[Dict[str, Any]]
     for r in conn.execute(
-            "SELECT %s, o.status, o.next_step, o.next_step_due FROM organisations o "
-            "WHERE o.next_step_due BETWEEN ? AND ?" % org, (since, until)):
+            "SELECT %s, o.status, o.next_step, o.next_step_due, "
+            "o.updated_at FROM organisations o WHERE o.next_step_due BETWEEN ? AND ?" % org, (since, until)):
         d = dict(r)
         due, step, status = d.pop("next_step_due"), d.pop("next_step"), d.pop("status")
         items.append(dict(d, kind="next_step", id=d["org_id"], date=due, text=step, type=None, at=None,
-                          overdue=due < today and status not in NOT_CHASED))
+                          updated_at=d.pop("updated_at"), overdue=due < today and status not in NOT_CHASED))
     for r in conn.execute(
             "SELECT %s, i.id, i.type, i.summary, i.happened_at FROM interactions i "
             "JOIN organisations o ON o.id = i.org_id WHERE i.happened_at >= ? AND i.happened_at < ?" % org,
@@ -261,7 +263,7 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
         d = dict(r)
         at, summary = d.pop("happened_at"), d.pop("summary")
         day = datetime.datetime.fromisoformat(at).astimezone(zone).date().isoformat()
-        items.append(dict(d, kind="interaction", date=day, text=summary, at=at, overdue=False))
+        items.append(dict(d, kind="interaction", date=day, text=summary, at=at, updated_at=None, overdue=False))
     items.sort(key=lambda x: (x["date"], x["kind"] != "next_step", x["at"] or "", x["org_name"].lower(), x["id"]))
     undated = [dict(r) for r in conn.execute(
         "SELECT %s, o.next_step AS text FROM organisations o "

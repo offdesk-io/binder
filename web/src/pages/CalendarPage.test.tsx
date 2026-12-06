@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -18,12 +18,12 @@ afterEach(() => {
 
 function item(o: Partial<CalendarItem>): CalendarItem {
   return {
-    kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', at: '2026-12-01T10:00:00.000000+00:00',
+    kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', at: '2026-12-01T10:00:00.000000+00:00', updated_at: null,
     org_id: 1, org_name: 'Acme', org_slug: 'acme', owner_email: 'ana@example.com', overdue: false, ...o,
   }
 }
 
-const step = (o: Partial<CalendarItem>) => item({ kind: 'next_step', type: null, at: null, text: 'Send it', ...o })
+const step = (o: Partial<CalendarItem>) => item({ kind: 'next_step', type: null, at: null, updated_at: '2026-11-30T09:00:00.000000+00:00', text: 'Send it', ...o })
 
 const FEED: CalendarFeed = {
   today: '2026-12-03',
@@ -31,7 +31,7 @@ const FEED: CalendarFeed = {
     step({ id: 4, date: '2026-12-01', org_name: 'Late Co', org_slug: 'late', overdue: true }),
     item({ id: 1, date: '2026-12-02', org_name: 'Past Co' }),
     item({ id: 2, date: '2026-12-03', org_name: 'Today Co', type: 'meeting' }),
-    step({ id: 5, date: '2026-12-15', org_name: 'Soon Co', owner_email: 'rui@example.com' }),
+    step({ id: 5, org_id: 5, date: '2026-12-15', org_name: 'Soon Co', owner_email: 'rui@example.com' }),
     item({ id: 3, date: '2026-12-20', org_name: 'Later Co', type: 'email' }),
   ],
   undated: [
@@ -68,6 +68,50 @@ test('items say what they are, and only an overdue next step says Overdue', asyn
   expect(within(await entry('Past Co')).getByText('Call')).toBeInTheDocument()
   expect(within(await entry('Today Co')).getByText('Meeting')).toBeInTheDocument()
   expect(screen.getAllByText('Overdue')).toHaveLength(1)
+})
+
+test('each card is one line: the time first on a logged item, then what it is, the organisation and its text', async () => {
+  routes()
+  renderApp(<CalendarPage />, '/calendar')
+  expect((await entry('Today Co')).textContent).toMatch(/^\d\d:\d\dMeeting > Today Co > Talked$/)
+  expect((await entry('Soon Co')).textContent).toBe('Next step > Soon Co > Send it')
+  expect((await entry('Late Co')).textContent).toBe('OverdueNext step > Late Co > Send it')
+})
+
+test('a next step has a checkbox beside its card, and a logged item has none', async () => {
+  routes()
+  renderApp(<CalendarPage />, '/calendar')
+  const card = await entry('Soon Co')
+  const box = screen.getByRole('checkbox', { name: 'Mark done: Soon Co' })
+  expect(card.contains(box)).toBe(false)
+  expect(box.parentElement).toBe(card.parentElement)
+  expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+})
+
+test('ticking a next step marks it done with the updated_at it came with, then reloads the calendar', async () => {
+  const user = userEvent.setup()
+  let feed = FEED
+  const calls = routes({
+    [MONTH]: () => feed,
+    'POST /api/orgs/5/next-step/done': () => { feed = { ...FEED, items: FEED.items.filter((i) => i.id !== 5 || i.kind !== 'next_step') }; return org() },
+  })
+  renderApp(<CalendarPage />, '/calendar')
+  await user.click(await screen.findByRole('checkbox', { name: 'Mark done: Soon Co' }))
+  await waitFor(() => expect(screen.queryByText('Soon Co')).toBeNull())
+  const post = calls.find((c) => c.key === 'POST /api/orgs/5/next-step/done')
+  expect(post).toBeTruthy()
+  expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1)
+})
+
+test('a conflict just reloads the calendar', async () => {
+  const user = userEvent.setup()
+  const calls = routes({
+    'POST /api/orgs/5/next-step/done': () => new Response(JSON.stringify({ detail: 'Changed', current: org() }), { status: 409 }),
+  })
+  renderApp(<CalendarPage />, '/calendar')
+  await user.click(await screen.findByRole('checkbox', { name: 'Mark done: Soon Co' }))
+  await waitFor(() => expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1))
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 test('a past next step the API does not call overdue has no label and is not faded', async () => {

@@ -40,10 +40,12 @@ def test_calendar_holds_next_steps_and_interactions_of_every_kind_and_type(clien
     ]
     assert feed["items"][0] == {
         "kind": "next_step", "id": bolt["id"], "date": "2026-12-01", "text": None, "type": None, "at": None,
-        "org_id": bolt["id"], "org_name": "Bolt", "org_slug": bolt["slug"], "owner_email": None, "overdue": True}
+        "updated_at": bolt["updated_at"], "org_id": bolt["id"], "org_name": "Bolt", "org_slug": bolt["slug"],
+        "owner_email": None, "overdue": True}
     call = feed["items"][3]
     assert call["text"] == "Talked" and call["at"] == "2026-12-10T10:00:00.000000+00:00"
     assert call["org_id"] == referrer["id"] and call["owner_email"] == "ana@example.com"
+    assert call["updated_at"] is None
     assert {lead["id"], partner["id"]} <= {i["org_id"] for i in feed["items"]}
 
 
@@ -116,3 +118,15 @@ def test_calendar_route_refuses_a_bad_range(client):
 
 def test_calendar_needs_sign_in(make_client):
     assert make_client().get("/api/calendar?from=2026-12-01&to=2026-12-31").status_code == 401
+
+
+def test_a_next_step_carries_the_updated_at_that_mark_done_takes(client):
+    org = _new(client, "Acme Studio", next_step="Send the quote", next_step_due="2026-12-10")
+    step = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")["items"][0]
+    assert step["updated_at"] == org["updated_at"]
+    r = client.post("/api/orgs/%d/next-step/done" % org["id"], json={"updated_at": step["updated_at"]})
+    assert r.status_code == 200, r.text
+    after = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")["items"]
+    assert [i["kind"] for i in after] == ["interaction"]
+    stale = client.post("/api/orgs/%d/next-step/done" % org["id"], json={"updated_at": step["updated_at"]})
+    assert stale.status_code == 409

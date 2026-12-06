@@ -1,11 +1,13 @@
 import { Alert, Button, CalendarView, ColumnEmpty, Dropdown, SegmentedControl } from '@tiagopedras/tenon'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { CalendarItem } from '../api/types'
 import { useSession } from '../app/session'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
-import { label, todayIso } from '../lib/format'
+import { clock, label, todayIso } from '../lib/format'
 import { dayName, monthDays, monthName, monthOf, shiftMonth } from '../lib/months'
 import { openInPlace } from '../lib/openInPlace'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
@@ -29,27 +31,43 @@ const NOTHING: Record<Show, string> = {
 }
 const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
 
-/** One thing on a day: what it is (Next step, or the interaction's type), the organisation, and its text. Only a
- * logged interaction before today is faded. A next step the API marks overdue says so. */
-function Event({ item, today, onOpen }: { item: CalendarItem; today: string; onOpen: (slug: string) => void }) {
+type Open = (slug: string) => void
+/** Marks a next step done; the page reloads after, whatever the answer. */
+type Finish = (item: CalendarItem) => void
+
+/** One thing on a day, as one wrapping line: Overdue and the time of day first when there are any (only a logged
+ * interaction has a time), then what it is (Next step, or the interaction's type), the organisation, and its text.
+ * Only a logged interaction before today is faded. A next step the API marks overdue says so, and every next step
+ * starts with a checkbox that marks it done, beside the card's button. */
+function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: string; onOpen: Open; onDone: Finish }) {
   const step = item.kind === 'next_step'
   const past = !step && item.date < today
-  return (
+  const time = clock(item.at)
+  const sep = <span className="tn-custom-event-sep" aria-hidden="true"> &gt; </span>
+  const card = (
     <button type="button" className={past ? 'tn-custom-event tn-custom-event-past' : 'tn-custom-event'}
       data-org-open={item.org_slug} onClick={() => onOpen(item.org_slug)}>
-      <span className="tn-custom-event-label">
-        <span>{step ? 'Next step' : label(item.type ?? '')}</span>
-        {item.overdue && <span className="tn-custom-event-overdue">Overdue</span>}
-      </span>
+      {item.overdue && <span className="tn-custom-event-overdue">Overdue</span>}
+      {time && <span className="tn-custom-event-time">{time}</span>}
+      <span className="tn-custom-event-label">{step ? 'Next step' : label(item.type ?? '')}</span>
+      {sep}
       <span className="tn-custom-event-org">{item.org_name}</span>
-      {item.text && <span className="tn-custom-clamp">{item.text}</span>}
+      {item.text && <>{sep}<span className="tn-custom-event-text">{item.text}</span></>}
     </button>
+  )
+  if (!step) return card
+  return (
+    <div className="tn-custom-event-row">
+      <input type="checkbox" className="tn-custom-event-check" checked={false}
+        aria-label={`Mark done: ${item.org_name}`} onChange={() => onDone(item)} />
+      {card}
+    </div>
   )
 }
 
 /** The phone's month: seven columns don't fit, so the days with something on them are listed, oldest first. The items
  * arrive in day order. */
-function DayList({ month, items, today, onOpen }: { month: string; items: CalendarItem[]; today: string; onOpen: (slug: string) => void }) {
+function DayList({ month, items, today, onOpen, onDone }: { month: string; items: CalendarItem[]; today: string; onOpen: Open; onDone: Finish }) {
   const days = Array.from(new Set(items.map((i) => i.date)))
   return (
     <section className="tn-stack" aria-labelledby="month">
@@ -58,7 +76,7 @@ function DayList({ month, items, today, onOpen }: { month: string; items: Calend
         <section key={d} className={d === today ? 'tn-custom-day tn-custom-day-today' : 'tn-custom-day'} aria-labelledby={`day-${d}`}>
           <h3 id={`day-${d}`} className="tn-custom-day-name">{dayName(d)}{d === today && ' · Today'}</h3>
           <ul className="tn-custom-day-items">
-            {items.filter((i) => i.date === d).map((i) => <li key={key(i)}><Event item={i} today={today} onOpen={onOpen} /></li>)}
+            {items.filter((i) => i.date === d).map((i) => <li key={key(i)}><Event item={i} today={today} onOpen={onOpen} onDone={onDone} /></li>)}
           </ul>
         </section>
       ))}
@@ -94,6 +112,23 @@ export function CalendarPage() {
   const show = (next: string) => keep('month', next, thisMonth)
 
   const reload = () => { feed.reload(); orgs.reload() }
+  // A next step's checkbox does the drawer's Mark done. No undo: the log entry can be edited in the timeline. A 409
+  // means the record changed since the page loaded, so the reload shows what it is now.
+  const [failed, setFailed] = useState<string>()
+  const [marking, setMarking] = useState(false)
+  async function markDone(item: CalendarItem) {
+    if (marking || !item.updated_at) return
+    setMarking(true)
+    setFailed(undefined)
+    try {
+      await api.nextStepDone(item.org_id, { updated_at: item.updated_at })
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 409)) setFailed(e instanceof Error ? e.message : String(e))
+    } finally {
+      setMarking(false)
+      reload()
+    }
+  }
   const items = byOwner(feed.data?.items ?? [], owner).filter((i) => shows(showing, i))
   // Only next steps can be without a date.
   const undated = showing === 'logged' ? [] : byOwner(feed.data?.undated ?? [], owner)
@@ -112,13 +147,14 @@ export function CalendarPage() {
           <Button size="sm" variant="secondary" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
         </div>
       </div>
+      {failed && <Alert tone="error">{failed}</Alert>}
       {feed.error ? (
         <Alert tone="error">{feed.error.message}</Alert>
       ) : (
         <>
           {/* The month is drawn at once and filled when the answer is in. */}
           {phone ? (
-            <DayList month={month} items={items} today={today} onOpen={drawer.open} />
+            <DayList month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
           ) : (
             <CalendarView
               items={items}
@@ -127,7 +163,7 @@ export function CalendarPage() {
               layout="stack"
               getKey={key}
               getDate={(i) => i.date}
-              renderItem={(i) => <Event item={i} today={today} onOpen={drawer.open} />}
+              renderItem={(i) => <Event item={i} today={today} onOpen={drawer.open} onDone={markDone} />}
             />
           )}
           {!feed.data ? (

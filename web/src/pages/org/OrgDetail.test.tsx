@@ -341,3 +341,18 @@ test('typing again with the warning showing, Mark done warns again and marks not
   expect(button.compareDocumentPosition(screen.getByText(/Not marked done yet/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(calls.map((c) => c.key)).not.toContain('POST /api/orgs/1/next-step/done')
 })
+
+test('in the drawer, ticking a planned step reloads the record and the timeline', async () => {
+  const user = userEvent.setup()
+  const step = { id: 4, org_id: 1, type: 'call', text: 'Call Bo', due: null, created_at: AT, updated_at: AT, updated_by: 'ana@example.com' }
+  let loads = 0
+  const calls = stubFetch({
+    ...detailRoutes,
+    'GET /api/orgs/by-slug/acme': () => (loads++ === 0 ? org({ next_step: 'Call Bo', steps: [step] }) : org()),
+    'POST /api/steps/4/done': () => org(),
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  await user.click(await screen.findByRole('checkbox', { name: 'Mark done: Call Bo' }))
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Mark done: Call Bo' })).toBeNull())
+  expect(calls.filter((c) => c.key === 'GET /api/orgs/1/timeline')).toHaveLength(2)
+})

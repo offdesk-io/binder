@@ -195,6 +195,13 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-entry { display: flex; flex-direction: column; gap: var(--tenon-dimension-050); min-width: 0; }
 .tn-custom-entry-meta { flex: 1 1 auto; min-width: 0; color: var(--tenon-text-faint); overflow-wrap: anywhere; }
 
+/* Planned steps, above the log in the Timeline: a tick, then the step as an entry. A rule under them parts the plan
+   from the history. */
+.tn-custom-planned { padding-bottom: var(--tenon-dimension-150); margin-bottom: var(--tenon-dimension-150); border-bottom: var(--tenon-dimension-012) solid var(--tenon-stroke-subtle); }
+.tn-custom-step-row { display: flex; align-items: flex-start; gap: var(--tenon-dimension-100); min-width: 0; }
+.tn-custom-step-row > .tn-custom-entry { flex: 1 1 auto; }
+.tn-custom-step-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tenon-dimension-100); }
+
 /* A fixed action bar at the foot of the organisation page on a phone. */
 .tn-custom-bar {
   position: fixed; left: 0; right: 0; bottom: 56px; z-index: 9;

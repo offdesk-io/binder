@@ -6,7 +6,7 @@ export function org(o: Partial<Org> = {}): Org {
   return {
     id: 1, slug: 'acme', name: 'Acme', kind: 'lead', status: 'lead', website: null, sector: null,
     size: null, location: null, phone: null, owner_email: 'ana@example.com', source: null, value_estimate: null,
-    tags: [], summary: null, next_step: null, next_step_due: null, introduced_by_id: null, introduced_by: null,
+    tags: [], summary: null, next_step: null, next_step_due: null, steps: [], introduced_by_id: null, introduced_by: null,
     introduced: [], won_at: null, works_at: null, person: null, last_contact: null,
     created_at: AT, updated_at: AT, updated_by: 'ana@example.com', ...o,
   }

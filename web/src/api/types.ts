@@ -42,8 +42,12 @@ export interface Org {
   value_estimate: number | null
   tags: string[]
   summary: string | null
+  /** The first planned step's text and due date (`steps[0]`), kept in step by the API. Writing them changes that
+   * step, makes one when there is none, and clearing both deletes it. */
   next_step: string | null
   next_step_due: string | null
+  /** Every planned step still to do, the next one first: dated before undated, earliest due, then oldest. */
+  steps: Step[]
   /** Set only on a lead or client. `introduced_by` is the same record, named. */
   introduced_by_id: number | null
   introduced_by: Introducer | null
@@ -56,6 +60,19 @@ export interface Org {
   /** A referrer's own details, kept on its primary contact. Null for every other kind. */
   person: Person | null
   last_contact: string | null
+  created_at: string
+  updated_at: string
+  updated_by: string
+}
+
+/** A planned step. Ticking it logs it in the timeline as an interaction of its type, "Done: <text>", and deletes
+ * it. `text` is '' only for a step made from a due date alone. */
+export interface Step {
+  id: number
+  org_id: number
+  type: string
+  text: string
+  due: string | null
   created_at: string
   updated_at: string
   updated_by: string
@@ -327,8 +344,28 @@ export interface Who {
 /* Request bodies. A PATCH carries the updated_at it loaded and only the
  * fields that changed. */
 
-/** Marks the next step done: it is logged as a note and cleared. */
+/** Marks the next step (the first planned step) done, against the organisation's updated_at: it is logged and
+ * deleted, and the step after it becomes the next step. */
 export interface NextStepDone {
+  updated_at: string
+}
+
+/** A new planned step; its type is a note when left out. */
+export interface StepInput {
+  type?: string
+  text: string
+  due?: string | null
+}
+
+export interface StepPatch {
+  updated_at: string
+  type?: string
+  text?: string
+  due?: string | null
+}
+
+/** Ticks a planned step, against its own updated_at. */
+export interface StepDone {
   updated_at: string
 }
 

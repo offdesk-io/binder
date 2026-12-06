@@ -37,6 +37,15 @@ test('writes go to the right place with the right method', async () => {
   expect(calls()).toEqual(['PATCH /api/orgs/3', 'POST /api/orgs/3/interactions', 'DELETE /api/contacts/9'])
 })
 
+test('planned step routes', async () => {
+  const calls = capture()
+  await api.addStep(3, { text: 'Call Bo' })
+  await api.patchStep(8, { updated_at: 'x', due: null })
+  await api.stepDone(8, { updated_at: 'x' })
+  await api.deleteStep(8)
+  expect(calls()).toEqual(['POST /api/orgs/3/steps', 'PATCH /api/steps/8', 'POST /api/steps/8/done', 'DELETE /api/steps/8'])
+})
+
 test('research and summarise routes', async () => {
   const calls = capture()
   await api.orgResearch(3)

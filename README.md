@@ -387,6 +387,7 @@ a status change can share an `id`.
   interaction's, with its `type` and `at`), on records of every kind. Each has
   `date` (its day), `text` (the next step, which can be null, or the summary),
   `org_id`, `org_name`, `org_slug`, `owner_email` (the organisation's) and
+  `updated_at` (the organisation's on a next step, null on an interaction) and
   `overdue` (bool: true for a next step due before today, unless its record is
   a lead still in `lead`, or is `lost`, `parked` or `dropped`; the page labels
   those Overdue, and fades only interactions before today).

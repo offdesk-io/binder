@@ -51,3 +51,18 @@ test('the calendar shows a next step and a logged call, and opens the organisati
   await page.getByRole('button', { name: 'Today' }).click()
   await expect(items).toHaveCount(2)
 })
+
+test('a next step is ticked off from its card, and the card reads as one line', async ({ page, request }, info) => {
+  const name = unique('Tick Studio')
+  await newOrg(request, name, { next_step: 'Send the quote', next_step_due: today() })
+  await page.goto('/calendar')
+  const card = page.getByRole('button').filter({ hasText: name })
+  await expect(card).toHaveText(`Next step > ${name} > Send the quote`)
+  await page.screenshot({ path: `test-results/shots/calendar-line-${info.project.name}.png`, fullPage: true })
+  await page.getByRole('checkbox', { name: `Mark done: ${name}` }).click()
+  await expect(page.getByRole('checkbox', { name: `Mark done: ${name}` })).toHaveCount(0)
+  // The step is gone and its log entry, "Done: ...", is on today.
+  await expect(card).toHaveCount(1)
+  await expect(card).toContainText('Note')
+  await expect(card).toContainText('Done: Send the quote')
+})

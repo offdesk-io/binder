@@ -93,6 +93,13 @@ export function fromLocalInput(value: string): string {
   return new Date(value).toISOString()
 }
 
+/** A stored time moved to another day, `YYYY-MM-DD`, keeping its time of day in the browser's zone. UTC ISO. */
+export function onDay(iso: string, newDay: string): string {
+  const t = parse(iso)
+  const [y, m, d] = newDay.split('-').map(Number)
+  return new Date(y, m - 1, d, t.getHours(), t.getMinutes(), t.getSeconds(), t.getMilliseconds()).toISOString()
+}
+
 /** The name part of an email, which is how people are shown in v1. */
 export function person(email: string | null | undefined): string {
   return email ? email.split('@')[0] : 'Nobody'

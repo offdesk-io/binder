@@ -252,8 +252,9 @@ export interface CalendarItem extends CalendarOrg {
   text: string | null
   type: string | null
   at: string | null
-  /** A next step's organisation's `updated_at`, which marking it done sends back; null on an interaction. */
-  updated_at: string | null
+  /** The `updated_at` a change sends back: the organisation's on a next step (marking it done, a new due date), the
+   * interaction's own on an interaction (a new date). */
+  updated_at: string
   /** True for a next step due before today, unless its record is in the lead backlog, lost, parked or dropped. */
   overdue: boolean
 }

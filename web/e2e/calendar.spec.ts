@@ -87,3 +87,23 @@ test('a busy day folds behind See all and opens in place', async ({ page, reques
   await page.getByRole('button', { name: 'Show fewer' }).click()
   await expect(shown).toHaveCount(3)
 })
+
+test('a next step dragged to another day changes its due date', async ({ page, request }, info) => {
+  test.skip(info.project.name === 'phone', 'the phone lists days and cannot drag')
+  // A month of its own, so the other tests' items are not on these days.
+  const name = unique('Drag Studio')
+  const org = await newOrg(request, name, { next_step: 'Move me', next_step_due: '2031-04-10' })
+  await page.goto('/calendar?month=2031-04')
+  const card = page.getByRole('button').filter({ hasText: name })
+  await expect(card).toHaveCount(1)
+  // The keyboard way: Space picks the card up, an arrow carries it a day, Space puts it down.
+  await card.locator('xpath=ancestor::li[contains(@class, "tenon-calendar-view__item")]').focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await (await request.get(`/api/orgs/${org.id}`)).json()).next_step_due).toBe('2031-04-12')
+  // The card now sits on the 12th.
+  await expect(page.locator('td[data-day="2031-04-12"]').getByRole('button').filter({ hasText: name })).toHaveCount(1)
+  await expect(page.locator('td[data-day="2031-04-10"]').getByRole('button').filter({ hasText: name })).toHaveCount(0)
+})

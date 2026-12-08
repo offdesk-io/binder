@@ -225,6 +225,17 @@ a.tenon-button:hover { text-decoration: none; }
 
 /* Research brief: sub-sections, lists and the people with their actions. */
 /* A small heading over a group of lines, in the research brief and the Work section. */
+/* The research's news, needs and questions: three across when the space they sit in is wide, one column when it is
+   narrow. The container is the section, so a drawer reads the same on any screen. Long words wrap. */
+.tn-custom-brief { container-type: inline-size; min-width: 0; }
+.tn-custom-brief-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tenon-dimension-150); }
+@container (min-width: 700px) { .tn-custom-brief-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* The drawer's body is a flex column, whose children would otherwise size to their longest unbroken text and push past
+   the right edge. */
+.tenon-drawer__body > * { min-width: 0; max-width: 100%; }
+.tenon-drawer__body { overflow-wrap: break-word; }
+
 .tn-custom-part { display: flex; flex-direction: column; gap: var(--tenon-dimension-050); min-width: 0; }
 .tn-custom-tight { margin: 0; padding-left: var(--tenon-dimension-200); display: flex; flex-direction: column; gap: var(--tenon-dimension-025); }
 .tn-custom-tight li { overflow-wrap: anywhere; }

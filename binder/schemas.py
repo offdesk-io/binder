@@ -177,6 +177,7 @@ class ContactCreate(_Body):
     notes: Optional[str] = None
     is_primary: bool = False
     relationship: Optional[str] = None
+    preferred_channel: Optional[str] = None
     connector: bool = False
     postal_address: Optional[str] = Field(default=None, max_length=1000)
 
@@ -194,6 +195,7 @@ class ContactPatch(_Body):
     notes: Optional[str] = None
     is_primary: Optional[bool] = None
     relationship: Optional[str] = None
+    preferred_channel: Optional[str] = None
     connector: Optional[bool] = None
     postal_address: Optional[str] = Field(default=None, max_length=1000)
 

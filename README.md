@@ -283,7 +283,8 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
 - **Contact** (`/api/orgs/{id}/contacts`, `/api/contacts/{id}`): `id`,
   `org_id`, `org_name`, `org_slug`, `name`, `role`, `email`, `phone`,
   `linkedin_url`, `notes`, `is_primary` (bool), `relationship` (or null),
-  `connector` (bool: starred as a key connector), `postal_address` (or null,
+  `preferred_channel` (how they want to be reached: one of meta's `channels`,
+  or null; anything else is 422), `connector` (bool: starred as a key connector), `postal_address` (or null,
   up to 1000 characters), `is_referrer` (bool, read only: this is a referrer's
   own person), `created_at`, `updated_at`, `updated_by`. The list and the
   single contact return the same fields. POST and PATCH take `connector` and
@@ -474,7 +475,7 @@ contact_ids}`. It saves nothing. Values the model got wrong are dropped:
 
 `GET /api/meta` returns `kinds`, `lead_statuses`, `open_lead_statuses`,
 `client_statuses`, `partner_statuses`, `referrer_statuses`,
-`interaction_types`, `relationships` and `sectors`, from
+`interaction_types`, `relationships`, `channels` and `sectors`, from
 `binder/statuses.py`, and `owners`, a list of `{email, name}` from
 `BINDER_OWNERS`. `ai` is true when the server can run research and summarise; when it is false, those routes answer 503. `bench` is true when Bench is connected; when it is false, the work route answers 404 and the Work section is hidden. Status moves are unordered within a kind: a lead can go
 to any lead status (`dropped` closes a lead we decided not to pursue), a client to any client status. Moving a lead to `won` makes

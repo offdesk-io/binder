@@ -106,6 +106,8 @@ export interface Contact {
   notes: string | null
   is_primary: boolean
   relationship: string | null
+  /** How they want to be reached: one of meta's `channels`, or null. */
+  preferred_channel: string | null
   /** Starred as a key connector. A referrer's own person is a key person without it. */
   connector: boolean
   postal_address: string | null
@@ -339,6 +341,8 @@ export interface Meta {
   referrer_statuses: string[]
   interaction_types: string[]
   relationships: string[]
+  /** How a contact can prefer to be reached. */
+  channels: string[]
   /** The sector keys; an organisation's `sector` is one of these or null. */
   sectors: string[]
   /** Who a record can be handled by. Empty when the server has none set: then only nobody. */
@@ -432,6 +436,8 @@ export interface ContactFields {
   notes: string | null
   is_primary: boolean
   relationship: string | null
+  /** How they want to be reached: one of meta's `channels`, or null. */
+  preferred_channel: string | null
   connector: boolean
   postal_address: string | null
 }

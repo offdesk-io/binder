@@ -6,7 +6,7 @@ import { brief, contact, interaction, research } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { ContactPage } from './ContactPage'
 
-const bo = contact({ role: 'CEO', email: 'bo@example.com', notes: 'Prefers mornings', relationship: 'warm' })
+const bo = contact({ role: 'CEO', email: 'bo@example.com', notes: 'Prefers mornings', relationship: 'warm', preferred_channel: 'whatsapp' })
 
 function page() {
   stubFetch({
@@ -24,6 +24,8 @@ test('shows the person, their organisation and what was logged with them', async
   expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', '/o/acme')
   expect(screen.getByText('Prefers mornings')).toBeInTheDocument()
   expect(screen.getByText('Warm')).toBeInTheDocument()
+  expect(screen.getByText('Prefers')).toBeInTheDocument()
+  expect(screen.getByText('WhatsApp')).toBeInTheDocument()
   expect(await screen.findByText('Talked budgets')).toBeInTheDocument()
 })
 

@@ -64,3 +64,17 @@ test('the postal address is on the form, and an edit sends it alone', async () =
 test('a new person starts unstarred with no address', () => {
   expect(contactBody(contactForm())).toMatchObject({ connector: false, postal_address: null })
 })
+
+test('the preferred channel is a select from the meta list, and an edit sends it alone when only it changed', async () => {
+  const user = userEvent.setup()
+  const bo = contact()
+  const calls = stubFetch({ 'PATCH /api/contacts/5': () => bo })
+  renderApp(<ContactForm open orgId={1} contact={bo} onClose={() => {}} onSaved={() => {}} />)
+  const select = screen.getByLabelText('Preferred channel')
+  expect(Array.from(select.querySelectorAll('option')).map((o) => o.textContent)).toEqual(
+    ['Not sure', 'WhatsApp', 'Email', 'LinkedIn', 'Phone'])
+  await user.selectOptions(select, 'whatsapp')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(calls[0].body).toEqual({ preferred_channel: 'whatsapp', updated_at: bo.updated_at })
+})

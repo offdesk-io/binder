@@ -35,6 +35,28 @@ def test_bad_relationship_is_422(client, org):
     assert r.status_code == 422
 
 
+def test_preferred_channel_is_saved_changed_and_cleared(client, org):
+    c = add(client, org, name="Renato", preferred_channel="whatsapp")
+    assert c["preferred_channel"] == "whatsapp"
+    assert add(client, org, name="No channel")["preferred_channel"] is None
+    r = client.patch("/api/contacts/%d" % c["id"], json={"preferred_channel": "email", "updated_at": c["updated_at"]})
+    assert r.status_code == 200 and r.json()["preferred_channel"] == "email"
+    r = client.patch("/api/contacts/%d" % c["id"], json={"preferred_channel": None, "updated_at": r.json()["updated_at"]})
+    assert r.json()["preferred_channel"] is None
+
+
+def test_bad_preferred_channel_is_422_on_create_and_patch(client, org):
+    r = client.post("/api/orgs/%d/contacts" % org["id"], json={"name": "X", "preferred_channel": "fax"})
+    assert r.status_code == 422
+    c = add(client, org, name="Y")
+    r = client.patch("/api/contacts/%d" % c["id"], json={"preferred_channel": "carrier pigeon", "updated_at": c["updated_at"]})
+    assert r.status_code == 422
+
+
+def test_meta_serves_the_channels(client):
+    assert client.get("/api/meta").json()["channels"] == ["whatsapp", "email", "linkedin", "phone"]
+
+
 def test_get_and_delete(client, org):
     c = add(client, org, name="Rui")
     assert client.get("/api/contacts/%d" % c["id"]).json()["org_name"] == "Acme Studio"

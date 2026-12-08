@@ -56,9 +56,9 @@ def test_a_v8_database_keeps_every_row(tmp_path, monkeypatch):
     _to_latest(conn, path, monkeypatch)
     assert conn.execute("PRAGMA user_version").fetchone()[0] >= 9
     after = _snapshot(conn)
-    # contacts gained two columns at the end, both empty
-    assert [r[:-2] for r in after["contacts"]] == before["contacts"]
-    assert [r[-2:] for r in after["contacts"]] == [(0, None), (0, None)]
+    # contacts gained two columns at the end, both empty (and 015's preferred channel after them, also empty)
+    assert [r[:-3] for r in after["contacts"]] == before["contacts"]
+    assert [r[-3:] for r in after["contacts"]] == [(0, None, None), (0, None, None)]
     # organisations may gain columns in later migrations (012: phone, 013: works_at), all empty here, and lose
     # empty ones (013: description), so rows are compared by column name; the search body may gain their
     # separators, so it is compared by its words

@@ -369,3 +369,9 @@ test('a referrer’s page and edit form never say organisation', async () => {
   expect(screen.getByRole('button', { name: 'Delete this person' })).toBeInTheDocument()
   expect(document.body.textContent).not.toMatch(/organisation/i)
 })
+
+test('a person\'s preferred channel is on their line under People', async () => {
+  stubs({ 'GET /api/orgs/1/contacts': () => [contact({ id: 5, name: 'Renato', email: 'renato@example.com', preferred_channel: 'whatsapp' })] })
+  page()
+  expect(await screen.findByText('renato@example.com · Prefers WhatsApp')).toBeInTheDocument()
+})

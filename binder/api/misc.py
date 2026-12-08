@@ -28,6 +28,7 @@ def meta(request: Request):
         "referrer_statuses": list(statuses.REFERRER_STATUSES),
         "interaction_types": list(statuses.INTERACTION_TYPES),
         "relationships": list(statuses.RELATIONSHIPS),
+        "channels": list(statuses.CHANNELS),
         "sectors": list(statuses.SECTORS),
         "owners": [{"email": e, "name": n} for e, n in request.app.state.settings.owners],
         "ai": request.app.state.ai is not None,

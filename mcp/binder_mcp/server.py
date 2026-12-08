@@ -63,6 +63,10 @@ CONTACT_FIELDS = {
     "phone": dict(TEXT, description="Their phone number."),
     "linkedin_url": dict(TEXT, description="Their LinkedIn profile, https://..."),
     "notes": dict(TEXT, description="Anything worth keeping about them."),
+    # Binder's own list (binder/statuses.py, CHANNELS); the MCP package does not import Binder, so it is copied here.
+    "preferred_channel": {"type": ["string", "null"], "enum": ["whatsapp", "email", "linkedin", "phone", None],
+                          "description": "The one channel they answer: whatsapp, email, linkedin or phone. "
+                                         "Or null to clear it."},
     "is_primary": {"type": "boolean", "description": "The main contact there."},
     "connector": {"type": "boolean", "description": "A key person: someone who opens doors, to thank and keep close."},
 }
@@ -90,7 +94,8 @@ TOOLS = [
         description="Find organisations in Binder by name, or by a contact, a logged interaction or a research "
                     "brief that mentions the words. Gives each one's slug, kind and stage."),
     types.Tool(name="org", annotations=READ, input_schema=_obj({"slug": SLUG}, ["slug"]),
-               description="Read one organisation: its record, stage, next step, contacts (with their ids) and "
+               description="Read one organisation: its record, stage, next step, contacts (with their ids and the "
+                           "channel each prefers, so read it before drafting outreach) and "
                            "the last five interactions. Also gives updated_at, which binder.move and "
                            "binder.next_step need."),
     types.Tool(name="pipeline", annotations=READ, input_schema=_obj(
@@ -271,6 +276,8 @@ async def org(b: Binder, args: Dict[str, Any]) -> str:
         lines.append("Contacts:")
         for c in contacts[:MAX_ROWS]:
             bits = [x for x in (c.get("role"), c.get("email"), c.get("phone")) if x]
+            if c.get("preferred_channel"):
+                bits.append("prefers %s" % c["preferred_channel"])
             if c.get("is_primary"):
                 bits.append("primary")
             if c.get("connector") or c.get("is_referrer"):

@@ -421,6 +421,11 @@ a status change can share an `id`.
   Oldest day first, next steps before interactions, then by time and name.
   `undated` is every next step with no due date, whatever the range, A to Z:
   `org_id`, `org_name`, `org_slug`, `owner_email` and `text`.
+- **Upcoming steps** (`/api/steps/upcoming?limit=10`): the Overview's Next steps.
+  Open planned steps of every organisation, overdue first, then soonest due,
+  undated last, at most `limit` (default 10, 1 to 50). Each has `id`, `type`,
+  `text` (can be empty), `due` (or null), `org_id`, `org_name`, `org_slug` and
+  `overdue` (bool, as on the calendar).
 - **Needs attention** (`/api/attention`): `{org, reasons}`, where `org` is an
   organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`. It
   holds records left hanging: leads in `contacted`, `in_conversation`

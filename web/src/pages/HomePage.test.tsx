@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { reportWindowStart } from '../lib/periods'
 import { activity, keyPerson, org, trends } from '../test/fixtures'
+import type { UpcomingStep } from '../api/types'
 import { renderApp, stubFetch } from '../test/render'
 import { HomePage } from './HomePage'
 
@@ -158,4 +159,60 @@ test('three charts sit under one period picker, 30 days by default, and the choi
   renderApp(<HomePage />)
   expect(await screen.findByRole('radio', { name: 'All' })).toBeChecked()
   localStorage.clear()
+})
+
+const step = (o: Partial<UpcomingStep> = {}): UpcomingStep => ({
+  id: 1, type: 'call', text: 'Ring about rates', due: '2000-01-01', org_id: 1, org_name: 'Acme', org_slug: 'acme', overdue: true, ...o,
+})
+
+test('Next steps sits between Needs attention and Recent activity, and lists the steps as the server ordered them', async () => {
+  stubFetch({
+    ...NO_TRENDS,
+    'GET /api/orgs': () => [],
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => [],
+    'GET /api/steps/upcoming?limit=10': () => [
+      step(),
+      step({ id: 2, org_id: 2, org_name: 'Bolt', org_slug: 'bolt', text: 'Send the deck', due: '2999-01-01', overdue: false }),
+      step({ id: 3, org_id: 3, org_name: 'Cobalt', org_slug: 'cobalt', text: 'Think about it', due: null, overdue: false }),
+    ],
+  })
+  renderApp(<HomePage />)
+  expect(await screen.findByText('Ring about rates')).toBeInTheDocument()
+  const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+  const at = heads.findIndex((h) => h?.startsWith('Next steps'))
+  expect(heads[at - 1]).toMatch(/^Needs attention/)
+  expect(heads[at + 1]).toMatch(/^Recent activity/)
+  const rows = screen.getAllByRole('link', { name: /^(Acme|Bolt|Cobalt)$/ }).map((l) => l.textContent)
+  expect(rows).toEqual(['Acme', 'Bolt', 'Cobalt'])
+  expect(screen.getByText('1 Jan 2000')).toBeInTheDocument()
+  expect(screen.getByText('No date')).toBeInTheDocument()
+  expect(screen.getByText('Send the deck')).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox')).toBeNull()
+})
+
+test('a row under Next steps opens the drawer, and an empty list says so', async () => {
+  const user = userEvent.setup()
+  const base = {
+    ...NO_TRENDS,
+    'GET /api/orgs': () => [org()],
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => [],
+  }
+  stubFetch({
+    ...base,
+    'GET /api/steps/upcoming?limit=10': () => [step()],
+    'GET /api/orgs/by-slug/acme': () => org(),
+    'GET /api/orgs/1/contacts': () => [],
+    'GET /api/orgs/1/timeline': () => [],
+    'GET /api/orgs/1/research': () => [],
+    'GET /api/orgs/1/work': () => ({ tasks: [], fetched_at: '2026-01-01T00:00:00Z', error: null, refreshing: false }),
+  })
+  const { unmount } = renderApp(<HomePage />)
+  await user.click(await screen.findByRole('link', { name: 'Acme' }))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  unmount()
+  stubFetch({ ...base, 'GET /api/steps/upcoming?limit=10': () => [] })
+  renderApp(<HomePage />)
+  expect(await screen.findByText('No steps planned.')).toBeInTheDocument()
 })

@@ -353,3 +353,41 @@ def test_trends_route(client, org):
     assert client.get("/api/trends").status_code == 200
     assert client.get("/api/trends?by=month").status_code == 422
     assert client.get("/api/trends?since=yesterday").status_code == 422
+
+
+# Upcoming steps
+
+
+def _step(client, org, text, due=None):
+    r = client.post("/api/orgs/%d/steps" % org["id"], json={"text": text, "due": due})
+    assert r.status_code == 201, r.text
+
+
+def test_upcoming_steps_run_overdue_first_then_soonest_then_undated(client):
+    a, b = _new(client, "Alpha"), _new(client, "Beta")
+    _move(client, b, status="contacted")  # a lead still in the backlog is never flagged overdue
+    _step(client, a, "undated")
+    _step(client, a, "later", "2999-01-02")
+    _step(client, b, "past", "2000-01-01")
+    _step(client, b, "soon", "2999-01-01")
+    out = feeds.upcoming_steps(db(client), today="2026-12-08")
+    assert [s["text"] for s in out] == ["past", "soon", "later", "undated"]
+    assert out[0]["org_name"] == "Beta" and out[0]["org_slug"] == b["slug"] and out[0]["overdue"] is True
+    assert [s["overdue"] for s in out[1:]] == [False, False, False]
+
+
+def test_upcoming_steps_stop_at_the_limit_and_the_route_defaults_to_ten(client):
+    o = _new(client, "Alpha")
+    for i in range(12):
+        _step(client, o, "step %d" % i, "2999-01-%02d" % (i + 1))
+    assert len(feeds.upcoming_steps(db(client), limit=3)) == 3
+    r = client.get("/api/steps/upcoming")
+    assert r.status_code == 200
+    assert [s["text"] for s in r.json()] == ["step %d" % i for i in range(10)]
+
+
+def test_an_overdue_step_on_a_lost_record_is_not_flagged(client):
+    o = _new(client, "Alpha")
+    _step(client, o, "old", "2000-01-01")
+    _move(client, o, status="lost")
+    assert feeds.upcoming_steps(db(client), today="2026-12-08")[0]["overdue"] is False

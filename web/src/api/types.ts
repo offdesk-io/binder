@@ -271,6 +271,19 @@ export interface CalendarFeed {
   undated: UndatedStep[]
 }
 
+/** An open planned step with its organisation, for the Overview's Next steps. */
+export interface UpcomingStep {
+  id: number
+  type: string
+  text: string
+  due: string | null
+  org_id: number
+  org_name: string
+  org_slug: string
+  /** True for a step due before today, unless its record is in the lead backlog, lost, parked or dropped. */
+  overdue: boolean
+}
+
 export type TrendBy = 'day' | 'week'
 
 /** Counts over time. `buckets` holds the first day of each, oldest first; every series has one number per bucket. */

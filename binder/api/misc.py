@@ -60,3 +60,8 @@ def trends(request: Request, since: Optional[datetime.date] = None, by: Literal[
 def calendar(request: Request, since: datetime.date = Query(alias="from"), until: datetime.date = Query(alias="to"),
              db: sqlite3.Connection = Depends(get_db)):
     return feeds.calendar(db, since.isoformat(), until.isoformat(), tz=request.app.state.settings.tz)
+
+
+@router.get("/steps/upcoming")
+def upcoming_steps(request: Request, limit: int = 10, db: sqlite3.Connection = Depends(get_db)):
+    return feeds.upcoming_steps(db, limit=min(max(limit, 1), 50), tz=request.app.state.settings.tz)

@@ -271,3 +271,25 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
         "WHERE o.next_step_due IS NULL AND trim(coalesce(o.next_step, '')) <> '' "
         "ORDER BY o.name COLLATE NOCASE, o.id" % org)]
     return {"today": today, "items": items, "undated": undated}
+
+
+UPCOMING_STEPS = 10  # how many open steps the Overview lists
+
+
+def upcoming_steps(conn: sqlite3.Connection, limit: int = UPCOMING_STEPS, today: Optional[str] = None,
+                   tz: str = "Europe/Lisbon") -> List[Dict[str, Any]]:
+    """The open planned steps of every organisation, overdue first, then soonest
+    due, undated last (ties by oldest step), at most `limit`. Each has the step's
+    `id`, `type`, `text` and `due`, its organisation's `org_id`, `org_name`,
+    `org_slug`, and `overdue`: true for a step due before today on a record not
+    in NOT_CHASED, as on the calendar."""
+    today = today or _today(tz)
+    out = []  # type: List[Dict[str, Any]]
+    for r in conn.execute(
+            "SELECT s.id, s.type, s.text, s.due, o.id AS org_id, o.name AS org_name, o.slug AS org_slug, o.status "
+            "FROM steps s JOIN organisations o ON o.id = s.org_id "
+            "ORDER BY s.due IS NULL, s.due, s.id LIMIT ?", (limit,)):
+        d = dict(r)
+        status = d.pop("status")
+        out.append(dict(d, overdue=d["due"] is not None and d["due"] < today and status not in NOT_CHASED))
+    return out

@@ -5,10 +5,11 @@ import { label } from '../lib/format'
 import { REPORT_WINDOWS, type ReportWindow } from '../lib/periods'
 import type { Loaded } from '../lib/useApi'
 import { Loading } from './Loading'
-import { TrendChart, type LineStyle } from './TrendChart'
+import { TrendChart, type TrendSeries } from './TrendChart'
 
 const OPTIONS = REPORT_WINDOWS.map((w) => ({ value: w.id, label: <span title={w.label}>{w.short}</span> }))
-const TYPE_STYLES: LineStyle[] = ['solid', 'dashed', 'dotted', 'dashdot']
+/** The interaction types take the chart colours after the Total's, in the order of the vocabulary. */
+const TYPE_COLOURS = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 interface Props {
   trends: Loaded<TrendsData>
@@ -32,24 +33,24 @@ export function Trends({ trends, period, onPeriod }: Props) {
           <TrendChart
             title="Leads into clients" by={d.by} buckets={d.buckets} under={d.leads.forward}
             series={[
-              { name: 'Won', style: 'main', values: d.leads.won },
-              { name: 'Any step forward', style: 'dashed', values: d.leads.forward },
+              { name: 'Won', colour: 1, values: d.leads.won },
+              { name: 'Any step forward', colour: 2, values: d.leads.forward },
             ]}
           />
           <TrendChart
             title="Referrers and partners" by={d.by} buckets={d.buckets}
             under={d.buckets.map((_, i) => d.introducers.referrer[i] + d.introducers.partner[i])}
             series={[
-              { name: 'Referrers forward', style: 'main', values: d.introducers.referrer },
-              { name: 'Partners forward', style: 'dashed', values: d.introducers.partner },
+              { name: 'Referrers forward', colour: 1, values: d.introducers.referrer },
+              { name: 'Partners forward', colour: 2, values: d.introducers.partner },
             ]}
           />
           <TrendChart
             title="Messages and touch points" by={d.by} buckets={d.buckets} under={d.interactions.total}
             series={[
-              { name: 'Total', style: 'main', values: d.interactions.total },
-              ...meta.interaction_types.map((t, i): { name: string; style: LineStyle; values: number[] } => ({
-                name: label(t), style: TYPE_STYLES[i % TYPE_STYLES.length], values: d.interactions[t] ?? d.buckets.map(() => 0),
+              { name: 'Total', colour: 1, values: d.interactions.total },
+              ...meta.interaction_types.map((t, i): TrendSeries => ({
+                name: label(t), colour: TYPE_COLOURS[i % TYPE_COLOURS.length], values: d.interactions[t] ?? d.buckets.map(() => 0),
               })),
             ]}
           />

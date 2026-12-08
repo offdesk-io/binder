@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from ..db import now
 from ..errors import Conflict, Invalid, NotFound
-from ..statuses import INTRODUCER_KINDS, SECTORS, check_transition, initial_status
+from ..statuses import INTRODUCER_KINDS, SECTORS, check_transition, initial_status, statuses_for
 from . import hooks as hook_queue, like, row, steps as step_rows
 
 FIELDS = ("name", "website", "sector", "size", "location", "phone", "owner_email", "source",
@@ -152,9 +152,15 @@ def create(conn: sqlite3.Connection, data: Dict[str, Any], by: str,
            owners: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """A record with no owner is handled by whoever creates it, when they are
     one of `owners` (or always, for a script); `owner_email: None` is nobody. A referrer gets its primary
-    contact, with any `person` fields, in the same transaction."""
+    contact, with any `person` fields, in the same transaction. `status` starts the
+    record at one of its kind's statuses instead of the first; the check is on the
+    fixed lists, so it fails before the transaction opens and nothing is written."""
     kind = data.pop("kind", "lead") or "lead"
-    status = initial_status(kind)
+    status = data.pop("status", None) or initial_status(kind)
+    if status not in statuses_for(kind):
+        raise Invalid("%r is not a %s status" % (status, kind))
+    if kind == "lead" and status == "won":
+        raise Invalid("A lead becomes a client by being moved to won, not by being created there")
     person = data.pop("person", None) or {}
     if data.get("introduced_by_id") is None:
         data.pop("introduced_by_id", None)

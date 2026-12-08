@@ -567,7 +567,7 @@ test('a column\'s add button opens the form with that status and the page\'s kin
   const calls = stubFetch({
     ...routes,
     ...cobaltRoutes,
-    'PATCH /api/orgs/3': () => ({ ...cobalt, status: 'contacted', updated_at: 'later' }),
+    'POST /api/orgs': () => ({ ...cobalt, status: 'contacted' }),
   })
   localStorage.setItem('binder.pipeline.view', 'columns')
   inLayout('/leads')
@@ -577,9 +577,10 @@ test('a column\'s add button opens the form with that status and the page\'s kin
   const dialog = await screen.findByRole('dialog')
   await user.type(within(dialog).getByLabelText(/^Name/), 'Cobalt')
   await user.click(within(dialog).getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(calls.some((c) => c.key === 'PATCH /api/orgs/3')).toBe(true))
-  expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Cobalt', kind: 'lead' })
-  expect(calls.find((c) => c.key === 'PATCH /api/orgs/3')!.body).toMatchObject({ status: 'contacted' })
+  await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/orgs')).toBe(true))
+  // One request carries the kind and the stage; there is no second save.
+  expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Cobalt', kind: 'lead', status: 'contacted' })
+  expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
   await waitFor(() => expect(within(columnOf('Contacted')).getByRole('link', { name: 'Cobalt' })).toBeInTheDocument())
 })
 

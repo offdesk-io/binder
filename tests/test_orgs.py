@@ -18,6 +18,24 @@ def test_create_lead_defaults(client):
     assert o["updated_by"] == "ana@example.com"
 
 
+def test_create_with_a_status_starts_there_and_records_it_in_history(client):
+    o = client.post("/api/orgs", json={"name": "Acme", "status": "in_conversation"}).json()
+    assert o["kind"] == "lead" and o["status"] == "in_conversation"
+    history = client.get("/api/orgs/%d/status-history" % o["id"]).json()
+    assert [(h["from_status"], h["to_status"]) for h in history] == [(None, "in_conversation")]
+    p = client.post("/api/orgs", json={"name": "Pixel", "kind": "partner", "status": "terms_sent"}).json()
+    assert p["status"] == "terms_sent"
+
+
+def test_create_with_a_status_the_kind_does_not_have_is_refused_and_writes_nothing(client):
+    before = client.get("/api/orgs").json()
+    for body in ({"kind": "lead", "status": "active"}, {"kind": "partner", "status": "in_conversation"},
+                 {"kind": "lead", "status": "won"}, {"kind": "lead", "status": "nonsense"}):
+        r = client.post("/api/orgs", json=dict(body, name="Nope"))
+        assert r.status_code == 422, (body, r.text)
+    assert client.get("/api/orgs").json() == before
+
+
 def test_slug_is_unique(client):
     client.post("/api/orgs", json={"name": "Acme"})
     assert client.post("/api/orgs", json={"name": "Acme"}).json()["slug"] == "acme-2"

@@ -255,6 +255,9 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   null. `introduced` lists the leads and clients a partner or referrer
   introduced, each `{id, slug, name, kind, status}`, sorted by name; it is
   always empty on a lead or client.
+  A POST may send `status`, one of the `kind`'s statuses, to start the record
+  there; left out it starts at the kind's first. Anything else is 422 and nothing
+  is written, and `won` is refused on a lead (a lead is moved there by a PATCH).
   A referrer is a person, and its primary contact holds their details:
   `person` is `{contact_id, email, phone, linkedin_url}` from that contact,
   and null on every other kind. Creating a referrer gives it a primary contact

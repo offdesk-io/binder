@@ -401,8 +401,11 @@ export interface OrgFields {
 }
 /** `introduced_by_id` is a partner's or referrer's id, and only a lead or client takes one. */
 /** Only a referrer takes `person` and `works_at`, and a referrer refuses `website`, `size`, `sector` and a value. */
+/** `status` starts the record at one of its kind's statuses; left out it starts at the first (422 on any other, and
+ * on `won` for a lead). */
 export type OrgInput = Pick<OrgFields, 'name'> & Partial<OrgFields> & {
   kind?: Kind
+  status?: string
   introduced_by_id?: number | null
   works_at?: string | null
   person?: Partial<PersonFields>

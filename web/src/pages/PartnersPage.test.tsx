@@ -219,15 +219,17 @@ test('Board: a column\'s add button saves the kind and the stage', async () => {
   const user = userEvent.setup()
   const made = org({ id: 15, name: 'Zed', slug: 'zed', kind: 'referrer', status: 'identified' })
   const calls = await openBoards({
-    ...detail(made), 'POST /api/orgs': () => made, 'PATCH /api/orgs/15': () => ({ ...made, status: 'active' }),
+    ...detail(made), 'POST /api/orgs': () => ({ ...made, status: 'active' }),
   })
   await user.click(screen.getByRole('radio', { name: 'Referrers' }))
   await user.click(within(board('Referrers by stage')).getByRole('button', { name: 'Add to Active' }))
   const form = within(screen.getByRole('dialog'))
   await user.type(form.getByLabelText(/^Name/), 'Zed')
   await user.click(form.getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(calls.some((c) => c.key === 'PATCH /api/orgs/15')).toBe(true))
-  expect(calls.find((c) => c.key === 'PATCH /api/orgs/15')!.body).toMatchObject({ status: 'active' })
+  await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/orgs')).toBe(true))
+  // One request carries the kind and the stage; there is no second save.
+  expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Zed', kind: 'referrer', status: 'active' })
+  expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
 })
 
 test('an ?org= link opens the drawer, and a refile to lead takes the record off the page', async () => {

@@ -82,6 +82,7 @@ class OrgCreate(_Body):
     name: str = Field(min_length=1, max_length=200)
     slug: Optional[str] = None
     kind: str = "lead"
+    status: Optional[str] = None
     website: Optional[str] = None
     sector: Optional[str] = None
     size: Optional[str] = None

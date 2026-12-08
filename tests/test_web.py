@@ -28,7 +28,7 @@ def test_web_dir_defaults_to_web_dist():
 
 
 def test_app_paths_get_index(web):
-    for path in ("/", "/o/acme-studio", "/pipeline"):
+    for path in ("/", "/o/acme-studio", "/leads", "/leads/board", "/partners/referrers?view=board", "/people/thanks", "/pipeline"):
         r = web.get(path)
         assert r.status_code == 200, path
         assert "id=root" in r.text

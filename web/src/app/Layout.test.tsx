@@ -28,7 +28,7 @@ function app(path = '/') {
 test('the top bar shows the nav and who is signed in', () => {
   app()
   expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/')
-  expect(screen.getByRole('link', { name: 'Leads' })).toHaveAttribute('href', '/pipeline')
+  expect(screen.getByRole('link', { name: 'Leads' })).toHaveAttribute('href', '/leads')
   expect(screen.getByRole('link', { name: 'Clients' })).toHaveAttribute('href', '/clients')
   expect(screen.getByRole('link', { name: 'Partners & referrers' })).toHaveAttribute('href', '/partners')
   expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/calendar')
@@ -68,7 +68,7 @@ test('a pending search is dropped when the page changes first', async () => {
   await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'ac')
   await user.click(screen.getByRole('link', { name: 'Leads' }))
   await new Promise((r) => setTimeout(r, 400))
-  expect(screen.getByText('at /pipeline')).toBeInTheDocument()
+  expect(screen.getByText('at /leads')).toBeInTheDocument()
   expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('')
 })
 
@@ -150,10 +150,10 @@ test('a new organisation is handed to the page that registered for it, and does 
   renderApp(
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/pipeline" element={<Lists />} />
+        <Route path="/leads" element={<Lists />} />
       </Route>
     </Routes>,
-    '/pipeline',
+    '/leads',
   )
   await user.click(screen.getByRole('button', { name: 'New' }))
   await user.type(screen.getByLabelText(/^Name/), 'Newco')

@@ -27,7 +27,7 @@ function Page() {
   )
 }
 
-function app(path = '/pipeline') {
+function app(path = '/leads/list') {
   renderApp(<Routes><Route path="*" element={<Page />} /></Routes>, path)
 }
 
@@ -46,7 +46,7 @@ test('picking an owner filters and goes in the address', async () => {
 })
 
 test('a filter in a shared link is applied on load', () => {
-  app('/pipeline?owner=rui%40example.com')
+  app('/leads/list?owner=rui%40example.com')
   expect(screen.getByText('shown 1')).toBeInTheDocument()
 })
 

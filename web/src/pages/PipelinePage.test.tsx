@@ -25,11 +25,11 @@ const routes = {
 afterEach(() => localStorage.clear())
 
 /** The Pipeline inside the app shell, as the header's New needs. */
-function inLayout(path = '/pipeline') {
+function inLayout(path = '/leads/list') {
   return renderApp(
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/pipeline" element={<PipelinePage />} />
+        <Route path="/leads/:view?" element={<PipelinePage />} />
       </Route>
     </Routes>,
     path,
@@ -233,7 +233,7 @@ test('a client opened by its link and edited in the drawer shows no notice', asy
     'GET /api/orgs/by-slug/acme': () => client,
     'PATCH /api/orgs/1': () => org({ ...client, location: 'Leeds', updated_at: '2026-11-11T12:00:00.000000+00:00' }),
   })
-  renderApp(<PipelinePage />, '/pipeline?org=acme')
+  renderApp(<PipelinePage />, '/leads/list?org=acme')
   const drawer = await screen.findByRole('dialog', { name: 'Acme' })
   await user.click(within(drawer).getByRole('button', { name: 'Edit' }))
   await user.type(screen.getByLabelText('Location'), 'Leeds')
@@ -295,7 +295,7 @@ test('the filter box narrows the rows, and says so when nothing is left', async 
 test('+ Add organisation saves a lead, opens it in the drawer and shows its row under Lead', async () => {
   const user = userEvent.setup()
   stubFetch({ ...routes, ...cobaltRoutes })
-  inLayout('/pipeline?owner=ana%40example.com')
+  inLayout('/leads/list?owner=ana%40example.com')
   await user.type(await screen.findByRole('searchbox', { name: 'Filter organisations' }), 'zzz')
   await user.click(screen.getByRole('button', { name: '+ Add organisation' }))
   await user.type(screen.getByLabelText(/^Name/), 'Cobalt')
@@ -395,7 +395,7 @@ test('the toggle starts on List, switches to Board, and the choice is remembered
   expect(screen.getByRole('table', { name: 'Leads by stage' })).toBeInTheDocument()
   await user.click(screen.getByRole('radio', { name: 'Board' }))
   expect(screen.queryByRole('table')).toBeNull()
-  expect(localStorage.getItem('binder.pipeline.view')).toBe('columns')
+  expect(localStorage.getItem('binder.pipeline.view')).toBe('board')
   first.unmount()
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
@@ -570,7 +570,7 @@ test('a column\'s add button opens the form with that status and the page\'s kin
     'PATCH /api/orgs/3': () => ({ ...cobalt, status: 'contacted', updated_at: 'later' }),
   })
   localStorage.setItem('binder.pipeline.view', 'columns')
-  inLayout()
+  inLayout('/leads')
   await screen.findByRole('link', { name: 'Acme' })
   expect(screen.queryByRole('button', { name: 'Add to Won' })).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Add to Contacted' }))
@@ -674,7 +674,7 @@ test('an old partner link on the Pipeline still opens the drawer, over the leads
     'GET /api/orgs/11/research': () => [],
     'GET /api/orgs/11/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
   })
-  renderApp(<PipelinePage />, '/pipeline?org=pixel&kind=partner')
+  renderApp(<PipelinePage />, '/leads/list?org=pixel&kind=partner')
   expect(await screen.findByRole('dialog', { name: 'Pixel Partners' })).toBeInTheDocument()
   expect(screen.getByRole('table', { name: 'Leads by stage', hidden: true })).toBeInTheDocument()
 })

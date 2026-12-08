@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Layout } from '../app/Layout'
+import { ViewRoute } from '../app/ViewRoute'
+import { PARTNERS_KIND } from '../lib/views'
 import { AT, org } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { PartnersPage } from './PartnersPage'
@@ -34,7 +36,7 @@ function inLayout(path = '/partners') {
   return renderApp(
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/partners" element={<PartnersPage />} />
+        <Route path="/partners/:view?" element={<ViewRoute choice={PARTNERS_KIND}><PartnersPage /></ViewRoute>} />
       </Route>
     </Routes>,
     path,
@@ -62,7 +64,7 @@ test('a Partners and Referrers switch shows one group at a time, Partners first,
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Referrers'])
   expect(screen.queryByRole('link', { name: 'Pixel Partners' })).toBeNull()
   expect(stageNames('Referrers by stage')).toEqual(['Identified', 'Contacted', 'In talks', 'Active', 'Paused'])
-  expect(localStorage.getItem('binder.partners.kind')).toBe('referrer')
+  expect(localStorage.getItem('binder.partners.kind')).toBe('referrers')
 })
 
 test('the switch is remembered', async () => {

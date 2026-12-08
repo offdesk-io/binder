@@ -1,8 +1,9 @@
 import { AppHeader, Button } from '@tiagopedras/tenon'
-import { useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { OrgForm } from '../components/OrgForm'
 import { isEmbedded } from '../lib/embedded'
+import { markOpened, rememberPage } from '../lib/remembered'
 import { useIsPhone } from '../lib/useIsPhone'
 import type { Org } from '../api/types'
 import type { NewOrgContext, NewOrgPreset } from './newOrg'
@@ -12,7 +13,7 @@ import { Wordmark } from './Wordmark'
 
 const NAV = [
   { to: '/', label: 'Overview', end: true },
-  { to: '/pipeline', label: 'Leads', end: false },
+  { to: '/leads', label: 'Leads', end: false },
   { to: '/partners', label: 'Partners & referrers', end: false },
   { to: '/calendar', label: 'Calendar', end: false },
   { to: '/clients', label: 'Clients', end: false },
@@ -38,6 +39,10 @@ export function Layout() {
   // Inside the Offdesk shell, the shell shows the person and Sign out; the wordmark stays in Binder's own bar.
   const embedded = isEmbedded()
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  // Every page seen is the last page, so the next session's first open of the Overview can come back to it.
+  useEffect(() => { rememberPage(pathname + search) }, [pathname, search])
+  useEffect(() => { markOpened() }, [])
   const [creating, setCreating] = useState(false)
   const [preset, setPreset] = useState<NewOrgPreset>()
   // A page that lists organisations registers here what to do with a new one; with none, it gets its own page.

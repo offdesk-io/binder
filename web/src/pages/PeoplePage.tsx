@@ -1,40 +1,34 @@
 import { Dropdown, Input, SegmentedControl } from '@tiagopedras/tenon'
-import { useState } from 'react'
 import { OrgDrawer } from '../components/OrgDrawer'
-import { readChoice, writeChoice } from '../lib/remembered'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
+import { usePathChoice, useUrlState, useUrlText } from '../lib/useUrlState'
+import { PEOPLE_VIEW } from '../lib/views'
 import { PeopleView } from './people/PeopleView'
 import { ThanksView, years } from './people/ThanksView'
 
-/** The view switch reads People (the key people) and Thanks (the year-end checklist). */
-type PeopleMode = 'people' | 'thanks'
-const PEOPLE_VIEW_KEY = 'binder.people.view'
-const PEOPLE_MODES: readonly PeopleMode[] = ['people', 'thanks']
-
+/** The view switch reads People (the key people, /people/people) and Thanks (the year-end checklist, /people/thanks).
+ * The filter text is ?q= and a year other than this one is ?year=. */
 export function PeoplePage() {
-  const [peopleMode, setPeopleMode] = useState<PeopleMode>(() => readChoice(PEOPLE_VIEW_KEY, PEOPLE_MODES, 'people'))
-  const [findPeople, setFindPeople] = useState('')
-  const [year, setYear] = useState(() => new Date().getFullYear())
+  const [peopleMode, choosePeopleMode] = usePathChoice(PEOPLE_VIEW)
+  const [findPeople, setFindPeople] = useUrlText()
+  const yearOptions = years().map(String)
+  const [yearText, setYear] = useUrlState<string>('year', yearOptions[0], { values: yearOptions })
+  const year = Number(yearText)
   const drawer = useOrgDrawer()
-
-  function choosePeopleMode(m: PeopleMode) {
-    setPeopleMode(m)
-    writeChoice(PEOPLE_VIEW_KEY, m)
-  }
 
   return (
     <div className="tn-stack">
       <h1 className="tn-custom-sr-only">Key people</h1>
       <div className="tn-custom-filterbar">
-        <SegmentedControl aria-label="View" value={peopleMode} onChange={choosePeopleMode}
+        <SegmentedControl aria-label="View" value={peopleMode} onChange={(m) => choosePeopleMode(m)}
           options={[{ value: 'people', label: 'People' }, { value: 'thanks', label: 'Thanks' }]} />
         <div className="tn-custom-filterbar-end">
           {peopleMode === 'people' ? (
             <Input type="search" className="tn-custom-find" aria-label="Filter people" placeholder="Filter people…"
               value={findPeople} onChange={(e) => setFindPeople(e.target.value)} />
           ) : (
-            <Dropdown className="tn-custom-filter" aria-label="Year" value={String(year)} onChange={(v) => setYear(Number(v))}
-              options={years().map((y) => ({ value: String(y), label: String(y) }))} />
+            <Dropdown className="tn-custom-filter" aria-label="Year" value={yearText} onChange={setYear}
+              options={yearOptions.map((y) => ({ value: y, label: y }))} />
           )}
         </div>
       </div>

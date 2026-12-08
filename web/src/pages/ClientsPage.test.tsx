@@ -80,7 +80,7 @@ test('another sort goes in the address and Name takes it out again', async () =>
   expect(await screen.findByText('at /clients')).toBeInTheDocument()
 })
 
-test('the filter box narrows rows by name, sector and summary, and stays out of the address', async () => {
+test('the filter box narrows rows by name, sector and summary, and keeps its text in the address', async () => {
   const user = userEvent.setup()
   const rows = [
     acme,
@@ -103,7 +103,7 @@ test('the filter box narrows rows by name, sector and summary, and stays out of 
   await user.type(box, 'proposal')
   expect(screen.getByRole('link', { name: 'Delta' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Cobalt' })).toBeNull()
-  expect(screen.getByText('at /clients')).toBeInTheDocument()
+  expect(screen.getByText('at /clients?q=proposal')).toBeInTheDocument()
 })
 
 test('an unknown status in the URL is ignored', async () => {

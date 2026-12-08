@@ -11,17 +11,14 @@ import { saveErrorText } from '../lib/forms'
 import { matchesText } from '../lib/matchesText'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
 import { stages, undoMove, undoWon, wonStage, type Stage } from '../lib/pipeline'
-import { readChoice, writeChoice } from '../lib/remembered'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
+import { usePathChoice, useUrlText } from '../lib/useUrlState'
+import { LEADS_VIEW, type View } from '../lib/views'
 import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
 import { COMPANY_HEADS, TableHead } from './pipeline/TableHead'
-
-type View = 'list' | 'columns'
-const VIEW_KEY = 'binder.pipeline.view'
-const VIEWS: readonly View[] = ['list', 'columns']
 
 /** The leads, with every client ever won, which has no time limit. */
 function load(): Promise<Org[]> {
@@ -44,8 +41,8 @@ export function PipelinePage() {
   const orgs = useApi(() => load(), [])
   const [notice, setNotice] = useState<string>()
   const [owner, setOwner] = useOwnerFilter()
-  const [find, setFind] = useState('')
-  const [view, setView] = useState<View>(() => readChoice(VIEW_KEY, VIEWS, 'list'))
+  const [find, setFind] = useUrlText()
+  const [view, setView] = usePathChoice(LEADS_VIEW)
   const [moveError, setMoveError] = useState<string>()
   const moving = useRef(new Set<number>())
   const drawer = useOrgDrawer()
@@ -53,7 +50,6 @@ export function PipelinePage() {
   function chooseView(v: View) {
     setView(v)
     setMoveError(undefined)
-    writeChoice(VIEW_KEY, v)
   }
 
   // A failed move's message belongs to the board behind; opening a record moves on from it.
@@ -95,8 +91,7 @@ export function PipelinePage() {
   /** A new organisation goes under its stage and opens in the drawer, with the filters cleared enough to show its row. */
   function created(o: Org) {
     orgs.setData((prev) => place(prev, o))
-    setFind('')
-    drawer.open(o.slug, byOwner([o], owner).length === 0 ? ['owner'] : [])
+    drawer.open(o.slug, [...(find ? ['q'] : []), ...(byOwner([o], owner).length === 0 ? ['owner'] : [])])
   }
 
   const addOrganisation = useNewOrg(created)
@@ -121,7 +116,7 @@ export function PipelinePage() {
         <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
           options={ownerOptions(orgs.data, me.email, owner, meta.owners)} />
         <SegmentedControl aria-label="View" value={view} onChange={chooseView}
-          options={[{ value: 'list', label: 'List' }, { value: 'columns', label: 'Board' }]} />
+          options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} />
         <div className="tn-custom-filterbar-end">
           <Input type="search" className="tn-custom-find" aria-label="Filter organisations" placeholder="Filter organisations…"
             value={find} onChange={(e) => setFind(e.target.value)} />
@@ -132,7 +127,7 @@ export function PipelinePage() {
       {moveError && <Alert tone="error">{moveError}</Alert>}
       {groups.every((g) => g.orgs.length === 0) ? (
         <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</ColumnEmpty>
-      ) : view === 'columns' ? (
+      ) : view === 'board' ? (
         <PipelineColumns stages={groups} noun="leads" title="Leads by stage" locked="won"
           onOpen={(o) => drawer.open(o.slug)} onMove={moveTo}
           onAdd={(status) => addOrganisation({ kind: 'lead', status })} />

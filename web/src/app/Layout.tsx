@@ -12,10 +12,11 @@ import { Wordmark } from './Wordmark'
 
 const NAV = [
   { to: '/', label: 'Overview', end: true },
-  { to: '/pipeline', label: 'Pipeline', end: false },
-  { to: '/clients', label: 'Clients', end: false },
+  { to: '/pipeline', label: 'Leads', end: false },
   { to: '/partners', label: 'Partners & referrers', end: false },
   { to: '/calendar', label: 'Calendar', end: false },
+  { to: '/clients', label: 'Clients', end: false },
+  { to: '/people', label: 'People', end: false },
 ]
 
 /** On a phone the views are a tab bar at the foot of the screen; on a desktop they are the AppHeader's tabs. */

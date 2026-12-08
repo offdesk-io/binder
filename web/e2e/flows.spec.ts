@@ -123,10 +123,11 @@ test('the old List address lands on Clients, and Clients holds clients only', as
   await expect(page.getByRole('link', { name: lead })).toHaveCount(0)
 })
 
-test('the top menu is Overview, Pipeline, Clients, Partners & referrers and Calendar', async ({ page }) => {
+test('the top menu is Overview, Leads, Partners & referrers, Calendar, Clients and People', async ({ page }) => {
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Main' }).or(page.getByRole('banner'))
-  await expect(nav.getByRole('link', { name: 'Pipeline' }).first()).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Leads' }).first()).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'People', exact: true }).first()).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Clients' }).first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'Partners & referrers' }).first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'Calendar', exact: true })).toBeVisible()
@@ -172,7 +173,8 @@ test('a device that remembers the old Partners segment gets the leads', async ({
   await newOrg(request, lead)
   await page.addInitScript(() => localStorage.setItem('binder.pipeline.kind', 'partner'))
   await page.goto('/pipeline')
-  await expect(page.getByRole('radio', { name: 'Leads' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Board' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'People' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: lead })).toBeVisible()
 })
 

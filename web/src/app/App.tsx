@@ -6,6 +6,7 @@ import { HomePage } from '../pages/HomePage'
 import { ClientsPage } from '../pages/ClientsPage'
 import { ContactPage } from '../pages/ContactPage'
 import { OrgPage } from '../pages/OrgPage'
+import { PeoplePage } from '../pages/PeoplePage'
 import { PartnersPage } from '../pages/PartnersPage'
 import { PipelinePage } from '../pages/PipelinePage'
 import { SearchPage } from '../pages/SearchPage'
@@ -29,6 +30,7 @@ export function App() {
           <Route index element={<HomePage />} />
           <Route path="pipeline" element={<PipelinePage />} />
           <Route path="clients" element={<ClientsPage />} />
+          <Route path="people" element={<PeoplePage />} />
           <Route path="partners" element={<PartnersPage />} />
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="list" element={<ListRedirect />} />

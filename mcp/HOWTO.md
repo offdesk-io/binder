@@ -9,7 +9,8 @@ happened last time; and to write down what was just done.
   `binder.find` with a name or a few words; it also finds organisations through a contact's name or
   something logged. Never guess a slug.
 - **Read before you write.** `binder.org` gives the record, its stage, its next step, its contacts
-  (each with an id, `#12`) and the last five interactions, and its `updated_at`.
+  (each with an id, `#12`, and the channel they prefer, such as `prefers whatsapp`) and the last five
+  interactions, and its `updated_at`. Read the preferred channel before drafting outreach, and write to them there.
 - **Stages.** A lead goes `lead`, `contacted`, `in_conversation`, `proposal_sent`, and then `won`
   (it becomes an active client), `lost`, `parked` or `dropped` (not worth pursuing: no contacts or no fit). A client is `active`, `paused` or `past`.
   Partners and referrers have their own stages; `binder.pipeline` lists them in order.
@@ -23,7 +24,7 @@ happened last time; and to write down what was just done.
   or partner introduced it, pass their slug as `introduced_by`. Then add the people you know there with
   `binder.add_contact`, and log what was said with `binder.log`. Do not make a Bench task to add it later.
 - **Changing details.** `binder.edit_org` changes an organisation's details (give only what changes, with
-  the `updated_at` you read); `binder.edit_contact` changes a contact's, by their id. A referrer is a person and the rest are companies, so
+  the `updated_at` you read); `binder.edit_contact` changes a contact's, by their id, including `preferred_channel` (whatsapp, email, linkedin or phone, or null to clear it). A referrer is a person and the rest are companies, so
   an organisation's kind cannot change between the two; add a new record of the right kind instead.
 - **Log what happened.** After a call, an email, a meeting or anything worth keeping, call
   `binder.log` with a short factual summary, the contacts it was with (their ids) and the next step

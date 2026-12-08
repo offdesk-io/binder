@@ -225,6 +225,17 @@ a.tenon-button:hover { text-decoration: none; }
 
 /* Research brief: sub-sections, lists and the people with their actions. */
 /* A small heading over a group of lines, in the research brief and the Work section. */
+/* The research's news, needs and questions: three across when the space they sit in is wide, one column when it is
+   narrow. The container is the section, so a drawer reads the same on any screen. Long words wrap. */
+.tn-custom-brief { container-type: inline-size; min-width: 0; }
+.tn-custom-brief-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tenon-dimension-150); }
+@container (min-width: 700px) { .tn-custom-brief-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* The drawer's body is a flex column, whose children would otherwise size to their longest unbroken text and push past
+   the right edge. */
+.tenon-drawer__body > * { min-width: 0; max-width: 100%; }
+.tenon-drawer__body { overflow-wrap: break-word; }
+
 .tn-custom-part { display: flex; flex-direction: column; gap: var(--tenon-dimension-050); min-width: 0; }
 .tn-custom-tight { margin: 0; padding-left: var(--tenon-dimension-200); display: flex; flex-direction: column; gap: var(--tenon-dimension-025); }
 .tn-custom-tight li { overflow-wrap: anywhere; }
@@ -337,20 +348,26 @@ a.tenon-button:hover { text-decoration: none; }
   .tn-custom-figures > .tenon-stat + .tenon-stat { border-left: 0; border-top: var(--tenon-dimension-012) solid var(--tenon-stroke-subtle); }
 }
 
-/* Home's charts. One blue line, the others grey and told apart by their dashes. Strokes keep their width
-   however wide the chart is drawn. */
+/* Home's charts. Each line is solid, in its own Tenon chart colour, and the legend key repeats the colour. Strokes
+   keep their width however wide the chart is drawn. */
 .tn-custom-periods { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
 .tn-custom-trend { display: flex; flex-direction: column; gap: var(--tenon-dimension-075); min-width: 0; }
 .tn-custom-trend > svg { display: block; width: 100%; height: auto; }
 .tn-custom-trend-peak { margin: 0; }
 .tn-custom-trend-grid { stroke: var(--tenon-stroke-subtle); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.tn-custom-line { fill: none; stroke: var(--tenon-text-subtle); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.tn-custom-line-main { stroke: var(--tenon-text-accent); stroke-width: 2.5; }
-.tn-custom-line-dashed { stroke-dasharray: 7 4; }
-.tn-custom-line-dotted { stroke-dasharray: 2 3; }
-.tn-custom-line-dashdot { stroke-dasharray: 8 3 2 3; }
-.tn-custom-trend-dot { fill: var(--tenon-text-subtle); stroke: none; pointer-events: none; }
-.tn-custom-trend-dot.tn-custom-line-main { fill: var(--tenon-text-accent); }
+.tn-custom-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tn-custom-trend-dot { fill: currentColor; stroke: none; pointer-events: none; }
+.tn-custom-fill { stroke: none; }
+.tn-custom-chart-1 { color: var(--tenon-chart-1); }
+.tn-custom-chart-2 { color: var(--tenon-chart-2); }
+.tn-custom-chart-3 { color: var(--tenon-chart-3); }
+.tn-custom-chart-4 { color: var(--tenon-chart-4); }
+.tn-custom-chart-5 { color: var(--tenon-chart-5); }
+.tn-custom-chart-6 { color: var(--tenon-chart-6); }
+.tn-custom-chart-7 { color: var(--tenon-chart-7); }
+.tn-custom-chart-8 { color: var(--tenon-chart-8); }
+.tn-custom-chart-9 { color: var(--tenon-chart-9); }
+.tn-custom-chart-10 { color: var(--tenon-chart-10); }
 .tn-custom-trend-point { fill: transparent; }
 .tn-custom-trend-point:focus-visible { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 1px; }
 /* The labels are HTML under the chart, so they keep their size at any width. Each sits under its bucket, slid
@@ -371,6 +388,10 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-trend-key button strong { color: var(--tenon-text-default); }
 .tn-custom-trend-key button[aria-pressed="false"] { opacity: .45; }
 .tn-custom-trend-key svg { width: 28px; height: 6px; }
+
+/* Home's Next steps: due date and organisation on one line, the step under it. */
+.tn-custom-steps-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--tenon-dimension-100); }
+.tn-custom-steps-line time { color: var(--tenon-text-subtle); font-variant-numeric: tabular-nums; }
 
 /* Key people. The star sits before a key person's name wherever they appear; a postal address keeps its lines. */
 .tn-custom-star { color: var(--tenon-text-warning); }

@@ -6,7 +6,7 @@ import { ContactForm } from '../../components/ContactForm'
 import { Loading } from '../../components/Loading'
 import { Star } from '../../components/Star'
 import { relationshipTone } from '../../lib/colour'
-import { label } from '../../lib/format'
+import { channelLabel, label } from '../../lib/format'
 import type { Loaded } from '../../lib/useApi'
 import { Section } from './Section'
 
@@ -42,7 +42,7 @@ export function PeopleSection({ orgId, contacts, onChanged }: { orgId: number; c
                   {c.is_primary && <Tag tone="accent">Talk to</Tag>}
                   {c.relationship && <Tag tone={relationshipTone(c.relationship)}>{label(c.relationship)}</Tag>}
                 </div>
-                <div className="tenon-caption tn-custom-faint">{[c.role, c.email, c.phone].filter(Boolean).join(' · ')}</div>
+                <div className="tenon-caption tn-custom-faint">{[c.role, c.email, c.phone, c.preferred_channel && `Prefers ${channelLabel(c.preferred_channel)}`].filter(Boolean).join(' · ')}</div>
                 <Button className="tn-custom-person-edit" size="sm" variant="ghost" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>Edit</Button>
               </li>
             ))}

@@ -3,11 +3,11 @@ from typing import Any, Dict, List
 
 from ..db import now
 from ..errors import Conflict, Invalid, NotFound
-from ..statuses import RELATIONSHIPS
+from ..statuses import CHANNELS, RELATIONSHIPS
 from . import orgs, row
 
 FIELDS = ("name", "role", "email", "phone", "linkedin_url", "notes", "is_primary", "relationship",
-          "connector", "postal_address")
+          "connector", "postal_address", "preferred_channel")
 FLAGS = ("is_primary", "connector")  # stored as 0 or 1, read as booleans
 # A referrer's own person: the contact its organisation tracks in person_contact_id.
 IS_REFERRER = "(o.kind = 'referrer' AND o.person_contact_id = c.id)"
@@ -29,6 +29,8 @@ def _value(k: str, v: Any) -> Any:
 def _check(data: Dict[str, Any]) -> None:
     if data.get("relationship") not in (None,) + RELATIONSHIPS:
         raise Invalid("relationship must be cold, warm or strong")
+    if data.get("preferred_channel") not in (None,) + CHANNELS:
+        raise Invalid("preferred_channel must be %s" % ", ".join(CHANNELS))
 
 
 def get(conn: sqlite3.Connection, contact_id: int) -> Dict[str, Any]:

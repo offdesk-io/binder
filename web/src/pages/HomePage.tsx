@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
 import type { ActivityItem, Org, OrgAttention, PersonAttention } from '../api/types'
 import { useSession } from '../app/session'
-import { ColourDot } from '../components/ColourTag'
+import { ColourDot, DueDate } from '../components/ColourTag'
 import { KindTag } from '../components/KindTag'
 import { Loading } from '../components/Loading'
 import { OrgCard } from '../components/OrgCard'
@@ -15,6 +15,7 @@ import { REASON_TONE, stageColour, typeColour } from '../lib/colour'
 import { ago, label, money, REASON_TEXT, statusLine } from '../lib/format'
 import { ownerName } from '../lib/owners'
 import { readReportWindow, reportWindowBucket, reportWindowStart, writeReportWindow, type ReportWindow } from '../lib/periods'
+import { openInPlace } from '../lib/openInPlace'
 import { useApi } from '../lib/useApi'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 
@@ -64,6 +65,7 @@ export function HomePage() {
   const attention = useApi(api.attention, [])
   const activity = useApi(() => api.activity(30), [])
   const orgs = useApi(() => api.orgs(), [])
+  const steps = useApi(() => api.upcomingSteps(10), [])
   const [period, setPeriod] = useState<ReportWindow>(readReportWindow)
   const trends = useApi(() => api.trends(reportWindowBucket(period), reportWindowStart(period)), [period], { keep: true })
   const choosePeriod = (p: ReportWindow) => { writeReportWindow(p); setPeriod(p) }
@@ -92,7 +94,7 @@ export function HomePage() {
       )}
       <Trends trends={trends} period={period} onPeriod={choosePeriod} />
       <div className="tn-grid tn-custom-split">
-        <Column className="tn-col-8" titleAs="h2" title="Needs attention" count={attention.data?.length}>
+        <Column className="tn-col-4" titleAs="h2" title="Needs attention" count={attention.data?.length}>
           {attention.error ? (
             <Alert tone="error">{attention.error.message}</Alert>
           ) : !attention.data ? (
@@ -115,6 +117,27 @@ export function HomePage() {
               ))}
               {personItems?.map((a) => <QuietPerson key={`person${a.contact.id}`} item={a} />)}
             </>
+          )}
+        </Column>
+        <Column className="tn-col-4" titleAs="h2" title="Next steps">
+          {steps.error ? (
+            <Alert tone="error">{steps.error.message}</Alert>
+          ) : !steps.data ? (
+            <Loading />
+          ) : steps.data.length === 0 ? (
+            <ColumnEmpty>No steps planned.</ColumnEmpty>
+          ) : (
+            <ul className="tn-custom-rows">
+              {steps.data.map((st) => (
+                <li key={st.id}>
+                  <p className="tenon-body tn-custom-steps-line">
+                    {st.due ? <DueDate due={st.due} /> : <span className="tn-custom-faint">No date</span>}
+                    <Link to={`/o/${st.org_slug}`} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
+                  </p>
+                  {st.text && <p className="tenon-caption tn-custom-faint">{st.text}</p>}
+                </li>
+              ))}
+            </ul>
           )}
         </Column>
         <Column className="tn-col-4" titleAs="h2" title="Recent activity">
@@ -144,8 +167,8 @@ export function HomePage() {
       <OrgDrawer
         slug={drawer.slug}
         onClose={drawer.close}
-        onChanged={() => { attention.reload(); orgs.reload(); activity.reload(); trends.reload() }}
-        onDeleted={() => { attention.reload(); orgs.reload(); trends.reload() }}
+        onChanged={() => { attention.reload(); orgs.reload(); activity.reload(); steps.reload(); trends.reload() }}
+        onDeleted={() => { attention.reload(); orgs.reload(); steps.reload(); trends.reload() }}
       />
     </div>
   )

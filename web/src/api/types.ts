@@ -106,6 +106,8 @@ export interface Contact {
   notes: string | null
   is_primary: boolean
   relationship: string | null
+  /** How they want to be reached: one of meta's `channels`, or null. */
+  preferred_channel: string | null
   /** Starred as a key connector. A referrer's own person is a key person without it. */
   connector: boolean
   postal_address: string | null
@@ -271,6 +273,19 @@ export interface CalendarFeed {
   undated: UndatedStep[]
 }
 
+/** An open planned step with its organisation, for the Overview's Next steps. */
+export interface UpcomingStep {
+  id: number
+  type: string
+  text: string
+  due: string | null
+  org_id: number
+  org_name: string
+  org_slug: string
+  /** True for a step due before today. Steps on a backlog, lost, parked or dropped record are not listed. */
+  overdue: boolean
+}
+
 export type TrendBy = 'day' | 'week'
 
 /** Counts over time. `buckets` holds the first day of each, oldest first; every series has one number per bucket. */
@@ -326,6 +341,8 @@ export interface Meta {
   referrer_statuses: string[]
   interaction_types: string[]
   relationships: string[]
+  /** How a contact can prefer to be reached. */
+  channels: string[]
   /** The sector keys; an organisation's `sector` is one of these or null. */
   sectors: string[]
   /** Who a record can be handled by. Empty when the server has none set: then only nobody. */
@@ -388,8 +405,11 @@ export interface OrgFields {
 }
 /** `introduced_by_id` is a partner's or referrer's id, and only a lead or client takes one. */
 /** Only a referrer takes `person` and `works_at`, and a referrer refuses `website`, `size`, `sector` and a value. */
+/** `status` starts the record at one of its kind's statuses; left out it starts at the first (422 on any other, and
+ * on `won` for a lead). */
 export type OrgInput = Pick<OrgFields, 'name'> & Partial<OrgFields> & {
   kind?: Kind
+  status?: string
   introduced_by_id?: number | null
   works_at?: string | null
   person?: Partial<PersonFields>
@@ -416,6 +436,8 @@ export interface ContactFields {
   notes: string | null
   is_primary: boolean
   relationship: string | null
+  /** How they want to be reached: one of meta's `channels`, or null. */
+  preferred_channel: string | null
   connector: boolean
   postal_address: string | null
 }

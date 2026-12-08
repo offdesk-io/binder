@@ -46,6 +46,25 @@ board; it never writes `todo.md`. A refresh runs every 10 minutes, and when the
 cache is more than a minute old as an organisation opens. While Bench is down,
 it retries at most once a minute.
 
+Every page and view has its own address, so a copied link opens what the person
+sending it was looking at, and Back and Forward step through the views as well
+as the pages. The page and its view are the path: `/` is the Overview,
+`/leads/list` and `/leads/board` the leads, `/partners/partners` and
+`/partners/referrers` the two kinds that introduce work, `/people/people` and
+`/people/thanks` the key people and the year-end checklist, then `/calendar`,
+`/clients`, `/search`, and the records at `/o/<slug>` and `/c/<id>`. The rest of
+the view is the query: `?org=<slug>` for the open drawer, `?owner=`, `?q=` for
+a page's filter box, and the page's own filters (`?view=` on Partners,
+`?status=`, `?tag=` and `?sort=` on Clients, `?year=` on Thanks, `?month=` and
+`?show=` on the Calendar). A change of page, view or drawer is a new history
+entry; a filter replaces the one it is on, so Back leaves the page rather than
+undoing each keystroke. A path without its view (`/leads`) takes the one last
+used on that device. The old `/pipeline` and `/list` redirect, keeping their
+query. The first time a session opens at `/` with nothing after it, Binder goes
+back to the last page seen, or stays on the Overview if that record has gone.
+The shared code is `useUrlState`, `useUrlText` and `usePathChoice` in
+`web/src/lib/useUrlState.ts`.
+
 ## The Offdesk core
 
 Binder is a module of the Offdesk core: the core's PA and agents read and
@@ -236,6 +255,9 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   null. `introduced` lists the leads and clients a partner or referrer
   introduced, each `{id, slug, name, kind, status}`, sorted by name; it is
   always empty on a lead or client.
+  A POST may send `status`, one of the `kind`'s statuses, to start the record
+  there; left out it starts at the kind's first. Anything else is 422 and nothing
+  is written, and `won` is refused on a lead (a lead is moved there by a PATCH).
   A referrer is a person, and its primary contact holds their details:
   `person` is `{contact_id, email, phone, linkedin_url}` from that contact,
   and null on every other kind. Creating a referrer gives it a primary contact
@@ -261,7 +283,8 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
 - **Contact** (`/api/orgs/{id}/contacts`, `/api/contacts/{id}`): `id`,
   `org_id`, `org_name`, `org_slug`, `name`, `role`, `email`, `phone`,
   `linkedin_url`, `notes`, `is_primary` (bool), `relationship` (or null),
-  `connector` (bool: starred as a key connector), `postal_address` (or null,
+  `preferred_channel` (how they want to be reached: one of meta's `channels`,
+  or null; anything else is 422), `connector` (bool: starred as a key connector), `postal_address` (or null,
   up to 1000 characters), `is_referrer` (bool, read only: this is a referrer's
   own person), `created_at`, `updated_at`, `updated_by`. The list and the
   single contact return the same fields. POST and PATCH take `connector` and
@@ -421,6 +444,12 @@ a status change can share an `id`.
   Oldest day first, next steps before interactions, then by time and name.
   `undated` is every next step with no due date, whatever the range, A to Z:
   `org_id`, `org_name`, `org_slug`, `owner_email` and `text`.
+- **Upcoming steps** (`/api/steps/upcoming?limit=10`): the Overview's Next steps.
+  Open planned steps, overdue first, then soonest due, undated last, at most
+  `limit` (default 10, 1 to 50). Steps on a record the calendar never calls
+  overdue (a lead still in `lead`, or `lost`, `parked` or `dropped`) are left
+  out. Each has `id`, `type`, `text` (can be empty), `due` (or null), `org_id`,
+  `org_name`, `org_slug` and `overdue` (bool: due before today).
 - **Needs attention** (`/api/attention`): `{org, reasons}`, where `org` is an
   organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`. It
   holds records left hanging: leads in `contacted`, `in_conversation`
@@ -447,7 +476,7 @@ contact_ids}`. It saves nothing. Values the model got wrong are dropped:
 
 `GET /api/meta` returns `kinds`, `lead_statuses`, `open_lead_statuses`,
 `client_statuses`, `partner_statuses`, `referrer_statuses`,
-`interaction_types`, `relationships` and `sectors`, from
+`interaction_types`, `relationships`, `channels` and `sectors`, from
 `binder/statuses.py`, and `owners`, a list of `{email, name}` from
 `BINDER_OWNERS`. `ai` is true when the server can run research and summarise; when it is false, those routes answer 503. `bench` is true when Bench is connected; when it is false, the work route answers 404 and the Work section is hidden. Status moves are unordered within a kind: a lead can go
 to any lead status (`dropped` closes a lead we decided not to pursue), a client to any client status. Moving a lead to `won` makes

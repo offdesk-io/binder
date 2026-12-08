@@ -1,14 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { newOrg, openBusyDays, unique } from './helpers'
-
-/** Today, as YYYY-MM-DD in the server's default zone. */
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())
+import { newOrg, openBusyDays, ownDay, unique } from './helpers'
 
 test('Mark done in the drawer logs the step, clears it and updates the calendar behind', async ({ page, request }, info) => {
   const name = unique('Done Studio')
-  await newOrg(request, name, { next_step: 'Send the proposal', next_step_due: today() })
-  // Today is busy in a shared database, so its day is opened before the drawer covers the page.
-  await page.goto('/calendar')
+  const org = await newOrg(request, name, { next_step: 'Send the proposal', next_step_due: ownDay('2031-05', info.project.name) })
+  // A month of its own, so the other tests' items are not on this day, and the entry the press logs lands on today.
+  await page.goto('/calendar?month=2031-05')
   await openBusyDays(page)
   await page.locator('button.tn-custom-event').filter({ hasText: name }).click()
   const drawer = page.getByRole('dialog', { name })
@@ -41,8 +38,7 @@ test('Mark done in the drawer logs the step, clears it and updates the calendar 
   await expect(drawer.getByText('Done: Send the last proposal')).toBeVisible()
   await expect(drawer.getByLabel('Next step', { exact: true })).toHaveValue('')
   await expect(button).toHaveCount(0)
-  const behind = page.locator('button.tn-custom-event').filter({ hasText: name })
-  await expect(behind).toHaveCount(1)
-  await expect(behind).toContainText('Note')
+  await expect(page.locator('button.tn-custom-event').filter({ hasText: name })).toHaveCount(0)
+  await expect.poll(async () => JSON.stringify(await (await request.get(`/api/orgs/${org.id}/timeline`)).json())).toContain('Done: Send the last proposal')
   await expect(drawer.getByLabel('Next step', { exact: true })).toBeEnabled()
 })

@@ -12,19 +12,14 @@ import { statusesOf } from '../lib/kinds'
 import { matchesText } from '../lib/matchesText'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
 import { stages, undoMove } from '../lib/pipeline'
-import { readChoice, writeChoice } from '../lib/remembered'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
+import { usePathChoice, useUrlState, useUrlText } from '../lib/useUrlState'
+import { PARTNERS_KIND, PARTNERS_VIEW_KEY, VIEW_WAS, VIEWS, type View } from '../lib/views'
 import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
 import { COMPANY_HEADS, REFERRER_HEADS, TableHead } from './pipeline/TableHead'
-
-type View = 'list' | 'columns'
-const VIEW_KEY = 'binder.partners.view'
-const VIEWS: readonly View[] = ['list', 'columns']
-const KIND_KEY = 'binder.partners.kind'
-const KINDS: readonly IntroducerKind[] = ['partner', 'referrer']
 
 const WORDS: Record<IntroducerKind, { title: string; noun: string; one: string }> = {
   partner: { title: 'Partners', noun: 'partners', one: 'partner' },
@@ -71,22 +66,23 @@ export function PartnersPage() {
   const referrers = useGroup('referrer')
   const groups = [partners, referrers]
   const [owner, setOwner] = useOwnerFilter()
-  const [find, setFind] = useState('')
-  const [view, setView] = useState<View>(() => readChoice(VIEW_KEY, VIEWS, 'list'))
-  const [kind, setKind] = useState<IntroducerKind>(() => readChoice(KIND_KEY, KINDS, 'partner'))
+  const [find, setFind] = useUrlText()
+  const [view, setView] = useUrlState<View>('view', 'list', { values: VIEWS, push: true, remember: PARTNERS_VIEW_KEY, was: VIEW_WAS })
+  const [kindInPath, setKindInPath] = usePathChoice(PARTNERS_KIND)
+  const kind: IntroducerKind = kindInPath === 'referrers' ? 'referrer' : 'partner'
   const drawer = useOrgDrawer()
   const clearErrors = () => groups.forEach((g) => g.clearError())
 
   function chooseView(v: View) {
     setView(v)
     clearErrors()
-    writeChoice(VIEW_KEY, v)
   }
 
-  function chooseKind(k: IntroducerKind) {
-    setKind(k)
+  /** A kind picked on the switch is a new entry; one the page follows (a record of the other kind opened by its link)
+   * swaps the kind in the same entry. */
+  function chooseKind(k: IntroducerKind, replace = false) {
+    setKindInPath(`${k}s`, { replace })
     clearErrors()
-    writeChoice(KIND_KEY, k)
   }
 
   // A failed move's message belongs to the board behind; opening a record moves on from it.
@@ -97,15 +93,15 @@ export function PartnersPage() {
   useEffect(() => {
     if (!drawer.slug || !loaded) return
     const other = groups.find((g) => g.kind !== kind)
-    if (other?.orgs.data?.some((o) => o.slug === drawer.slug)) chooseKind(other.kind)
+    if (other?.orgs.data?.some((o) => o.slug === drawer.slug)) chooseKind(other.kind, true)
   }, [drawer.slug, loaded])
 
   /** A new organisation goes under its stage and opens in the drawer, with the filters cleared enough to show its row. */
   function created(o: Org) {
     groups.forEach((g) => g.put(o))
-    if (o.kind === 'partner' || o.kind === 'referrer') chooseKind(o.kind)
-    setFind('')
-    drawer.open(o.slug, byOwner([o], owner).length === 0 ? ['owner'] : [])
+    clearErrors()
+    const over = o.kind === 'partner' || o.kind === 'referrer' ? `${PARTNERS_KIND.base}/${o.kind}s` : undefined
+    drawer.open(o.slug, [...(find ? ['q'] : []), ...(byOwner([o], owner).length === 0 ? ['owner'] : [])], over)
   }
   const add = useNewOrg(created)
 
@@ -121,10 +117,10 @@ export function PartnersPage() {
       <div className="tn-custom-filterbar">
         <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
           options={ownerOptions(g.orgs.data ?? [], me.email, owner, meta.owners)} />
-        <SegmentedControl aria-label="Kind" value={kind} onChange={chooseKind}
+        <SegmentedControl aria-label="Kind" value={kind} onChange={(k) => chooseKind(k)}
           options={[{ value: 'partner', label: 'Partners' }, { value: 'referrer', label: 'Referrers' }]} />
         <SegmentedControl aria-label="View" value={view} onChange={chooseView}
-          options={[{ value: 'list', label: 'List' }, { value: 'columns', label: 'Board' }]} />
+          options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} />
         <div className="tn-custom-filterbar-end">
           <Input type="search" className="tn-custom-find" aria-label="Filter partners and referrers" placeholder="Filter…"
             value={find} onChange={(e) => setFind(e.target.value)} />
@@ -144,7 +140,7 @@ export function PartnersPage() {
             {g.moveError && <Alert tone="error">{g.moveError}</Alert>}
             {byStage.every((s) => s.orgs.length === 0) ? (
               <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : `No ${noun} yet.`}</ColumnEmpty>
-            ) : view === 'columns' ? (
+            ) : view === 'board' ? (
               <PipelineColumns stages={byStage} noun={noun} adds={one} title={`${title} by stage`} columnTitleAs="h3"
                 onOpen={(o) => drawer.open(o.slug)} onMove={g.move}
                 onAdd={(status) => add({ kind: g.kind, status })} />

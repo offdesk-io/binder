@@ -261,16 +261,11 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
         saved = await api.createOrg({
           ...body,
           kind: form.kind,
+          // A column's add button starts the record in that column's stage, in the same request.
+          ...(preset?.status && form.kind === preset.kind ? { status: preset.status } : {}),
           ...(introducer === null ? {} : { introduced_by_id: introducer }),
           ...(form.kind === 'referrer' && Object.keys(given).length > 0 ? { person: given } : {}),
         })
-        // The API starts every record at its kind's first stage, so a column's stage is a second, small save. If it
-        // fails the record still exists, in the first stage, and the form closes on it.
-        if (preset?.status && form.kind === preset.kind && preset.status !== saved.status) {
-          try {
-            saved = await api.patchOrg(saved.id, { status: preset.status, updated_at: saved.updated_at })
-          } catch { /* keep the created record */ }
-        }
       }
       onSaved(saved)
     } catch (e) {

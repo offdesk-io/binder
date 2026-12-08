@@ -1,20 +1,21 @@
 import { expect, test } from '@playwright/test'
-import { newOrg, openBusyDays, unique } from './helpers'
+import { newOrg, openBusyDays, ownDay, unique } from './helpers'
 
-/** Today, as YYYY-MM-DD in the server's default zone. */
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())
-
+// The tests share one database, and a step ticked off logs an entry on today, so each test works in a month of its
+// own: 2031-03 (busy day), 2031-04 (drag), 2031-07 (shows a step and a call), 2031-08 (tick). The phone and the
+// desktop run on one database, so each also takes its own day in the month.
 test('the calendar shows a next step and a logged call, and opens the organisation', async ({ page, request }, info) => {
   const name = unique('Calendar Studio')
-  const org = await newOrg(request, name, { next_step: 'Send the proposal', next_step_due: today() })
+  const org = await newOrg(request, name, { next_step: 'Send the proposal', next_step_due: ownDay('2031-07', info.project.name) })
   const undated = unique('Someday Studio')
   await newOrg(request, undated, { next_step: 'Think about it' })
-  const logged = await request.post(`/api/orgs/${org.id}/interactions`, { data: { type: 'call', summary: 'Talked budgets' } })
+  const logged = await request.post(`/api/orgs/${org.id}/interactions`, { data: { type: 'call', summary: 'Talked budgets', happened_at: `${ownDay('2031-07', info.project.name)}T10:00:00.000000+00:00` } })
   expect(logged.ok()).toBeTruthy()
 
   await page.goto('/')
   await page.getByRole('link', { name: 'Calendar', exact: true }).click()
   await expect(page).toHaveURL(/\/calendar$/)
+  await page.goto('/calendar?month=2031-07')
   await openBusyDays(page)
   const items = page.getByRole('button').filter({ hasText: name })
   await expect(items).toHaveCount(2)
@@ -40,7 +41,7 @@ test('the calendar shows a next step and a logged call, and opens the organisati
   await expect(page.getByRole('link', { name: undated })).toBeVisible()
   await page.getByRole('radio', { name: 'All' }).click()
   await openBusyDays(page)
-  await expect(page).toHaveURL(/\/calendar$/)
+  await expect(page).not.toHaveURL(/show=/)
   await expect(items).toHaveCount(2)
 
   await items.filter({ hasText: 'Next step' }).click()
@@ -52,25 +53,24 @@ test('the calendar shows a next step and a logged call, and opens the organisati
   await page.getByRole('button', { name: 'Next month' }).click()
   await expect(page).toHaveURL(/month=\d{4}-\d{2}/)
   await expect(items).toHaveCount(0)
-  await page.getByRole('button', { name: 'Today' }).click()
+  await page.getByRole('button', { name: 'Previous month' }).click()
   await openBusyDays(page)
   await expect(items).toHaveCount(2)
 })
 
 test('a next step is ticked off from its card, and the card reads as one line', async ({ page, request }, info) => {
   const name = unique('Tick Studio')
-  await newOrg(request, name, { next_step: 'Send the quote', next_step_due: today() })
-  await page.goto('/calendar')
+  const org = await newOrg(request, name, { next_step: 'Send the quote', next_step_due: ownDay('2031-08', info.project.name) })
+  await page.goto('/calendar?month=2031-08')
   await openBusyDays(page)
   const card = page.getByRole('button').filter({ hasText: name })
   await expect(card).toHaveText(`Next step > ${name} > Send the quote`)
   await page.screenshot({ path: `test-results/shots/calendar-line-${info.project.name}.png`, fullPage: true })
   await page.getByRole('checkbox', { name: `Mark done: ${name}` }).click()
   await expect(page.getByRole('checkbox', { name: `Mark done: ${name}` })).toHaveCount(0)
-  // The step is gone and its log entry, "Done: ...", is on today.
-  await expect(card).toHaveCount(1)
-  await expect(card).toContainText('Note')
-  await expect(card).toContainText('Done: Send the quote')
+  // The step is gone from its day, and its log entry, "Done: ...", is in the record's history.
+  await expect(card).toHaveCount(0)
+  await expect.poll(async () => JSON.stringify(await (await request.get(`/api/orgs/${org.id}/timeline`)).json())).toContain('Done: Send the quote')
 })
 
 test('a busy day folds behind See all and opens in place', async ({ page, request }, info) => {

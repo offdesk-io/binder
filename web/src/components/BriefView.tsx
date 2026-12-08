@@ -105,26 +105,28 @@ export function BriefView({ run, orgId, people }: Props) {
         </Part>
       )}
       {(b.recent_news.length > 0 || b.likely_needs.length > 0 || b.open_questions.length > 0) && (
-        <div className="tn-grid">
-          {b.recent_news.length > 0 && (
-            <Part className="tn-col-4" title="Recent news">
-              <ul className="tn-custom-tight">
-                {b.recent_news.map((n, i) => (
-                  <li key={i}><Out url={n.url}>{n.headline}</Out>{n.date && <span className="tn-custom-faint"> · {n.date}</span>}</li>
-                ))}
-              </ul>
-            </Part>
-          )}
-          {b.likely_needs.length > 0 && (
-            <Part className="tn-col-4" title="Likely needs">
-              <ul className="tn-custom-tight">{b.likely_needs.map((t, i) => <li key={i}>{t}</li>)}</ul>
-            </Part>
-          )}
-          {b.open_questions.length > 0 && (
-            <Part className="tn-col-4" title="Open questions">
-              <ul className="tn-custom-tight">{b.open_questions.map((t, i) => <li key={i}>{t}</li>)}</ul>
-            </Part>
-          )}
+        <div className="tn-custom-brief">
+          <div className="tn-custom-brief-cols">
+            {b.recent_news.length > 0 && (
+              <Part title="Recent news">
+                <ul className="tn-custom-tight">
+                  {b.recent_news.map((n, i) => (
+                    <li key={i}><Out url={n.url}>{n.headline}</Out>{n.date && <span className="tn-custom-faint"> · {n.date}</span>}</li>
+                  ))}
+                </ul>
+              </Part>
+            )}
+            {b.likely_needs.length > 0 && (
+              <Part title="Likely needs">
+                <ul className="tn-custom-tight">{b.likely_needs.map((t, i) => <li key={i}>{t}</li>)}</ul>
+              </Part>
+            )}
+            {b.open_questions.length > 0 && (
+              <Part title="Open questions">
+                <ul className="tn-custom-tight">{b.open_questions.map((t, i) => <li key={i}>{t}</li>)}</ul>
+              </Part>
+            )}
+          </div>
         </div>
       )}
       {run.sources.length > 0 && (

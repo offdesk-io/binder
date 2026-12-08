@@ -17,9 +17,8 @@ test('star a contact, find them under People, and tick their gift in Thanks', as
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('img', { name: 'Key person' })).toBeVisible()
 
-  // They are on the pipeline's People.
-  await page.goto('/pipeline')
-  await page.getByRole('radio', { name: 'People' }).click()
+  // They are on the People page.
+  await page.goto('/people')
   await page.getByRole('searchbox', { name: 'Filter people' }).fill(name.split(' ').pop()!)
   await expect(page.getByRole('link', { name })).toBeVisible()
 

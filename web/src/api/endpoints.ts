@@ -2,7 +2,7 @@ import { request } from './client'
 import type {
   ActivityItem, AttentionItem, CalendarFeed, Contact, ContactInput, ContactPatch, Interaction, InteractionInput,
   InteractionPatch, KeyPerson, Kind, Meta, NextStepDone, Org, OrgInput, OrgPatch, Research, SearchHit, Step, StepDone, StepInput,
-  StepPatch, Summary, Thanks, ThanksItem, ThanksPut, TimelineItem, TrendBy, Trends, Who, Work,
+  StepPatch, Summary, Thanks, ThanksItem, ThanksPut, TimelineItem, TrendBy, Trends, UpcomingStep, Who, Work,
 } from './types'
 
 export type OrgSort = 'updated' | 'name' | 'last_contact' | 'value' | 'won'
@@ -32,6 +32,7 @@ export const api = {
   attention: () => request<AttentionItem[]>('GET', '/api/attention'),
   activity: (limit = 30) => request<ActivityItem[]>('GET', `/api/activity?limit=${limit}`),
   /** No `since` means from the oldest thing recorded. */
+  upcomingSteps: (limit = 10) => request<UpcomingStep[]>('GET', `/api/steps/upcoming${query({ limit: String(limit) })}`),
   trends: (by: TrendBy, since?: string) => request<Trends>('GET', `/api/trends${query({ since, by })}`),
 
   /** Both days included. */

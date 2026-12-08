@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Layout } from '../app/Layout'
-import { AT, keyPerson, org, thanks } from '../test/fixtures'
+import { AT, org } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { PipelinePage } from './PipelinePage'
 
@@ -25,11 +25,11 @@ const routes = {
 afterEach(() => localStorage.clear())
 
 /** The Pipeline inside the app shell, as the header's New needs. */
-function inLayout(path = '/pipeline') {
+function inLayout(path = '/leads/list') {
   return renderApp(
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/pipeline" element={<PipelinePage />} />
+        <Route path="/leads/:view?" element={<PipelinePage />} />
       </Route>
     </Routes>,
     path,
@@ -233,7 +233,7 @@ test('a client opened by its link and edited in the drawer shows no notice', asy
     'GET /api/orgs/by-slug/acme': () => client,
     'PATCH /api/orgs/1': () => org({ ...client, location: 'Leeds', updated_at: '2026-11-11T12:00:00.000000+00:00' }),
   })
-  renderApp(<PipelinePage />, '/pipeline?org=acme')
+  renderApp(<PipelinePage />, '/leads/list?org=acme')
   const drawer = await screen.findByRole('dialog', { name: 'Acme' })
   await user.click(within(drawer).getByRole('button', { name: 'Edit' }))
   await user.type(screen.getByLabelText('Location'), 'Leeds')
@@ -295,7 +295,7 @@ test('the filter box narrows the rows, and says so when nothing is left', async 
 test('+ Add organisation saves a lead, opens it in the drawer and shows its row under Lead', async () => {
   const user = userEvent.setup()
   stubFetch({ ...routes, ...cobaltRoutes })
-  inLayout('/pipeline?owner=ana%40example.com')
+  inLayout('/leads/list?owner=ana%40example.com')
   await user.type(await screen.findByRole('searchbox', { name: 'Filter organisations' }), 'zzz')
   await user.click(screen.getByRole('button', { name: '+ Add organisation' }))
   await user.type(screen.getByLabelText(/^Name/), 'Cobalt')
@@ -395,7 +395,7 @@ test('the toggle starts on List, switches to Board, and the choice is remembered
   expect(screen.getByRole('table', { name: 'Leads by stage' })).toBeInTheDocument()
   await user.click(screen.getByRole('radio', { name: 'Board' }))
   expect(screen.queryByRole('table')).toBeNull()
-  expect(localStorage.getItem('binder.pipeline.view')).toBe('columns')
+  expect(localStorage.getItem('binder.pipeline.view')).toBe('board')
   first.unmount()
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
@@ -567,19 +567,20 @@ test('a column\'s add button opens the form with that status and the page\'s kin
   const calls = stubFetch({
     ...routes,
     ...cobaltRoutes,
-    'PATCH /api/orgs/3': () => ({ ...cobalt, status: 'contacted', updated_at: 'later' }),
+    'POST /api/orgs': () => ({ ...cobalt, status: 'contacted' }),
   })
   localStorage.setItem('binder.pipeline.view', 'columns')
-  inLayout()
+  inLayout('/leads')
   await screen.findByRole('link', { name: 'Acme' })
   expect(screen.queryByRole('button', { name: 'Add to Won' })).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Add to Contacted' }))
   const dialog = await screen.findByRole('dialog')
   await user.type(within(dialog).getByLabelText(/^Name/), 'Cobalt')
   await user.click(within(dialog).getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(calls.some((c) => c.key === 'PATCH /api/orgs/3')).toBe(true))
-  expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Cobalt', kind: 'lead' })
-  expect(calls.find((c) => c.key === 'PATCH /api/orgs/3')!.body).toMatchObject({ status: 'contacted' })
+  await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/orgs')).toBe(true))
+  // One request carries the kind and the stage; there is no second save.
+  expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Cobalt', kind: 'lead', status: 'contacted' })
+  expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
   await waitFor(() => expect(within(columnOf('Contacted')).getByRole('link', { name: 'Cobalt' })).toBeInTheDocument())
 })
 
@@ -592,13 +593,12 @@ const segmentRoutes = {
   'GET /api/people': () => [],
 }
 
-test('Leads and People sit beside the view switch, Leads first', async () => {
+test('the page shows Leads only, with List and Board as its view switch', async () => {
   stubFetch(routes)
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
-  const kind = within(screen.getByRole('radiogroup', { name: 'Kind' }))
-  expect(kind.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Leads', 'People'])
-  expect(kind.getByRole('radio', { name: 'Leads' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
+  expect(screen.queryByRole('radio', { name: 'People' })).toBeNull()
   expect(within(screen.getByRole('radiogroup', { name: 'View' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['List', 'Board'])
 })
 
@@ -656,12 +656,12 @@ test('a failed drop on Won puts the lead back where it was', async () => {
   expect(within(columnOf('Won')).queryByRole('link', { name: 'Acme' })).toBeNull()
 })
 
-test.each(['partner', 'referrer'])('a device that remembers the %s segment gets Leads', async (kind) => {
+test.each(['partner', 'referrer', 'people'])('a device that remembers the %s segment gets Leads', async (kind) => {
   localStorage.setItem('binder.pipeline.kind', kind)
   const calls = stubFetch(routes)
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.getByRole('radio', { name: 'Leads' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('table', { name: 'Leads by stage', hidden: true })).toBeInTheDocument()
   expect(calls.some((c) => c.key === `GET /api/orgs?kind=${kind}`)).toBe(false)
 })
 
@@ -675,7 +675,7 @@ test('an old partner link on the Pipeline still opens the drawer, over the leads
     'GET /api/orgs/11/research': () => [],
     'GET /api/orgs/11/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
   })
-  renderApp(<PipelinePage />, '/pipeline?org=pixel&kind=partner')
+  renderApp(<PipelinePage />, '/leads/list?org=pixel&kind=partner')
   expect(await screen.findByRole('dialog', { name: 'Pixel Partners' })).toBeInTheDocument()
   expect(screen.getByRole('table', { name: 'Leads by stage', hidden: true })).toBeInTheDocument()
 })
@@ -702,111 +702,4 @@ test('a won client edited in the drawer keeps its place in the newest-won-first 
   await waitFor(() => expect(within(stage(/^Won/)).getByText('Retail and e-commerce', { exact: false })).toBeInTheDocument())
   const names = within(stage(/^Won/)).getAllByRole('link', { hidden: true }).map((l) => l.textContent)
   expect(names).toEqual(['Newer', 'Older'])
-})
-
-test('a move that fails after switching to People shows no alert there', async () => {
-  const user = userEvent.setup()
-  let release!: (r: Response) => void
-  stubFetch({
-    ...segmentRoutes,
-    'PATCH /api/orgs/1': () => new Promise<Response>((res) => { release = res }),
-  })
-  await openColumns()
-  drag('Acme', 'Contacted')
-  await user.click(screen.getByRole('radio', { name: 'People' }))
-  release(new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 }))
-  await new Promise((r) => setTimeout(r, 50))
-  await user.click(screen.getByRole('radio', { name: 'Leads' }))
-  await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.queryByText('Server on fire')).toBeNull()
-})
-
-
-// People: key people and the year-end thanks
-
-const marta = keyPerson({ id: 8, name: 'Marta Example', role: 'Head of ops', org_name: 'Acme', org_slug: 'acme' })
-const ritaPerson = keyPerson({
-  id: 9, name: 'Rita Example', connector: false, org_name: 'Rita Example', org_slug: 'rita',
-  referrer: { id: 14, slug: 'rita', name: 'Rita Example', status: 'active' },
-})
-const THIS_YEAR = new Date().getFullYear()
-const peopleRoutes = {
-  ...routes,
-  'GET /api/people': () => [marta, ritaPerson],
-  [`GET /api/thanks?year=${THIS_YEAR}`]: () => [{ person: marta, thanks: null }],
-  [`GET /api/thanks?year=${THIS_YEAR - 1}`]: () => [{ person: marta, thanks: thanks({ contact_id: 8, year: THIS_YEAR - 1, sent_on: `${THIS_YEAR - 1}-12-20` }) }],
-}
-
-test('People lists the key people, and the view switch reads People and Thanks there', async () => {
-  const user = userEvent.setup()
-  const calls = stubFetch(peopleRoutes)
-  renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Acme' })
-  await user.click(screen.getByRole('radio', { name: 'People' }))
-  expect(await screen.findByRole('link', { name: 'Marta Example' })).toHaveAttribute('href', '/c/8')
-  expect(screen.getByRole('table', { name: 'Key people' })).toBeInTheDocument()
-  const view = within(screen.getByRole('radiogroup', { name: 'View' }))
-  expect(view.getAllByRole('radio').map((r) => r.textContent)).toEqual(['People', 'Thanks'])
-  expect(view.getByRole('radio', { name: 'People' })).toHaveAttribute('aria-checked', 'true')
-  // Handled by and adding an organisation belong to the organisation lists.
-  expect(screen.queryByRole('button', { name: 'Handled by' })).toBeNull()
-  expect(screen.queryByRole('button', { name: '+ Add organisation' })).toBeNull()
-  expect(calls.map((c) => c.key)).not.toContain('GET /api/orgs?kind=people')
-})
-
-test('the People filter box narrows by name, role or organisation', async () => {
-  const user = userEvent.setup()
-  stubFetch(peopleRoutes)
-  localStorage.setItem('binder.pipeline.kind', 'people')
-  renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Marta Example' })
-  await user.type(screen.getByRole('searchbox', { name: 'Filter people' }), 'ops')
-  expect(screen.queryByRole('link', { name: 'Rita Example' })).toBeNull()
-  expect(screen.getByRole('link', { name: 'Marta Example' })).toBeInTheDocument()
-})
-
-test('Thanks shows this year, offers the two before, and the choice of view is remembered', async () => {
-  const user = userEvent.setup()
-  const calls = stubFetch(peopleRoutes)
-  localStorage.setItem('binder.pipeline.kind', 'people')
-  const first = renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Marta Example' })
-  await user.click(screen.getByRole('radio', { name: 'Thanks' }))
-  expect(await screen.findByText('0 of 1 sent')).toBeInTheDocument()
-  expect(screen.queryByRole('searchbox', { name: 'Filter people' })).toBeNull()
-  await user.click(screen.getByRole('button', { name: 'Year' }))
-  expect(screen.getAllByRole('menuitemradio').map((r) => r.textContent)).toEqual(
-    [String(THIS_YEAR), String(THIS_YEAR - 1), String(THIS_YEAR - 2)])
-  await user.click(screen.getByRole('menuitemradio', { name: String(THIS_YEAR - 1) }))
-  expect(await screen.findByText('1 of 1 sent')).toBeInTheDocument()
-  expect(calls.map((c) => c.key)).toContain(`GET /api/thanks?year=${THIS_YEAR - 1}`)
-  expect(localStorage.getItem('binder.people.view')).toBe('thanks')
-  first.unmount()
-  renderApp(<PipelinePage />)
-  expect(await screen.findByText('0 of 1 sent')).toBeInTheDocument()
-  // The organisation segments keep their own List and Board choice.
-  expect(localStorage.getItem('binder.pipeline.view')).toBeNull()
-})
-
-test('leaving People goes back to the organisation views', async () => {
-  const user = userEvent.setup()
-  stubFetch(peopleRoutes)
-  localStorage.setItem('binder.pipeline.kind', 'people')
-  renderApp(<PipelinePage />)
-  await screen.findByRole('link', { name: 'Marta Example' })
-  await user.click(screen.getByRole('radio', { name: 'Leads' }))
-  expect(await screen.findByRole('link', { name: 'Acme' })).toBeInTheDocument()
-  expect(within(screen.getByRole('radiogroup', { name: 'View' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['List', 'Board'])
-})
-
-test('New in the header on People opens the new organisation in the drawer', async () => {
-  const user = userEvent.setup()
-  stubFetch({ ...peopleRoutes, ...cobaltRoutes })
-  localStorage.setItem('binder.pipeline.kind', 'people')
-  inLayout()
-  await screen.findByRole('link', { name: 'Marta Example' })
-  await user.click(screen.getByRole('button', { name: 'New' }))
-  await user.type(screen.getByLabelText(/^Name/), 'Cobalt')
-  await user.click(screen.getByRole('button', { name: 'Save' }))
-  expect(await screen.findByRole('dialog', { name: 'Cobalt' })).toBeInTheDocument()
 })

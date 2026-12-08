@@ -12,7 +12,7 @@ import { ResearchSection } from '../components/ResearchSection'
 import { Star } from '../components/Star'
 import { useSession } from '../app/session'
 import { relationshipTone } from '../lib/colour'
-import { label, safeHref } from '../lib/format'
+import { channelLabel, label, safeHref } from '../lib/format'
 import { saveErrorText } from '../lib/forms'
 import { useApi } from '../lib/useApi'
 
@@ -57,6 +57,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
       ['Email', c.email && <a href={`mailto:${c.email}`}>{c.email}</a>],
       ['Phone', c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>],
       ['LinkedIn', c.linkedin_url && (linkedin ? <a href={linkedin} target="_blank" rel="noreferrer">Profile</a> : c.linkedin_url)],
+      ['Prefers', c.preferred_channel && channelLabel(c.preferred_channel)],
       ['Relationship', c.relationship && <Tag tone={relationshipTone(c.relationship)}>{label(c.relationship)}</Tag>],
       ['Talk to', c.is_primary && 'Yes, the one to talk to'],
       ['Postal address', c.postal_address && <span className="tn-custom-address">{c.postal_address}</span>],

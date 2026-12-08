@@ -1,6 +1,5 @@
 import { Alert, ColumnEmpty, Dropdown, Input, type DropdownOption } from '@tiagopedras/tenon'
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { api, type OrgSort } from '../api/endpoints'
 import type { Org } from '../api/types'
 import { useNewOrg } from '../app/newOrg'
@@ -14,10 +13,11 @@ import { ago, label, money } from '../lib/format'
 import { matchesText } from '../lib/matchesText'
 import { openInPlace } from '../lib/openInPlace'
 import { ownerName } from '../lib/owners'
-import { byOwner, ownerOptions } from '../lib/ownerFilter'
+import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
+import { useUrlState, useUrlText } from '../lib/useUrlState'
 
 export interface ListFilters {
   status: string
@@ -46,25 +46,14 @@ const SORTS: DropdownOption<OrgSort>[] = [
 export function ClientsPage() {
   const { meta, me } = useSession()
   const phone = useIsPhone()
-  const [params, setParams] = useSearchParams()
-  const [find, setFind] = useState('')
+  const [find, setFind] = useUrlText()
   const statuses = meta.client_statuses
-  const statusRaw = params.get('status') ?? ''
-  const f: ListFilters = {
-    status: statuses.includes(statusRaw) ? statusRaw : '',
-    owner: params.get('owner') ?? '',
-    tag: params.get('tag') ?? '',
-  }
-  const raw = params.get('sort')
-  const sort: OrgSort = SORTS.some((s) => s.value === raw) ? (raw as OrgSort) : 'name'
+  const [owner, setOwner] = useOwnerFilter()
+  const [status, setStatus] = useUrlState<string>('status', '', { values: ['', ...statuses] })
+  const [tag, setTag] = useUrlState<string>('tag', '')
+  const [sort, setSort] = useUrlState<OrgSort>('sort', 'name', { values: SORTS.map((s) => s.value) })
+  const f: ListFilters = { status, owner, tag }
   const orgs = useApi(() => api.orgs({ kind: 'client', sort }), [sort], { keep: true })
-
-  const put = (key: string, value: string) => {
-    const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    setParams(next, { replace: true })
-  }
 
   const drawer = useOrgDrawer()
   /** A record saved in the drawer replaces its row in place, without asking the API for the list again. An edited row
@@ -81,8 +70,7 @@ export function ClientsPage() {
     const mine = o.kind === 'client'
     if (mine && orgs.data) orgs.setData((prev) => [o, ...(prev ?? []).filter((x) => x.id !== o.id)])
     if (mine) orgs.reload()
-    setFind('')
-    drawer.open(o.slug, mine && filterOrgs([o], f).length === 0 ? ['status', 'owner', 'tag'] : [])
+    drawer.open(o.slug, [...(find ? ['q'] : []), ...(mine && filterOrgs([o], f).length === 0 ? ['status', 'owner', 'tag'] : [])])
   }
   useNewOrg(created)
 
@@ -102,13 +90,13 @@ export function ClientsPage() {
       )}
       <div className="tn-toolbar">
         <div className="tn-cluster">
-          <Dropdown className="tn-custom-filter" aria-label="Handled by" value={f.owner} onChange={(v) => put('owner', v)}
+          <Dropdown className="tn-custom-filter" aria-label="Handled by" value={f.owner} onChange={setOwner}
             options={ownerOptions(all, me.email, f.owner, meta.owners)} />
-          <Dropdown className="tn-custom-filter" aria-label="Status" value={f.status} onChange={(v) => put('status', v)}
+          <Dropdown className="tn-custom-filter" aria-label="Status" value={f.status} onChange={setStatus}
             options={[{ value: '', label: 'Any status' }, ...statuses.map((s) => ({ value: s, label: label(s) }))]} />
-          <Dropdown className="tn-custom-filter" aria-label="Tag" value={f.tag} onChange={(v) => put('tag', v)}
+          <Dropdown className="tn-custom-filter" aria-label="Tag" value={f.tag} onChange={setTag}
             options={options(all.flatMap((o) => o.tags), 'Any tag')} />
-          <Dropdown className="tn-custom-filter" aria-label="Sort" value={sort} onChange={(v) => put('sort', v === 'name' ? '' : v)} options={SORTS} />
+          <Dropdown className="tn-custom-filter" aria-label="Sort" value={sort} onChange={setSort} options={SORTS} />
         </div>
       </div>
       {orgs.error ? (

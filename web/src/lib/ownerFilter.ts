@@ -1,22 +1,14 @@
 import type { DropdownOption } from '@tiagopedras/tenon'
-import { useSearchParams } from 'react-router-dom'
 import type { Org, Owner } from '../api/types'
 import { ownerName } from './owners'
+import { useUrlState } from './useUrlState'
 
 /** '' is everyone, 'none' is organisations without an owner, anything else is an owner's email. */
 export type OwnerValue = string
 
 /** The owner filter in the address, as ?owner=. Changing it replaces the entry, so Back leaves the page rather than stepping through filters. */
 export function useOwnerFilter(): [OwnerValue, (v: OwnerValue) => void] {
-  const [params, setParams] = useSearchParams()
-  const value = params.get('owner') ?? ''
-  const set = (v: OwnerValue) => {
-    const p = new URLSearchParams(params)
-    if (v) p.set('owner', v)
-    else p.delete('owner')
-    setParams(p, { replace: true })
-  }
-  return [value, set]
+  return useUrlState<OwnerValue>('owner', '')
 }
 
 /** The organisations (or things belonging to one) that one owner choice stands for. */

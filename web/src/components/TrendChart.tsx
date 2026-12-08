@@ -3,12 +3,10 @@ import { useId, useState } from 'react'
 import type { TrendBy } from '../api/types'
 import { useIsPhone } from '../lib/useIsPhone'
 
-/** How a line is told apart: the one blue, or a grey, and its dashes. */
-export type LineStyle = 'main' | 'solid' | 'dashed' | 'dotted' | 'dashdot'
-
 export interface TrendSeries {
   name: string
-  style: LineStyle
+  /** Which Tenon chart colour draws the line, 1 to 10 (`--tenon-chart-N`). The first series also gets the soft fill. */
+  colour: number
   /** One count per bucket. */
   values: number[]
 }
@@ -37,7 +35,7 @@ export function labelled(n: number, fits: number): number[] {
   return Array.from({ length: n }, (_, i) => i).filter((i) => (n - 1 - i) % every === 0)
 }
 
-/** A line chart of counts per day or week, after Bench's weekly pace. The legend shows and hides lines. */
+/** A line chart of counts per day or week, after Bench's weekly pace. Each line has its own chart colour, the same in the legend, which shows and hides lines. */
 export function TrendChart({ title, by, buckets, series, under }: Props) {
   const [hidden, setHidden] = useState<string[]>([])
   const fade = useId()
@@ -70,23 +68,23 @@ export function TrendChart({ title, by, buckets, series, under }: Props) {
         <p className="tenon-caption tn-custom-faint tn-custom-trend-peak">Top of chart: {peak}</p>
         <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title}, per ${by}`}>
           <defs>
-            <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--tenon-text-accent)" stopOpacity=".22" />
-              <stop offset="1" stopColor="var(--tenon-text-accent)" stopOpacity="0" />
+            <linearGradient id={fade} className={`tn-custom-chart-${series[0]?.colour}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="currentColor" stopOpacity=".22" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </linearGradient>
           </defs>
           {buckets.map((b, i) => <line key={b} className="tn-custom-trend-grid" x1={f(cx(i))} y1={TOP} x2={f(cx(i))} y2={BASE} />)}
           <line className="tn-custom-trend-grid" x1="0" y1={BASE} x2={W} y2={BASE} />
-          {shown.filter((s) => s.style === 'main').map((s) => (
-            <path key={s.name} d={`${curve(s.values)}L${W},${BASE}L0,${BASE}Z`} fill={`url(#${fade})`} />
+          {shown.filter((s) => s === series[0]).map((s) => (
+            <path key={s.name} className="tn-custom-fill" d={`${curve(s.values)}L${W},${BASE}L0,${BASE}Z`} fill={`url(#${fade})`} />
           ))}
-          {drawn.map((s) => <path key={s.name} className={`tn-custom-line tn-custom-line-${s.style}`} d={curve(s.values)} />)}
+          {drawn.map((s) => <path key={s.name} className={`tn-custom-line tn-custom-chart-${s.colour}`} d={curve(s.values)} />)}
           {drawn.map((s) => s.values.map((v, i) => {
             if (!v) return null
             const text = `${s.name}: ${v}, ${when(i)}`
             return (
               <g key={`${s.name}${buckets[i]}`}>
-                <circle className={`tn-custom-trend-dot tn-custom-line-${s.style}`} cx={f(cx(i))} cy={f(cy(v))} r="2.5" />
+                <circle className={`tn-custom-trend-dot tn-custom-chart-${s.colour}`} cx={f(cx(i))} cy={f(cy(v))} r="2.5" />
                 <circle className="tn-custom-trend-point" cx={f(cx(i))} cy={f(cy(v))} r="8" tabIndex={0} role="img" aria-label={text}>
                   <title>{text}</title>
                 </circle>
@@ -118,7 +116,7 @@ export function TrendChart({ title, by, buckets, series, under }: Props) {
               title="Show or hide this line"
               onClick={() => setHidden((h) => (h.includes(s.name) ? h.filter((x) => x !== s.name) : [...h, s.name]))}
             >
-              <svg viewBox="0 0 28 6" aria-hidden="true"><line className={`tn-custom-line tn-custom-line-${s.style}`} x1="2" y1="3" x2="26" y2="3" /></svg>
+              <svg viewBox="0 0 28 6" aria-hidden="true"><line className={`tn-custom-line tn-custom-chart-${s.colour}`} x1="2" y1="3" x2="26" y2="3" /></svg>
               {s.name} <strong>{s.values.reduce((a, b) => a + b, 0)}</strong>
             </button>
           ))}

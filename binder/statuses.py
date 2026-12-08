@@ -21,6 +21,7 @@ PARTNER_STATUSES = ("identified", "contacted", "in_talks", "terms_sent", "active
 REFERRER_STATUSES = ("identified", "contacted", "in_talks", "active", "paused")
 INTERACTION_TYPES = ("call", "email", "meeting", "note")
 RELATIONSHIPS = ("cold", "warm", "strong")  # a contact's relationship may also be null
+CHANNELS = ("whatsapp", "email", "linkedin", "phone")  # how a contact wants to be reached, or null
 # An organisation's sector, or null. What they do in their own words goes in its `summary`.
 SECTORS = ("manufacturing", "consulting", "technology", "retail_ecommerce", "healthcare",
            "construction_installations", "finance")

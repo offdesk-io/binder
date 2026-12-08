@@ -21,3 +21,9 @@ export async function openBusyDays(page: Page): Promise<void> {
   const seeAll = page.getByRole('button', { name: /^See all \(\d+\)$/ })
   while (await seeAll.count()) await seeAll.first().click()
 }
+
+/** A day of its own for each project (phone, desktop). Both run on one database, so two tests that use the same day
+ * would put four items on it, and a day with four folds behind See all. `month` is YYYY-MM. */
+export function ownDay(month: string, project: string): string {
+  return `${month}-${project === 'phone' ? '08' : '09'}`
+}

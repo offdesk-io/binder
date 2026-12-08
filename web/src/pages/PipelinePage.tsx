@@ -10,39 +10,18 @@ import { OrgDrawer } from '../components/OrgDrawer'
 import { saveErrorText } from '../lib/forms'
 import { matchesText } from '../lib/matchesText'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
-import { SEGMENT_KEY, stages, undoMove, undoWon, wonStage, type Stage } from '../lib/pipeline'
-import { readChoice, writeChoice } from '../lib/remembered'
+import { stages, undoMove, undoWon, wonStage, type Stage } from '../lib/pipeline'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
-import { PeopleView } from './people/PeopleView'
-import { ThanksView, years } from './people/ThanksView'
+import { usePathChoice, useUrlText } from '../lib/useUrlState'
+import { LEADS_VIEW, type View } from '../lib/views'
 import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
 import { COMPANY_HEADS, TableHead } from './pipeline/TableHead'
 
-type View = 'list' | 'columns'
-const VIEW_KEY = 'binder.pipeline.view'
-const VIEWS: readonly View[] = ['list', 'columns']
-
-/** On People the view switch reads People (the key people) and Thanks (the year-end checklist), kept apart from the
- * leads' List and Board. */
-type PeopleMode = 'people' | 'thanks'
-const PEOPLE_VIEW_KEY = 'binder.people.view'
-const PEOPLE_MODES: readonly PeopleMode[] = ['people', 'thanks']
-
-/** Which records the page shows: leads (with the clients won from them), or the key people. Partners and referrers
- * have their own page, so a device that remembers one of them here gets Leads. */
-type Segment = 'lead' | 'people'
-const SEGMENTS: readonly Segment[] = ['lead', 'people']
-const SEGMENT_OPTIONS: { value: Segment; label: string }[] = [
-  { value: 'lead', label: 'Leads' },
-  { value: 'people', label: 'People' },
-]
-
-/** A segment's records. Leads come with every client ever won, which has no time limit. People load their own list. */
-function load(segment: Segment): Promise<Org[]> {
-  if (segment === 'people') return Promise.resolve([])
+/** The leads, with every client ever won, which has no time limit. */
+function load(): Promise<Org[]> {
   return Promise.all([api.orgs({ kind: 'lead' }), api.orgs({ kind: 'client', won: true })]).then(([leads, won]) => [...leads, ...won])
 }
 
@@ -59,17 +38,11 @@ function place(prev: Org[] | undefined, org: Org): Org[] {
 export function PipelinePage() {
   const { meta, me } = useSession()
   const phone = useIsPhone()
-  const [segment, setSegment] = useState<Segment>(() => readChoice(SEGMENT_KEY, SEGMENTS, 'lead'))
-  // The segment on screen now, for a save that finishes after the page has moved to another one.
-  const onScreen = useRef(segment)
-  const orgs = useApi(() => load(segment), [segment])
+  const orgs = useApi(() => load(), [])
   const [notice, setNotice] = useState<string>()
   const [owner, setOwner] = useOwnerFilter()
-  const [find, setFind] = useState('')
-  const [view, setView] = useState<View>(() => readChoice(VIEW_KEY, VIEWS, 'list'))
-  const [peopleMode, setPeopleMode] = useState<PeopleMode>(() => readChoice(PEOPLE_VIEW_KEY, PEOPLE_MODES, 'people'))
-  const [findPeople, setFindPeople] = useState('')
-  const [year, setYear] = useState(() => new Date().getFullYear())
+  const [find, setFind] = useUrlText()
+  const [view, setView] = usePathChoice(LEADS_VIEW)
   const [moveError, setMoveError] = useState<string>()
   const moving = useRef(new Set<number>())
   const drawer = useOrgDrawer()
@@ -77,21 +50,6 @@ export function PipelinePage() {
   function chooseView(v: View) {
     setView(v)
     setMoveError(undefined)
-    writeChoice(VIEW_KEY, v)
-  }
-
-  function choosePeopleMode(m: PeopleMode) {
-    setPeopleMode(m)
-    writeChoice(PEOPLE_VIEW_KEY, m)
-  }
-
-  function chooseSegment(s: Segment) {
-    if (s === segment) return
-    onScreen.current = s
-    setSegment(s)
-    setNotice(undefined)
-    setMoveError(undefined)
-    writeChoice(SEGMENT_KEY, s)
   }
 
   // A failed move's message belongs to the board behind; opening a record moves on from it.
@@ -104,7 +62,6 @@ export function PipelinePage() {
     moving.current.add(org.id)
     setNotice(undefined)
     setMoveError(undefined)
-    const from = segment
     const won = status === 'won'
     const shown: Org = won
       ? { ...org, kind: 'client', status: meta.client_statuses[0] ?? 'active', won_at: new Date().toISOString() }
@@ -112,10 +69,8 @@ export function PipelinePage() {
     orgs.setData((prev) => place(prev, shown))
     try {
       const saved = await api.patchOrg(org.id, { updated_at: org.updated_at, status })
-      // The page has moved to another segment: that list is loading its own records, and this one is not in it.
-      if (onScreen.current === from) orgs.setData((prev) => place(prev, saved))
+      orgs.setData((prev) => place(prev, saved))
     } catch (e) {
-      if (onScreen.current !== from) return
       setMoveError(saveErrorText(e))
       const current = e instanceof ApiError && e.status === 409 ? (e.current as Org | undefined) : undefined
       orgs.setData((prev) => (current ? place(prev, current) : won ? undoWon(prev, org, shown) : undoMove(prev, org, status)))
@@ -136,37 +91,11 @@ export function PipelinePage() {
   /** A new organisation goes under its stage and opens in the drawer, with the filters cleared enough to show its row. */
   function created(o: Org) {
     orgs.setData((prev) => place(prev, o))
-    setFind('')
-    drawer.open(o.slug, byOwner([o], owner).length === 0 ? ['owner'] : [])
+    drawer.open(o.slug, [...(find ? ['q'] : []), ...(byOwner([o], owner).length === 0 ? ['owner'] : [])])
   }
 
   const addOrganisation = useNewOrg(created)
   const drawerEl = <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={changed} onDeleted={() => orgs.reload()} />
-  const kindSwitch = <SegmentedControl aria-label="Kind" value={segment} onChange={chooseSegment} options={SEGMENT_OPTIONS} />
-
-  if (segment === 'people') {
-    return (
-      <div className="tn-stack">
-        <h1 className="tn-custom-sr-only">Key people</h1>
-        <div className="tn-custom-filterbar">
-          {kindSwitch}
-          <SegmentedControl aria-label="View" value={peopleMode} onChange={choosePeopleMode}
-            options={[{ value: 'people', label: 'People' }, { value: 'thanks', label: 'Thanks' }]} />
-          <div className="tn-custom-filterbar-end">
-            {peopleMode === 'people' ? (
-              <Input type="search" className="tn-custom-find" aria-label="Filter people" placeholder="Filter people…"
-                value={findPeople} onChange={(e) => setFindPeople(e.target.value)} />
-            ) : (
-              <Dropdown className="tn-custom-filter" aria-label="Year" value={String(year)} onChange={(v) => setYear(Number(v))}
-                options={years().map((y) => ({ value: String(y), label: String(y) }))} />
-            )}
-          </div>
-        </div>
-        {peopleMode === 'people' ? <PeopleView find={findPeople} /> : <ThanksView year={year} />}
-        {drawerEl}
-      </div>
-    )
-  }
 
   if (orgs.error) return <Alert tone="error">{orgs.error.message}</Alert>
   if (!orgs.data) return <Loading />
@@ -186,9 +115,8 @@ export function PipelinePage() {
       <div className="tn-custom-filterbar">
         <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
           options={ownerOptions(orgs.data, me.email, owner, meta.owners)} />
-        {kindSwitch}
         <SegmentedControl aria-label="View" value={view} onChange={chooseView}
-          options={[{ value: 'list', label: 'List' }, { value: 'columns', label: 'Board' }]} />
+          options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} />
         <div className="tn-custom-filterbar-end">
           <Input type="search" className="tn-custom-find" aria-label="Filter organisations" placeholder="Filter organisations…"
             value={find} onChange={(e) => setFind(e.target.value)} />
@@ -199,7 +127,7 @@ export function PipelinePage() {
       {moveError && <Alert tone="error">{moveError}</Alert>}
       {groups.every((g) => g.orgs.length === 0) ? (
         <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</ColumnEmpty>
-      ) : view === 'columns' ? (
+      ) : view === 'board' ? (
         <PipelineColumns stages={groups} noun="leads" title="Leads by stage" locked="won"
           onOpen={(o) => drawer.open(o.slug)} onMove={moveTo}
           onAdd={(status) => addOrganisation({ kind: 'lead', status })} />

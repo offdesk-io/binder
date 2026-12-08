@@ -6,6 +6,13 @@ export function label(code: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
+const CHANNEL_NAMES: Record<string, string> = { whatsapp: 'WhatsApp', linkedin: 'LinkedIn' }
+
+/** A preferred channel as it is written: `whatsapp` → `WhatsApp`, `email` → `Email`. */
+export function channelLabel(code: string): string {
+  return CHANNEL_NAMES[code] ?? label(code)
+}
+
 export const REASON_TEXT: Record<Reason | PersonReason, string> = {
   overdue: 'Next step overdue',
   quiet: 'No contact in 14 days',

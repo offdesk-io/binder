@@ -4,7 +4,7 @@ import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { Contact, ContactFields } from '../api/types'
 import { useSession } from '../app/session'
-import { label } from '../lib/format'
+import { channelLabel, label } from '../lib/format'
 import { changed, orNull, saveErrorText, text } from '../lib/forms'
 import { ConfirmDelete } from './ConfirmDelete'
 
@@ -17,6 +17,7 @@ export interface ContactFormState {
   notes: string
   is_primary: boolean
   relationship: string
+  preferred_channel: string
   /** Not on the form: the Key connector toggle saves it on its own. Carried so a new person starts unstarred. */
   connector: boolean
   postal_address: string
@@ -32,6 +33,7 @@ export function contactForm(c?: Contact): ContactFormState {
     notes: text(c?.notes),
     is_primary: c?.is_primary ?? false,
     relationship: text(c?.relationship),
+    preferred_channel: text(c?.preferred_channel),
     connector: c?.connector ?? false,
     postal_address: text(c?.postal_address),
   }
@@ -47,6 +49,7 @@ export function contactBody(f: ContactFormState): ContactFields {
     notes: orNull(f.notes),
     is_primary: f.is_primary,
     relationship: f.relationship || null,
+    preferred_channel: f.preferred_channel || null,
     connector: f.connector,
     postal_address: orNull(f.postal_address),
   }
@@ -150,6 +153,11 @@ export function ContactForm({ open, orgId, contact, onClose, onSaved, onDeleted 
         <Field label="Email" type="email" value={form.email} onChange={set('email')} />
         <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
         <Field label="LinkedIn" type="url" value={form.linkedin_url} onChange={set('linkedin_url')} />
+        <Field label="Preferred channel" select value={form.preferred_channel}
+          onChange={(e) => setForm((f) => ({ ...f, preferred_channel: e.target.value }))}>
+          <option value="">Not sure</option>
+          {meta.channels.map((c) => <option key={c} value={c}>{channelLabel(c)}</option>)}
+        </Field>
         <div className="tenon-field">
           <span className="tenon-field__label">Relationship</span>
           <SegmentedControl

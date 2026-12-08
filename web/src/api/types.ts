@@ -282,7 +282,7 @@ export interface UpcomingStep {
   org_id: number
   org_name: string
   org_slug: string
-  /** True for a step due before today, unless its record is in the lead backlog, lost, parked or dropped. */
+  /** True for a step due before today. Steps on a backlog, lost, parked or dropped record are not listed. */
   overdue: boolean
 }
 

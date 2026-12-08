@@ -365,7 +365,8 @@ def _step(client, org, text, due=None):
 
 def test_upcoming_steps_run_overdue_first_then_soonest_then_undated(client):
     a, b = _new(client, "Alpha"), _new(client, "Beta")
-    _move(client, b, status="contacted")  # a lead still in the backlog is never flagged overdue
+    _move(client, a, status="contacted")  # a lead still in the backlog is left out of the list
+    _move(client, b, status="contacted")
     _step(client, a, "undated")
     _step(client, a, "later", "2999-01-02")
     _step(client, b, "past", "2000-01-01")
@@ -378,6 +379,7 @@ def test_upcoming_steps_run_overdue_first_then_soonest_then_undated(client):
 
 def test_upcoming_steps_stop_at_the_limit_and_the_route_defaults_to_ten(client):
     o = _new(client, "Alpha")
+    _move(client, o, status="contacted")
     for i in range(12):
         _step(client, o, "step %d" % i, "2999-01-%02d" % (i + 1))
     assert len(feeds.upcoming_steps(db(client), limit=3)) == 3
@@ -386,8 +388,15 @@ def test_upcoming_steps_stop_at_the_limit_and_the_route_defaults_to_ten(client):
     assert [s["text"] for s in r.json()] == ["step %d" % i for i in range(10)]
 
 
-def test_an_overdue_step_on_a_lost_record_is_not_flagged(client):
-    o = _new(client, "Alpha")
-    _step(client, o, "old", "2000-01-01")
-    _move(client, o, status="lost")
-    assert feeds.upcoming_steps(db(client), today="2026-12-08")[0]["overdue"] is False
+def test_steps_on_records_the_calendar_never_chases_are_left_out(client):
+    live = _new(client, "Live")
+    _move(client, live, status="contacted")
+    _step(client, live, "kept", "2999-01-01")
+    for name, status in (("Backlog", None), ("Lost", "lost"), ("Parked", "parked"), ("Dropped", "dropped")):
+        o = _new(client, name)
+        if status:
+            _move(client, o, status=status)
+        _step(client, o, "hidden " + name, "2000-01-01")
+        _step(client, o, "hidden undated " + name)
+    out = feeds.upcoming_steps(db(client), today="2026-12-08")
+    assert [s["text"] for s in out] == ["kept"]

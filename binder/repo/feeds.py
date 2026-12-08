@@ -279,17 +279,18 @@ UPCOMING_STEPS = 10  # how many open steps the Overview lists
 def upcoming_steps(conn: sqlite3.Connection, limit: int = UPCOMING_STEPS, today: Optional[str] = None,
                    tz: str = "Europe/Lisbon") -> List[Dict[str, Any]]:
     """The open planned steps of every organisation, overdue first, then soonest
-    due, undated last (ties by oldest step), at most `limit`. Each has the step's
-    `id`, `type`, `text` and `due`, its organisation's `org_id`, `org_name`,
-    `org_slug`, and `overdue`: true for a step due before today on a record not
-    in NOT_CHASED, as on the calendar."""
+    due, undated last (ties by oldest step), at most `limit`. Steps on a record in
+    NOT_CHASED (a lead still in the backlog, or lost, parked or dropped) are left
+    out, the records the calendar never calls overdue. Each has the step's `id`,
+    `type`, `text` and `due`, its organisation's `org_id`, `org_name`, `org_slug`,
+    and `overdue`: true for a step due before today."""
     today = today or _today(tz)
+    not_chased = ",".join("'%s'" % s for s in NOT_CHASED)
     out = []  # type: List[Dict[str, Any]]
     for r in conn.execute(
-            "SELECT s.id, s.type, s.text, s.due, o.id AS org_id, o.name AS org_name, o.slug AS org_slug, o.status "
-            "FROM steps s JOIN organisations o ON o.id = s.org_id "
-            "ORDER BY s.due IS NULL, s.due, s.id LIMIT ?", (limit,)):
+            "SELECT s.id, s.type, s.text, s.due, o.id AS org_id, o.name AS org_name, o.slug AS org_slug "
+            "FROM steps s JOIN organisations o ON o.id = s.org_id WHERE o.status NOT IN (%s) "
+            "ORDER BY s.due IS NULL, s.due, s.id LIMIT ?" % not_chased, (limit,)):
         d = dict(r)
-        status = d.pop("status")
-        out.append(dict(d, overdue=d["due"] is not None and d["due"] < today and status not in NOT_CHASED))
+        out.append(dict(d, overdue=d["due"] is not None and d["due"] < today))
     return out

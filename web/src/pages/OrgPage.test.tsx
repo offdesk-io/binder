@@ -111,11 +111,12 @@ test('a conflict on a status change shows their version without reloading', asyn
   expect(calls.filter((c) => c.key === 'GET /api/orgs/by-slug/acme')).toHaveLength(1)
 })
 
-test('Log opens the quick log, and saving reloads the timeline and the organisation', async () => {
+test('Add in the header opens the form on a past step, and saving reloads the timeline and the organisation', async () => {
   const user = userEvent.setup()
   const calls = stubs({ 'POST /api/orgs/1/interactions': () => interaction() })
   page()
-  await user.click(await screen.findByRole('button', { name: 'Log' }))
+  const toolbar = (await screen.findByRole('heading', { level: 1, name: 'Acme' })).closest('.tn-toolbar') as HTMLElement
+  await user.click(within(toolbar).getByRole('button', { name: 'Add' }))
   const dialog = await screen.findByRole('dialog')
   await user.type(within(dialog).getByLabelText(/What happened/), 'Kick-off')
   await user.click(within(dialog).getByRole('button', { name: 'Save' }))
@@ -124,7 +125,7 @@ test('Log opens the quick log, and saving reloads the timeline and the organisat
   expect(calls.some((c) => c.key === 'POST /api/orgs/1/interactions')).toBe(true)
 })
 
-test('on a phone the sticky bar holds Log and Call and the header has no Log', async () => {
+test('on a phone the sticky bar holds Add and Call and the header has no Add', async () => {
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }))
   stubs()
   const { container } = page()
@@ -134,9 +135,9 @@ test('on a phone the sticky bar holds Log and Call and the header has no Log', a
     expect(within(el).getByRole('link', { name: 'Call' })).toBeInTheDocument()
     return el
   })
-  expect(within(bar).getByRole('button', { name: 'Log' })).toBeInTheDocument()
+  expect(within(bar).getByRole('button', { name: 'Add' })).toBeInTheDocument()
   const header = container.querySelector('.tn-toolbar')?.lastElementChild as HTMLElement
-  expect(within(header).queryByRole('button', { name: 'Log' })).toBeNull()
+  expect(within(header).queryByRole('button', { name: 'Add' })).toBeNull()
   expect(within(header).queryByRole('link', { name: /^Call/ })).toBeNull()
 })
 

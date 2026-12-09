@@ -401,7 +401,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               <StatusPicker org={org} aria="Status" onChange={(s) => void changeStatus(s)} disabled={busy} />
             </div>
             <div className="tn-cluster">
-              {!phone && <Button size="sm" variant="primary" onClick={() => setForm({ kind: 'past' })}>Log</Button>}
+              {!phone && <Button size="sm" variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
               {meta.ai && <LinkButton size="sm" variant="ghost" href="#research">Research</LinkButton>}
               {!phone && primary?.phone && <LinkButton size="sm" variant="ghost" href={`tel:${primary.phone}`}>Call {primary.name}</LinkButton>}
@@ -429,7 +429,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
         {phone && (
           <div className="tn-custom-bar">
-            <Button variant="primary" onClick={() => setForm({ kind: 'past' })}>Log</Button>
+            <Button variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>
             {primary?.phone && <LinkButton variant="secondary" href={`tel:${primary.phone}`}>Call</LinkButton>}
           </div>
         )}

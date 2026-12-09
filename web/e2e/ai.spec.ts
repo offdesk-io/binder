@@ -18,7 +18,7 @@ test('research an organisation and add a suggested person', async ({ page, reque
 test.skip('paste and summarise fills the quick log', async ({ page, request }) => {
   const org = await newOrg(request, unique('Summarised Co'))
   await page.goto(`/o/${org.slug}`)
-  await page.getByRole('button', { name: 'Log', exact: true }).click()
+  await page.locator('header .tn-toolbar').getByRole('button', { name: 'Add', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Paste and summarise' }).click()
   await dialog.getByLabel('Pasted text').fill('Agreed a pilot over coffee\nMore detail here')

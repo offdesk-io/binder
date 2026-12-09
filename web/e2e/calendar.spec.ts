@@ -20,7 +20,7 @@ test('the calendar shows a next step and a logged call, and opens the organisati
   const items = page.locator('.tn-custom-event').filter({ hasText: name })
   await expect(items).toHaveCount(2)
   await expect(page.getByRole('heading', { name: /Next steps with no date/ })).toBeVisible()
-  await expect(page.getByRole('link', { name: undated })).toBeVisible()
+  await expect(page.getByRole('button', { name: undated })).toBeVisible()
   // The page never scrolls sideways.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   await page.screenshot({ path: `test-results/shots/calendar-${info.project.name}.png`, fullPage: true })
@@ -38,7 +38,7 @@ test('the calendar shows a next step and a logged call, and opens the organisati
   await expect(page).toHaveURL(/show=steps/)
   await expect(items).toHaveCount(1)
   await expect(items).toContainText('Note')
-  await expect(page.getByRole('link', { name: undated })).toBeVisible()
+  await expect(page.getByRole('button', { name: undated })).toBeVisible()
   await page.getByRole('radio', { name: 'All' }).click()
   await openBusyDays(page)
   await expect(page).not.toHaveURL(/show=/)
@@ -75,11 +75,13 @@ test('a next step is ticked off from its card, and the card reads as one line', 
 
 test('a busy day folds behind See all and opens in place', async ({ page, request }, info) => {
   test.skip(info.project.name === 'phone', 'the phone lists a day whole')
+  // From 1200px up the month fills the window and a day scrolls inside itself, so the fold is for narrower windows.
+  await page.setViewportSize({ width: 1100, height: 800 })
   // A month of its own, so the other tests' items are not on these days.
   const names = [0, 1, 2, 3].map((n) => unique(`Busy ${n}`))
   for (const n of names) await newOrg(request, n, { next_step: 'Chase', next_step_due: '2031-03-14' })
   await page.goto('/calendar?month=2031-03')
-  const shown = page.locator('.tn-custom-event').filter({ hasText: 'Note' })
+  const shown = page.locator('td .tn-custom-event').filter({ hasText: 'Note' })
   const seeAll = page.getByRole('button', { name: 'See all (4)' })
   await expect(shown).toHaveCount(3)
   await seeAll.click()
@@ -106,4 +108,35 @@ test('a next step dragged to another day changes its due date', async ({ page, r
   // The card now sits on the 12th.
   await expect(page.locator('td[data-day="2031-04-12"] .tn-custom-event').filter({ hasText: name })).toHaveCount(1)
   await expect(page.locator('td[data-day="2031-04-10"] .tn-custom-event').filter({ hasText: name })).toHaveCount(0)
+})
+
+test('a step with no date is dragged from its column onto a day and takes that date', async ({ page, request }, info) => {
+  test.skip(info.project.name === 'phone', 'the phone cannot drag')
+  const name = unique('Undated Studio')
+  const org = await newOrg(request, name, { next_step: 'Fix a date' })
+  await page.goto('/calendar?month=2031-09')
+  const card = page.locator('.tn-custom-undated li').filter({ hasText: name })
+  await expect(card).toHaveCount(1)
+  await card.dragTo(page.locator('td[data-day="2031-09-11"]'))
+  await expect.poll(async () => (await (await request.get(`/api/orgs/${org.id}`)).json()).steps[0].due).toBe('2031-09-11')
+  await expect(page.locator('td[data-day="2031-09-11"] .tn-custom-event').filter({ hasText: name })).toHaveCount(1)
+  await expect(page.locator('.tn-custom-undated li').filter({ hasText: name })).toHaveCount(0)
+})
+
+test('on a large screen the month fills the window and a busy day scrolls inside itself', async ({ page, request }, info) => {
+  test.skip(info.project.name === 'phone', 'the phone lists days')
+  const names = [0, 1, 2, 3, 4, 5].map((n) => unique(`Crowd ${n}`))
+  for (const n of names) await newOrg(request, n, { next_step: 'Chase', next_step_due: '2031-10-14' })
+  await page.goto('/calendar?month=2031-10')
+  const view = page.locator('.tn-custom-calpage')
+  await expect(page.locator('td[data-day="2031-10-14"] .tn-custom-event')).toHaveCount(6)
+  await expect(page.getByRole('button', { name: /See all/ })).toHaveCount(0)
+  const viewport = page.viewportSize()!
+  const box = (await view.boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+  const rows = await page.locator('.tenon-calendar-view__table tbody tr').evaluateAll((trs) => trs.map((tr) => Math.round(tr.getBoundingClientRect().height)))
+  expect(Math.max(...rows) - Math.min(...rows)).toBeLessThanOrEqual(1)
+  const items = page.locator('td[data-day="2031-10-14"] .tenon-calendar-view__items')
+  expect(await items.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+  await page.screenshot({ path: `test-results/shots/calendar-fill-${info.project.name}.png` })
 })

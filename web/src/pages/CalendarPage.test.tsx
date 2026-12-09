@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -100,7 +100,7 @@ test('a next step has a checkbox in its card, and a logged item has an empty slo
   const card = await entry('Soon Co')
   const box = screen.getByRole('checkbox', { name: 'Mark done: Soon Co' })
   expect(card.contains(box)).toBe(true)
-  expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+  expect(screen.getAllByRole('checkbox')).toHaveLength(3) // Late, Soon and the one with no date
   const past = await entry('Past Co')
   expect(past.querySelector('.tn-custom-step-lead')).toBeEmptyDOMElement()
   expect(card.querySelector('.tn-custom-step-lead')).not.toBeEmptyDOMElement()
@@ -140,11 +140,59 @@ test('a past next step the API does not call overdue has no label and is not fad
   expect(parked).not.toHaveClass('tn-custom-event-past')
 })
 
-test('next steps with no date are counted and listed under the month', async () => {
+test('next steps with no date are counted and listed in a column beside the month, as compact cards', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
-  expect(await screen.findByRole('heading', { name: 'Next steps with no date (1)' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Someday Co' })).toHaveAttribute('href', '/o/someday')
+  const heading = await screen.findByRole('heading', { name: 'Next steps with no date (1)' })
+  const column = heading.closest('section')!
+  expect(column).toHaveTextContent('NoteSomeday CoThink about it')
+  expect(column.querySelector('.tn-custom-step--compact')).not.toBeNull()
+  expect(column.closest('.tn-custom-calbody')).toHaveClass('tn-custom-calbody--aside')
+  expect(column.closest('.tn-custom-calbody')!.querySelector('.tn-custom-calgrid')).not.toBeNull()
+})
+
+test('a no-date step opens its record and ticks done from the column', async () => {
+  const user = userEvent.setup()
+  const calls = routes({ 'GET /api/orgs/by-slug/someday': () => new Promise(() => {}), 'POST /api/steps/9/done': () => org() })
+  renderApp(<CalendarPage />, '/calendar')
+  await user.click(await screen.findByRole('checkbox', { name: 'Mark done: Someday Co' }))
+  await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/steps/9/done')).toBe(true))
+  expect(calls.find((c) => c.key === 'POST /api/steps/9/done')!.body).toEqual({ updated_at: '2026-11-30T09:00:00.000000+00:00' })
+  await user.click(screen.getByRole('button', { name: 'Someday Co' }))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
+})
+
+const MIME = 'application/x-binder-step'
+const transfer = () => {
+  const data: Record<string, string> = {}
+  return { types: [MIME], setData: (k: string, v: string) => { data[k] = v }, getData: (k: string) => data[k] ?? '', dropEffect: '', effectAllowed: '' }
+}
+
+test('dragging a no-date step onto a day gives the step that due date, then reloads', async () => {
+  const calls = routes({ 'PATCH /api/steps/9': () => ({}) })
+  renderApp(<CalendarPage />, '/calendar')
+  const card = (await screen.findByRole('button', { name: 'Someday Co' })).closest('li')!
+  const dataTransfer = transfer()
+  fireEvent.dragStart(card, { dataTransfer })
+  const cell = document.querySelector('td[data-day="2026-12-09"]')!
+  fireEvent.dragOver(cell, { dataTransfer })
+  expect(cell).toHaveClass('tenon-calendar-view__day--drop')
+  fireEvent.drop(cell, { dataTransfer })
+  await waitFor(() => expect(calls.find((c) => c.key === 'PATCH /api/steps/9')).toBeTruthy())
+  expect(calls.find((c) => c.key === 'PATCH /api/steps/9')!.body).toEqual({ due: '2026-12-09', updated_at: '2026-11-30T09:00:00.000000+00:00' })
+  expect(cell).not.toHaveClass('tenon-calendar-view__day--drop')
+  await waitFor(() => expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1))
+})
+
+test('a drop on a day of another month, or of something else, does nothing', async () => {
+  const calls = routes({ 'PATCH /api/steps/9': () => ({}) })
+  renderApp(<CalendarPage />, '/calendar')
+  const card = (await screen.findByRole('button', { name: 'Someday Co' })).closest('li')!
+  const dataTransfer = transfer()
+  fireEvent.dragStart(card, { dataTransfer })
+  fireEvent.drop(document.querySelector('td.tenon-calendar-view__day--outside')!, { dataTransfer })
+  fireEvent.drop(document.querySelector('td[data-day="2026-12-09"]')!, { dataTransfer: { ...dataTransfer, types: ['text/plain'] } })
+  expect(calls.some((c) => c.key === 'PATCH /api/steps/9')).toBe(false)
 })
 
 test('the owner filter narrows the days and the undated list', async () => {

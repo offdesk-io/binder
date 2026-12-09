@@ -204,7 +204,7 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-step--compact .tn-custom-event-check { margin: 0; }
 .tn-custom-line { display: flex; align-items: center; gap: var(--tenon-dimension-050); flex: 1 1 auto; min-width: 0; white-space: nowrap; }
 .tn-custom-line > * { flex: none; }
-.tn-custom-line > .tn-custom-event-org { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tn-custom-line > .tn-custom-event-org { flex: 0 1 auto; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
 .tn-custom-line > .tn-custom-line-text { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tn-custom-line-time { font-variant-numeric: tabular-nums; }
 .tn-custom-step-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tenon-dimension-100); }
@@ -445,6 +445,31 @@ a.tenon-button:hover { text-decoration: none; }
   border-radius: var(--tenon-radius-full); background: var(--tenon-background-error); color: var(--tenon-text-on-error);
 }
 .tn-custom-event-org { font-weight: 700; }
+/* The calendar page: the month, and the steps with no date in a narrow column to its right (below it on a phone). */
+.tn-custom-calbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tenon-dimension-200); align-items: start; }
+.tn-custom-calmain { min-width: 0; }
+.tn-custom-undated { min-width: 0; }
+.tn-custom-undated > ul { list-style: none; margin: 0; padding: 0; }
+@media (min-width: 768px) {
+  .tn-custom-calbody--aside { grid-template-columns: minmax(0, 1fr) 16rem; }
+}
+/* From a large laptop up the month fills the window under the top bars (--tn-cal-top is measured by the page): the
+   rows share the height equally, and a day with more items than fit scrolls inside itself. */
+@media (min-width: 1200px) {
+  .tn-custom-calpage { height: calc(100dvh - var(--tn-cal-top, 9rem) - var(--tenon-dimension-200)); min-height: 28rem; }
+  .tn-custom-calbody { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  .tn-custom-calmain, .tn-custom-calgrid, .tn-custom-calgrid .tenon-calendar-view, .tn-custom-calgrid .tenon-calendar-view__month {
+    height: 100%; min-height: 0;
+  }
+  .tn-custom-calgrid .tenon-calendar-view__month { display: flex; flex-direction: column; }
+  .tn-custom-calgrid .tenon-calendar-view__table { flex: 1 1 auto; height: 100%; min-height: 0; }
+  .tn-custom-calgrid .tenon-calendar-view__table tbody tr { height: 1px; }
+  .tn-custom-calgrid .tenon-calendar-view__day { height: auto; position: relative; overflow: hidden; }
+  .tn-custom-calgrid .tenon-calendar-view__items {
+    position: absolute; inset: 1.5rem var(--tenon-dimension-025) var(--tenon-dimension-025); margin: 0; overflow-y: auto;
+  }
+  .tn-custom-undated { overflow-y: auto; max-height: 100%; }
+}
 /* The phone's dated list: each day's name over its items. Today's name is in the accent. */
 .tn-custom-day { display: flex; flex-direction: column; gap: var(--tenon-dimension-075); }
 .tn-custom-day-name { margin: 0; font-size: var(--tenon-typography-size-sm); font-weight: 650; color: var(--tenon-text-subtle); }

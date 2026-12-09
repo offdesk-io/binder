@@ -15,12 +15,13 @@ const introducers = {
 }
 const writes = <C extends { key: string }>(calls: C[]) => calls.filter((c) => !c.key.startsWith('GET '))
 
-test('orgBody trims and turns empty into null, and leaves tags and the next step to the drawer', () => {
+test('orgBody trims and turns empty into null, splits the tags, and leaves the next step to the steps', () => {
   const f = { ...orgForm(undefined, SESSION.me, SESSION.meta.owners), name: ' Acme ', value: '1200', website: ' ', phone: ' +44 1 ' }
   expect(orgBody(f)).toMatchObject({
     name: 'Acme', phone: '+44 1', value_estimate: 1200, website: null, owner_email: 'ana@example.com',
   })
-  expect(orgBody(f)).not.toHaveProperty('tags')
+  expect(orgBody(f).tags).toEqual([])
+  expect(orgBody({ ...f, tags: ' warm, , big ,' }).tags).toEqual(['warm', 'big'])
   expect(orgBody(f)).not.toHaveProperty('next_step')
   expect(orgBody({ ...f, kind: 'referrer' })).not.toHaveProperty('phone')
   expect(orgBody({ ...f, kind: 'referrer' })).not.toHaveProperty('value_estimate')
@@ -37,7 +38,7 @@ test('a new organisation is posted as a lead owned by me', async () => {
   await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(onSaved).toHaveBeenCalled())
   expect(writes(calls)[0].body).toMatchObject({ name: 'Acme', kind: 'lead', owner_email: 'ana@example.com' })
-  expect(writes(calls)[0].body).not.toHaveProperty('tags')
+  expect(writes(calls)[0].body).toMatchObject({ tags: [] })
   expect(writes(calls)[0].body).not.toHaveProperty('introduced_by_id')
 })
 
@@ -261,10 +262,12 @@ test('a referrer is a person: its form has email, phone, LinkedIn and Works at, 
   expect(screen.queryByLabelText('Email')).toBeNull()
 })
 
-test('the form has no Next step, date or Tags, and its sections run General, Details, Contact, Owner', () => {
+test('the form has Tags but no Next step or date, and its sections run General, Details, Contact, Owner', () => {
   stubFetch(introducers)
   renderApp(<OrgForm open onClose={() => {}} onSaved={() => {}} />)
-  for (const l of ['Next step', 'Next step due', 'Tags']) expect(screen.queryByLabelText(l)).toBeNull()
+  for (const l of ['Next step', 'Next step due']) expect(screen.queryByLabelText(l)).toBeNull()
+  expect(screen.getByLabelText('Tags')).toBeInTheDocument()
+  expect(screen.getByText('Separated by commas')).toBeInTheDocument()
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['General', 'Details', 'Contact', 'Owner'])
 })
 
@@ -436,4 +439,30 @@ test('a company name is not looked up among the contacts', async () => {
   await user.type(screen.getByLabelText(/^Name/), 'mar')
   await new Promise((r) => setTimeout(r, 300))
   expect(calls.some((c) => c.key.startsWith('GET /api/search'))).toBe(false)
+})
+
+test('editing tags sends them as a list, and only when they changed', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ ...introducers, 'PATCH /api/orgs/1': () => org({ tags: ['warm', 'big'] }) })
+  const mine = org({ tags: ['warm'] })
+  renderApp(<OrgForm open org={mine} onClose={() => {}} onSaved={() => {}} />)
+  expect(screen.getByLabelText('Tags')).toHaveValue('warm')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(screen.getByLabelText('Tags')).toBeInTheDocument())
+  expect(writes(calls)).toHaveLength(0)
+  await user.type(screen.getByLabelText('Tags'), ', big,')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(writes(calls)).toHaveLength(1))
+  expect(writes(calls)[0].body).toEqual({ tags: ['warm', 'big'], updated_at: mine.updated_at })
+})
+
+test('a new record is created with its tags', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ ...introducers, 'POST /api/orgs': () => org() })
+  renderApp(<OrgForm open onClose={() => {}} onSaved={() => {}} />)
+  await user.type(screen.getByLabelText(/Name/), 'Acme')
+  await user.type(screen.getByLabelText('Tags'), 'a, b')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(writes(calls)).toHaveLength(1))
+  expect(writes(calls)[0].body).toMatchObject({ name: 'Acme', tags: ['a', 'b'] })
 })

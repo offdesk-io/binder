@@ -24,6 +24,8 @@ export interface OrgFormState {
   size: string
   location: string
   source: string
+  /** Separated by commas. */
+  tags: string
   value: string
   summary: string
   /** A referrer's only: where the person works. */
@@ -47,6 +49,7 @@ export function orgForm(org: Org | undefined, me: Who, owners: Owner[]): OrgForm
     size: text(org?.size),
     location: text(org?.location),
     source: text(org?.source),
+    tags: org?.tags.join(', ') ?? '',
     value: org?.value_estimate == null ? '' : String(org.value_estimate),
     summary: text(org?.summary),
     works_at: text(org?.works_at),
@@ -58,7 +61,7 @@ export function orgForm(org: Org | undefined, me: Who, owners: Owner[]): OrgForm
 
 /** What the form writes to the record. A referrer is a person: it has no website, size, sector or value, so the body
  * leaves them out rather than sending them, and only a referrer's body has works-at. */
-export type OrgBody = Omit<OrgFields, 'website' | 'size' | 'sector' | 'phone' | 'value_estimate' | 'tags' | 'next_step' | 'next_step_due'>
+export type OrgBody = Omit<OrgFields, 'website' | 'size' | 'sector' | 'phone' | 'value_estimate' | 'next_step' | 'next_step_due'>
   & Partial<Pick<OrgFields, 'website' | 'size' | 'sector' | 'phone' | 'value_estimate'>> & {
   works_at?: string | null
 }
@@ -77,6 +80,7 @@ export function orgBody(f: OrgFormState): OrgBody {
     ...company,
     location: orNull(f.location),
     source: orNull(f.source),
+    tags: f.tags.split(',').map((t) => t.trim()).filter(Boolean),
     summary: orNull(f.summary),
   }
 }
@@ -359,6 +363,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
           )}
           <Field label="Location" value={form.location} onChange={set('location')} />
           <Field label="Source" hint="How they came to us" value={form.source} onChange={set('source')} />
+          <Field label="Tags" hint="Separated by commas" value={form.tags} onChange={set('tags')} />
           {!referrer && <Field label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />}
           {isIntroduced(form.kind) && (
             <div className="tenon-field">

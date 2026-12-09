@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { CalendarItem } from '../api/types'
 import { useSession } from '../app/session'
+import { CalendarFeeds } from '../components/CalendarFeeds'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
 import { clock, label, onDay, todayIso } from '../lib/format'
@@ -222,6 +223,7 @@ export function CalendarPage() {
           )}
         </>
       )}
+      <CalendarFeeds />
       <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={reload} onDeleted={reload} />
     </div>
   )

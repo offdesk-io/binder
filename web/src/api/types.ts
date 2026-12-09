@@ -280,6 +280,14 @@ export interface CalendarFeed {
   undated: UndatedStep[]
 }
 
+/** The calendar feed addresses for the signed-in person. `actions` is theirs alone; `enabled` is false when the
+ * server has no feed secret. */
+export interface FeedLinks {
+  enabled: boolean
+  actions: string | null
+  meetings: string | null
+}
+
 /** An open planned step with its organisation, for the Overview's Next steps. */
 export interface UpcomingStep {
   id: number

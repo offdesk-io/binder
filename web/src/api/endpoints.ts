@@ -1,6 +1,6 @@
 import { request } from './client'
 import type {
-  ActivityItem, AttentionItem, CalendarFeed, Contact, ContactInput, ContactPatch, Interaction, InteractionInput,
+  ActivityItem, AttentionItem, CalendarFeed, Contact, FeedLinks, ContactInput, ContactPatch, Interaction, InteractionInput,
   InteractionPatch, KeyPerson, Kind, Meta, NextStepDone, Org, OrgInput, OrgPatch, Research, SearchHit, Step, StepDone, StepInput,
   StepPatch, Summary, Thanks, ThanksItem, ThanksPut, TimelineItem, TrendBy, Trends, UpcomingStep, Who, Work,
 } from './types'
@@ -28,6 +28,7 @@ const slug = (s: string) => encodeURIComponent(s)
 export const api = {
   whoami: () => request<Who>('GET', '/api/whoami'),
   meta: () => request<Meta>('GET', '/api/meta'),
+  feedLinks: () => request<FeedLinks>('GET', '/api/feeds/links'),
   search: (q: string) => request<SearchHit[]>('GET', `/api/search${query({ q })}`),
   attention: () => request<AttentionItem[]>('GET', '/api/attention'),
   activity: (limit = 30) => request<ActivityItem[]>('GET', `/api/activity?limit=${limit}`),

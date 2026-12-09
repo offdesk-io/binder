@@ -31,6 +31,8 @@ core's token. Signed-in team members may do it through Binder's own app.
 BINDER_CORE_HOOK_URL is where Binder tells the core that something happened
 (a lead moved, a client won), signed with BINDER_CORE_HOOK_SECRET
 (binder/hooks.py). Unset, no events are kept or sent.
+BINDER_FEED_SECRET (32 characters or more) is what the calendar feeds' secret addresses are derived from
+(binder/repo/calfeeds.py). Unset, the feeds answer 404 and the app shows no links.
 """
 
 import os
@@ -69,6 +71,7 @@ class Settings:
     admins: Tuple[str, ...] = ()  # who may export and erase through the core's token
     hook_url: str = ""  # the core's webhook for Binder's events; empty is off
     hook_secret: str = field(default="", repr=False)  # a secret: signs those events
+    feed_secret: str = field(default="", repr=False)  # a secret: the calendar feeds' addresses derive from it; empty is off
 
 
 def parse_owners(raw: str) -> Tuple[Tuple[str, str], ...]:
@@ -121,6 +124,13 @@ def check_hook_url(url: str, secret: str) -> str:
     if not secret:
         raise ConfigError("BINDER_CORE_HOOK_URL needs BINDER_CORE_HOOK_SECRET, the secret the core's webhook checks.")
     return url
+
+
+def check_feed_secret(raw: str) -> str:
+    raw = raw.strip()
+    if raw and len(raw) < 32:
+        raise ConfigError("BINDER_FEED_SECRET must be at least 32 characters, for example `openssl rand -hex 32`.")
+    return raw
 
 
 def load_settings(env: Mapping[str, str]) -> Settings:
@@ -187,4 +197,5 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         admins=parse_admins(env.get("BINDER_ADMINS", "")),
         hook_url=check_hook_url(env.get("BINDER_CORE_HOOK_URL", ""), env.get("BINDER_CORE_HOOK_SECRET", "")),
         hook_secret=env.get("BINDER_CORE_HOOK_SECRET", ""),
+        feed_secret=check_feed_secret(env.get("BINDER_FEED_SECRET", "")),
     )

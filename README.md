@@ -393,6 +393,24 @@ and deletes it, so the step after it, if any, becomes `next_step` and
 `next_step_due`. Answers the organisation. A stale `updated_at` is 409 with
 `current`, and a record with no next step is 422.
 
+### Calendar feeds
+
+Two kinds of read-only iCalendar feed, to subscribe to in Apple Calendar or Infomaniak, which cannot sign in. Each
+is at `/feeds/<token>.ics`, outside the sign-in (nginx lets exactly that path through), and the token is an HMAC of
+the feed's id (`actions:<email>`, or `meetings`) under `BINDER_FEED_SECRET`, so nothing is stored. Unset, or a wrong
+token, is a plain 404. `GET /api/feeds/links` (signed in) gives `{enabled, actions, meetings}`: the caller's own
+Actions address, and the shared Meetings one. A person never receives anyone else's Actions address.
+
+- **Actions**, one per owner: every open step that is not a meeting on that person's records, all kinds, as an
+  all-day event on its due date; undated steps are left out. Title `<Org>: <step text>` (the type when it has no
+  words), description the record's address.
+- **Meetings**, shared: open meeting steps and logged meetings on leads and clients, from 180 days ago on. A step
+  with a `start_time` is timed for its `duration_minutes` in BINDER_TZ, one without is all-day, and a logged meeting
+  is one hour from when it happened. Title `Meeting: <Org>: <text>`.
+
+Events have stable UIDs (`step-<id>@binder`, `interaction-<id>@binder`) and the calendars ask to be refreshed every
+15 minutes. Changing the secret changes every address.
+
 ### Feed items
 
 Search, timeline and activity return items, not records. On an item, `kind` is

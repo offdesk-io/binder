@@ -166,6 +166,7 @@ class StepCreate(_Body):
     due: Optional[str] = None
     start_time: Optional[str] = None
     duration_minutes: Optional[int] = None
+    contact_ids: List[int] = []
 
     _text = field_validator("text")(has_words)
     _due = field_validator("due")(iso_date)
@@ -180,8 +181,9 @@ class StepPatch(_Body):
     due: Optional[str] = None
     start_time: Optional[str] = None
     duration_minutes: Optional[int] = None
+    contact_ids: Optional[List[int]] = None
 
-    _required = field_validator("type", "text")(not_null)
+    _required = field_validator("type", "text", "contact_ids")(not_null)
     _text = field_validator("text")(has_words)
     _due = field_validator("due")(iso_date)
     _time = field_validator("start_time")(clock_time)

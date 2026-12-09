@@ -303,3 +303,69 @@ def test_clearing_the_organisations_next_step_date_clears_the_time(client, org):
     assert r.status_code == 200, r.text
     step = _org(client, org)["steps"][0]
     assert (step["due"], step["start_time"], step["duration_minutes"]) == (None, None, None)
+
+
+def _contact(client, org, name):
+    return client.post("/api/orgs/%d/contacts" % org["id"], json={"name": name}).json()
+
+
+def test_a_step_names_its_contacts_sorted_and_the_org_and_upcoming_carry_them(client, org):
+    bo, rui = _contact(client, org, "Bo"), _contact(client, org, "Rui")
+    r = client.post("/api/orgs/%d/steps" % org["id"], json={"text": "Call", "contact_ids": [rui["id"], bo["id"]]})
+    assert r.status_code == 201, r.text
+    s = r.json()
+    assert s["contact_ids"] == sorted([bo["id"], rui["id"]])
+    assert _add(client, org, "Plain")["contact_ids"] == []
+    assert _org(client, org)["steps"][0]["contact_ids"] == s["contact_ids"]
+    client.patch("/api/orgs/%d" % org["id"], json={"updated_at": _org(client, org)["updated_at"], "status": "contacted"})
+    assert client.get("/api/steps/upcoming").json()[0]["contact_ids"] == s["contact_ids"]
+
+
+def test_a_patch_replaces_a_steps_contacts_and_leaves_them_when_absent(client, org):
+    bo, rui = _contact(client, org, "Bo"), _contact(client, org, "Rui")
+    s = client.post("/api/orgs/%d/steps" % org["id"], json={"text": "Call", "contact_ids": [bo["id"]]}).json()
+    r = client.patch("/api/steps/%d" % s["id"], json={"updated_at": s["updated_at"], "contact_ids": [rui["id"]]})
+    assert r.status_code == 200 and r.json()["contact_ids"] == [rui["id"]]
+    s = r.json()
+    r = client.patch("/api/steps/%d" % s["id"], json={"updated_at": s["updated_at"], "text": "Call again"})
+    assert r.json()["contact_ids"] == [rui["id"]]
+    s = r.json()
+    r = client.patch("/api/steps/%d" % s["id"], json={"updated_at": s["updated_at"], "contact_ids": []})
+    assert r.json()["contact_ids"] == []
+
+
+def test_a_step_refuses_a_contact_of_another_organisation(client, org):
+    other = client.post("/api/orgs", json={"name": "Elsewhere Ltd"}).json()
+    stranger = _contact(client, other, "Stranger")
+    r = client.post("/api/orgs/%d/steps" % org["id"], json={"text": "Call", "contact_ids": [stranger["id"]]})
+    assert r.status_code == 422, r.text
+    s = _add(client, org, "Call")
+    r = client.patch("/api/steps/%d" % s["id"], json={"updated_at": s["updated_at"], "contact_ids": [stranger["id"]]})
+    assert r.status_code == 422, r.text
+    assert client.get("/api/steps/upcoming").status_code == 200
+    assert _org(client, org)["steps"][0]["contact_ids"] == []
+
+
+def test_ticking_a_step_gives_its_contacts_to_the_logged_interaction(client, org):
+    bo = _contact(client, org, "Bo")
+    s = client.post("/api/orgs/%d/steps" % org["id"],
+                    json={"text": "Call Bo", "type": "call", "contact_ids": [bo["id"]]}).json()
+    assert client.post("/api/steps/%d/done" % s["id"], json={"updated_at": s["updated_at"]}).status_code == 200
+    (i,) = _logged(client, org)
+    assert i["type"] == "call" and i["summary"] == "Done: Call Bo" and i["contact_ids"] == [bo["id"]]
+
+
+def test_marking_the_next_step_done_gives_its_contacts_too(client, org):
+    bo = _contact(client, org, "Bo")
+    client.post("/api/orgs/%d/steps" % org["id"], json={"text": "Call Bo", "contact_ids": [bo["id"]]})
+    o = _org(client, org)
+    assert client.post("/api/orgs/%d/next-step/done" % org["id"], json={"updated_at": o["updated_at"]}).status_code == 200
+    assert _logged(client, org)[0]["contact_ids"] == [bo["id"]]
+
+
+def test_a_time_goes_with_any_step_type(client, org):
+    for t in ("call", "email", "message", "note"):
+        r = client.post("/api/orgs/%d/steps" % org["id"],
+                        json={"text": "Do %s" % t, "type": t, "due": "2026-12-20", "start_time": "10:00"})
+        assert r.status_code == 201, r.text
+        assert r.json()["start_time"] == "10:00" and r.json()["duration_minutes"] == 60

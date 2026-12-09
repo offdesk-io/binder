@@ -288,7 +288,7 @@ def upcoming_steps(conn: sqlite3.Connection, limit: int = UPCOMING_STEPS, today:
     due, undated last (ties by oldest step), at most `limit`. Steps on a record in
     NOT_CHASED (a lead still in the backlog, or lost, parked or dropped) are left
     out, the records the calendar never calls overdue. Each has the step's `id`,
-    `type`, `text`, `due`, `start_time` and `duration_minutes` (null without a time), its organisation's `org_id`, `org_name`, `org_slug`,
+    `type`, `text`, `due`, `start_time` and `duration_minutes` (null without a time), `contact_ids`, its organisation's `org_id`, `org_name`, `org_slug`,
     and `overdue`: true for a step due before today."""
     today = today or _today(tz)
     not_chased = ",".join("'%s'" % s for s in NOT_CHASED)
@@ -298,5 +298,7 @@ def upcoming_steps(conn: sqlite3.Connection, limit: int = UPCOMING_STEPS, today:
             "FROM steps s JOIN organisations o ON o.id = s.org_id WHERE o.status NOT IN (%s) "
             "ORDER BY s.due IS NULL, s.due, s.id LIMIT ?" % not_chased, (limit,)):
         d = dict(r)
+        d["contact_ids"] = [c[0] for c in conn.execute(
+            "SELECT contact_id FROM step_contacts WHERE step_id = ? ORDER BY contact_id", (d["id"],))]
         out.append(dict(d, overdue=d["due"] is not None and d["due"] < today))
     return out

@@ -204,9 +204,12 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-step--compact .tn-custom-event-check { margin: 0; }
 .tn-custom-line { display: flex; align-items: center; gap: var(--tenon-dimension-050); flex: 1 1 auto; min-width: 0; white-space: nowrap; }
 .tn-custom-line > * { flex: none; }
-.tn-custom-line > .tn-custom-event-org { flex: 0 1 auto; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
-.tn-custom-line > .tn-custom-line-text { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tn-custom-line > .tn-custom-event-org { flex: 0 100 auto; min-width: 0; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
+.tn-custom-line > .tn-custom-line-text { flex: 1 1 0; min-width: 8ch; overflow: hidden; text-overflow: ellipsis; }
 .tn-custom-line-time { font-variant-numeric: tabular-nums; }
+/* In a narrow day every pixel counts: a snug card and a small tag leave the text more of the line. */
+.tn-custom-step--compact.tn-custom-event { padding: var(--tenon-dimension-050) var(--tenon-dimension-075); gap: var(--tenon-dimension-050); }
+.tn-custom-line .tenon-tag { padding-inline: var(--tenon-dimension-075); font-size: var(--tenon-typography-size-xs); }
 .tn-custom-step-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tenon-dimension-100); }
 
 /* A fixed action bar at the foot of the organisation page on a phone. */

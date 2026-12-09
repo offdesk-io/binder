@@ -64,7 +64,7 @@ export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, 
   if (compact) {
     return (
       <article className={['tn-custom-step', 'tn-custom-step--compact', className].filter(Boolean).join(' ')}
-        title={typeof text === 'string' && text ? text : undefined}>
+        title={typeof text === 'string' && text ? [org?.name, text].filter(Boolean).join(': ') : org?.name}>
         <div className="tn-custom-step-lead">{tick}</div>
         <div className="tn-custom-line">
           {time && <span className="tn-custom-line-time">{time}</span>}

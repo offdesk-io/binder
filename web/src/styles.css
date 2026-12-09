@@ -199,6 +199,14 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-step { display: flex; align-items: flex-start; gap: var(--tenon-dimension-100); min-width: 0; }
 .tn-custom-step > .tn-custom-entry { flex: 1 1 auto; }
 .tn-custom-step-lead { flex: none; width: 1rem; }
+/* The calendar's one-line card: tick, time, tag, organisation, then the text cut short with an ellipsis. */
+.tn-custom-step--compact { align-items: center; }
+.tn-custom-step--compact .tn-custom-event-check { margin: 0; }
+.tn-custom-line { display: flex; align-items: center; gap: var(--tenon-dimension-050); flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.tn-custom-line > * { flex: none; }
+.tn-custom-line > .tn-custom-event-org { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tn-custom-line > .tn-custom-line-text { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tn-custom-line-time { font-variant-numeric: tabular-nums; }
 .tn-custom-step-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tenon-dimension-100); }
 
 /* A fixed action bar at the foot of the organisation page on a phone. */
@@ -430,7 +438,8 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-event-open:focus-visible { outline: none; }
 .tn-custom-event-open:focus-visible::after { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 2px; }
 .tn-custom-event .tn-custom-event-check { position: relative; z-index: 1; }
-.tn-custom-event-past { background: var(--tenon-background-neutral); color: var(--tenon-text-subtle); }
+.tn-custom-event-logged { background: var(--tenon-background-neutral); color: var(--tenon-text-default); }
+.tn-custom-event-past { color: var(--tenon-text-subtle); }
 .tn-custom-event-overdue {
   padding: 0 var(--tenon-dimension-050); font-size: var(--tenon-typography-size-xs); font-weight: 700;
   border-radius: var(--tenon-radius-full); background: var(--tenon-background-error); color: var(--tenon-text-on-error);

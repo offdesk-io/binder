@@ -44,10 +44,11 @@ type Finish = (item: CalendarItem) => void
 /** The time shown first on a card: when a logged interaction happened, or a next step's start time. */
 const itemTime = (i: CalendarItem) => i.start_time ?? clock(i.at)
 
-/** One thing on a day, drawn as the step card: a tick on a next step (an empty slot on a logged one), then the type
- * tag, the time of day when there is one, the organisation and the text. The day is the column it sits in, so the
- * card leaves the date out. A next step the API marks overdue says so. Only a logged interaction before today is
- * faded. A click anywhere on the card opens the record. */
+/** One thing on a day, drawn as the compact step card, one line: a tick on a next step (an empty slot on a logged
+ * one), the time of day when there is one, the type tag, the organisation and the text, cut short with an ellipsis
+ * (the full text is the card's tooltip). The day is the column it sits in. A next step the API marks overdue says so.
+ * A next step is on the blue, a logged interaction on a neutral grey, faded when before today. A click anywhere on the
+ * card opens the record. */
 function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: string; onOpen: Open; onDone: Finish }) {
   const step = item.kind === 'next_step'
   const past = !step && item.date < today
@@ -60,7 +61,8 @@ function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: str
       overdue={item.overdue}
       org={{ name: item.org_name, slug: item.org_slug }}
       text={item.text}
-      className={past ? 'tn-custom-event tn-custom-event-past' : 'tn-custom-event'}
+      compact
+      className={step ? 'tn-custom-event' : past ? 'tn-custom-event tn-custom-event-logged tn-custom-event-past' : 'tn-custom-event tn-custom-event-logged'}
       openKey={item.org_slug}
       onClick={() => onOpen(item.org_slug)}
       onDone={step ? () => onDone(item) : undefined}
@@ -116,8 +118,8 @@ export function CalendarPage() {
   const show = (next: string) => keep('month', next, thisMonth)
 
   const reload = () => { feed.reload(); orgs.reload() }
-  // A next step's checkbox ticks it done, as in the record's Next steps. No undo: the log entry can be edited in the timeline. A 409
-  // means the record changed since the page loaded, so the reload shows what it is now.
+  // A next step's checkbox ticks that step done, as in the record's Next steps. No undo: the log entry can be edited in
+  // the timeline. A 409 means the step changed since the page loaded, so the reload shows what it is now.
   const [failed, setFailed] = useState<string>()
   const [marking, setMarking] = useState(false)
   async function markDone(item: CalendarItem) {
@@ -125,7 +127,7 @@ export function CalendarPage() {
     setMarking(true)
     setFailed(undefined)
     try {
-      await api.nextStepDone(item.org_id, { updated_at: item.updated_at })
+      await api.stepDone(item.id, { updated_at: item.updated_at })
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 409)) setFailed(e instanceof Error ? e.message : String(e))
     } finally {
@@ -133,13 +135,13 @@ export function CalendarPage() {
       reload()
     }
   }
-  // Dragging a card to another day (desktop only). A next step's due date is the record's; a logged interaction keeps
+  // Dragging a card to another day (desktop only). A next step's due date is the step's own; a logged interaction keeps
   // its time of day. The promise holds the card on the new day until the answer; the month reloads whatever it is,
   // a 409 just shows what the record is now, and any other error is shown and puts the card back.
   async function move(item: CalendarItem, newDate: string) {
     setFailed(undefined)
     try {
-      if (item.kind === 'next_step') await api.patchOrg(item.org_id, { next_step_due: newDate, updated_at: item.updated_at })
+      if (item.kind === 'next_step') await api.patchStep(item.id, { due: newDate, updated_at: item.updated_at })
       else await api.patchInteraction(item.id, { happened_at: onDay(item.at ?? '', newDate), updated_at: item.updated_at })
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) return
@@ -201,7 +203,7 @@ export function CalendarPage() {
                   <h2 id="undated" className="tn-custom-group-title">Next steps with no date ({undated.length})</h2>
                   <ul className="tn-custom-rows">
                     {undated.map((u) => (
-                      <li key={u.org_id}>
+                      <li key={u.id}>
                         <p className="tenon-body">
                           <Link to={`/o/${u.org_slug}`} data-org-open={u.org_slug}
                             onClick={(e) => openInPlace(e, () => drawer.open(u.org_slug))}>{u.org_name}</Link>

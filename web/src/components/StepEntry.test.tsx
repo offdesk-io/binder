@@ -34,7 +34,18 @@ test('an old step keeps its Next line, and an organisation can be named and link
   expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', '/o/acme')
 })
 
-test('a card on a calendar day leaves the date out, and flags overdue and an untyped next step', () => {
-  renderApp(<StepEntry kind="next" type={null} at="2026-12-05" hideDate overdue time="14:30" text="Send it" org={{ name: 'Acme', slug: 'acme' }} onClick={() => {}} />)
-  expect(screen.getByRole('article').textContent).toBe('OverdueNext step14:30AcmeSend it')
+test('a card on a calendar day leaves the date out, and flags overdue', () => {
+  renderApp(<StepEntry kind="next" type="call" at="2026-12-05" hideDate overdue time="14:30" text="Send it" org={{ name: 'Acme', slug: 'acme' }} onClick={() => {}} />)
+  expect(screen.getByRole('article').textContent).toBe('OverdueCall14:30AcmeSend it')
+})
+
+test('the compact card is one line, with the full text as its tooltip, and keeps the tick', async () => {
+  const done = vi.fn()
+  renderApp(<StepEntry compact kind="next" type="call" hideDate time="14:30" text="Send the long proposal" org={{ name: 'Acme', slug: 'acme' }}
+    onClick={() => {}} onDone={done} doneLabel="Mark done: Acme" />)
+  const card = screen.getByRole('article')
+  expect(card).toHaveAttribute('title', 'Send the long proposal')
+  expect(card.textContent).toBe('14:30CallAcmeSend the long proposal')
+  await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mark done: Acme' }))
+  expect(done).toHaveBeenCalledTimes(1)
 })

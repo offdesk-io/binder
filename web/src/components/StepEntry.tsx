@@ -1,4 +1,4 @@
-import { Button, Tag } from '@tiagopedras/tenon'
+import { Button } from '@tiagopedras/tenon'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { typeColour } from '../lib/colour'
@@ -35,6 +35,9 @@ interface Props {
   onClick?: () => void
   /** Marks a next step that is past due. */
   overdue?: boolean
+  /** One line for a calendar day: the tick, time, tag, organisation and the text cut short with an ellipsis. The full
+   * text is the tooltip. Leaves out people, meta, Edit and the old Next line. */
+  compact?: boolean
   /** An extra class on the card, such as the calendar's. */
   className?: string
   /** The organisation's slug, for the element a drawer hands focus back to when it closes. */
@@ -44,25 +47,44 @@ interface Props {
 /** One step, planned or logged, as the Next steps list, the Timeline and the contact page show it: a column for the
  * tick (empty on a past step, so the two line up), then the type, date, time, people, meta and Edit on one line, and
  * the text under it. */
-export function StepEntry({ kind, type, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onClick, overdue, className, openKey }: Props) {
+export function StepEntry({ kind, type, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onClick, overdue, compact, className, openKey }: Props) {
   const line = [people.length > 0 ? people.join(', ') : '', meta ?? ''].filter(Boolean).join(' · ')
+  const tag = type ? <ColourTag colour={typeColour(type)}>{label(type)}</ColourTag> : null
+  const tick = kind === 'next' && onDone && (
+    <input type="checkbox" className="tn-custom-event-check" checked={false} disabled={doneDisabled}
+      aria-label={doneLabel ?? 'Mark done'} onChange={onDone} />
+  )
+  const orgName = org && (onClick
+    ? <button type="button" className="tn-custom-event-org tn-custom-event-open" data-org-open={openKey} onClick={onClick}>{org.name}</button>
+    : <Link to={`/o/${org.slug}`} className="tenon-caption">{org.name}</Link>)
+  const flag = overdue && <span className="tn-custom-event-overdue">Overdue</span>
+
+  if (compact) {
+    return (
+      <article className={['tn-custom-step', 'tn-custom-step--compact', className].filter(Boolean).join(' ')}
+        title={typeof text === 'string' && text ? text : undefined}>
+        <div className="tn-custom-step-lead">{tick}</div>
+        <div className="tn-custom-line">
+          {time && <span className="tn-custom-line-time">{time}</span>}
+          {flag}
+          {tag}
+          {orgName}
+          {text && <span className="tn-custom-line-text">{text}</span>}
+        </div>
+      </article>
+    )
+  }
+
   return (
     <article className={['tn-custom-step', className].filter(Boolean).join(' ')}>
-      <div className="tn-custom-step-lead">
-        {kind === 'next' && onDone && (
-          <input type="checkbox" className="tn-custom-event-check" checked={false} disabled={doneDisabled}
-            aria-label={doneLabel ?? 'Mark done'} onChange={onDone} />
-        )}
-      </div>
+      <div className="tn-custom-step-lead">{tick}</div>
       <div className="tn-custom-entry">
         <div className="tn-cluster">
-          {overdue && <span className="tn-custom-event-overdue">Overdue</span>}
-          {type ? <ColourTag colour={typeColour(type)}>{label(type)}</ColourTag> : <Tag>Next step</Tag>}
+          {flag}
+          {tag}
           {!hideDate && (kind === 'next' ? (at && <DueDate due={at} />) : <span className="tenon-caption">{day(at)}</span>)}
           {time && <span className="tenon-caption">{time}</span>}
-          {org && (onClick
-            ? <button type="button" className="tn-custom-event-org tn-custom-event-open" data-org-open={openKey} onClick={onClick}>{org.name}</button>
-            : <Link to={`/o/${org.slug}`} className="tenon-caption">{org.name}</Link>)}
+          {orgName}
           <span className="tenon-caption tn-custom-entry-meta">{line}</span>
           {onEdit && (
             <Button size="sm" variant="ghost" aria-label={editLabel} onClick={(e) => { e.stopPropagation(); onEdit() }}>Edit</Button>

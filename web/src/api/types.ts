@@ -250,20 +250,22 @@ export interface CalendarOrg {
   owner_email: string | null
 }
 
-/** A next step on its due day (`id` is the organisation's, `type` and `at` null), or an interaction on the day it
- * happened. `date` is a day in BINDER_TZ. */
+/** A planned step on its due day (`id` is the step's, `at` null), or an interaction on the day it happened. `date` is
+ * a day in BINDER_TZ. */
 export interface CalendarItem extends CalendarOrg {
   kind: 'next_step' | 'interaction'
   id: number
   date: string
-  /** The next step, which can be null, or the interaction's summary. */
+  /** The step's words (empty for a step made from a date alone), or the interaction's summary. */
   text: string | null
   type: string | null
   at: string | null
-  /** A next step's `HH:MM` (the first step's) and length, null without one and on an interaction. */
+  /** A step's `HH:MM` and length, null without one and on an interaction. */
   start_time: string | null
   duration_minutes: number | null
-  /** The `updated_at` a change sends back: the organisation's on a next step (marking it done, a new due date), the
+  /** The people a step is with. Not sent on an interaction. */
+  contact_ids?: number[]
+  /** The `updated_at` a change sends back: the step's own on a next step (marking it done, a new due date), the
    * interaction's own on an interaction (a new date). */
   updated_at: string
   /** True for a next step due before today, unless its record is in the lead backlog, lost, parked or dropped. */
@@ -271,14 +273,19 @@ export interface CalendarItem extends CalendarOrg {
 }
 
 export interface UndatedStep extends CalendarOrg {
+  /** The step's id. */
+  id: number
+  type: string
   text: string
+  contact_ids: number[]
+  updated_at: string
 }
 
 export interface CalendarFeed {
   /** The date now in BINDER_TZ. */
   today: string
   items: CalendarItem[]
-  /** Every next step with no due date, A to Z, whatever the range. */
+  /** Every step with no due date, by organisation A to Z, whatever the range. */
   undated: UndatedStep[]
 }
 

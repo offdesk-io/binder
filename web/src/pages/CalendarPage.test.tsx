@@ -23,7 +23,7 @@ function item(o: Partial<CalendarItem>): CalendarItem {
   }
 }
 
-const step = (o: Partial<CalendarItem>) => item({ kind: 'next_step', type: null, at: null, updated_at: '2026-11-30T09:00:00.000000+00:00', text: 'Send it', ...o })
+const step = (o: Partial<CalendarItem>) => item({ kind: 'next_step', type: 'note', at: null, contact_ids: [], updated_at: '2026-11-30T09:00:00.000000+00:00', text: 'Send it', ...o })
 
 const FEED: CalendarFeed = {
   today: '2026-12-03',
@@ -35,7 +35,7 @@ const FEED: CalendarFeed = {
     item({ id: 3, date: '2026-12-20', org_name: 'Later Co', type: 'email' }),
   ],
   undated: [
-    { org_id: 8, org_name: 'Someday Co', org_slug: 'someday', owner_email: 'ana@example.com', text: 'Think about it' },
+    { id: 9, type: 'note', contact_ids: [], updated_at: '2026-11-30T09:00:00.000000+00:00', org_id: 8, org_name: 'Someday Co', org_slug: 'someday', owner_email: 'ana@example.com', text: 'Think about it' },
   ],
 }
 
@@ -59,32 +59,39 @@ test('only a logged event before today is faded', async () => {
   for (const name of ['Today Co', 'Later Co', 'Late Co', 'Soon Co']) expect(await entry(name)).not.toHaveClass('tn-custom-event-past')
 })
 
+test('a logged item sits on the neutral card and a next step on the blue one', async () => {
+  routes()
+  renderApp(<CalendarPage />, '/calendar')
+  for (const name of ['Past Co', 'Today Co', 'Later Co']) expect(await entry(name)).toHaveClass('tn-custom-event-logged')
+  for (const name of ['Late Co', 'Soon Co']) expect(await entry(name)).not.toHaveClass('tn-custom-event-logged')
+})
+
 test('items say what they are, and only an overdue next step says Overdue', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
   const late = await entry('Late Co')
-  expect(within(late).getByText('Next step')).toBeInTheDocument()
+  expect(within(late).getByText('Note')).toBeInTheDocument()
   expect(within(late).getByText('Overdue')).toBeInTheDocument()
   expect(within(await entry('Past Co')).getByText('Call')).toBeInTheDocument()
   expect(within(await entry('Today Co')).getByText('Meeting')).toBeInTheDocument()
   expect(screen.getAllByText('Overdue')).toHaveLength(1)
 })
 
-test('each card reads as the step card: the overdue marker, the type tag, the time, the organisation and the text', async () => {
+test('each card is one line: the time, the overdue marker, the type tag, the organisation and the text', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
-  expect((await entry('Today Co')).textContent).toMatch(/^Meeting\d\d:\d\dToday CoTalked$/)
-  expect((await entry('Soon Co')).textContent).toBe('Next stepSoon CoSend it')
-  expect((await entry('Late Co')).textContent).toBe('OverdueNext stepLate CoSend it')
+  expect((await entry('Today Co')).textContent).toMatch(/^\d\d:\d\dMeetingToday CoTalked$/)
+  expect((await entry('Soon Co')).textContent).toBe('NoteSoon CoSend it')
+  expect((await entry('Late Co')).textContent).toBe('OverdueNoteLate CoSend it')
 })
 
-test('a next step with a start time shows it after its tag, as a logged item does', async () => {
+test('a next step with a start time shows it first, as a logged item does', async () => {
   stubFetch({
     [MONTH]: () => ({ ...FEED, items: [step({ id: 6, org_id: 6, date: '2026-12-15', org_name: 'Timed Co', org_slug: 'timed', start_time: '14:30', duration_minutes: 60 })] }),
     'GET /api/orgs': () => [org()],
   })
   renderApp(<CalendarPage />, '/calendar')
-  expect((await entry('Timed Co')).textContent).toBe('Next step14:30Timed CoSend it')
+  expect((await entry('Timed Co')).textContent).toBe('14:30NoteTimed CoSend it')
 })
 
 test('a next step has a checkbox in its card, and a logged item has an empty slot of the same width', async () => {
@@ -104,12 +111,12 @@ test('ticking a next step marks it done with the updated_at it came with, then r
   let feed = FEED
   const calls = routes({
     [MONTH]: () => feed,
-    'POST /api/orgs/5/next-step/done': () => { feed = { ...FEED, items: FEED.items.filter((i) => i.id !== 5 || i.kind !== 'next_step') }; return org() },
+    'POST /api/steps/5/done': () => { feed = { ...FEED, items: FEED.items.filter((i) => i.id !== 5 || i.kind !== 'next_step') }; return org() },
   })
   renderApp(<CalendarPage />, '/calendar')
   await user.click(await screen.findByRole('checkbox', { name: 'Mark done: Soon Co' }))
   await waitFor(() => expect(screen.queryByText('Soon Co')).toBeNull())
-  const post = calls.find((c) => c.key === 'POST /api/orgs/5/next-step/done')
+  const post = calls.find((c) => c.key === 'POST /api/steps/5/done')
   expect(post).toBeTruthy()
   expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1)
 })
@@ -117,7 +124,7 @@ test('ticking a next step marks it done with the updated_at it came with, then r
 test('a conflict just reloads the calendar', async () => {
   const user = userEvent.setup()
   const calls = routes({
-    'POST /api/orgs/5/next-step/done': () => new Response(JSON.stringify({ detail: 'Changed', current: org() }), { status: 409 }),
+    'POST /api/steps/5/done': () => new Response(JSON.stringify({ detail: 'Changed', current: org() }), { status: 409 }),
   })
   renderApp(<CalendarPage />, '/calendar')
   await user.click(await screen.findByRole('checkbox', { name: 'Mark done: Soon Co' }))
@@ -301,13 +308,13 @@ async function dragByKeyboard(user: ReturnType<typeof userEvent.setup>, name: st
   await user.keyboard(' ')
 }
 
-test('dragging a next step to another day sets the record\'s due date, then reloads', async () => {
+test('dragging a next step to another day sets the step\'s due date, then reloads', async () => {
   const user = userEvent.setup()
-  const calls = routes({ 'PATCH /api/orgs/5': () => org() })
+  const calls = routes({ 'PATCH /api/steps/5': () => org() })
   renderApp(<CalendarPage />, '/calendar')
   await dragByKeyboard(user, 'Soon Co', 2)
-  await waitFor(() => expect(calls.find((c) => c.key === 'PATCH /api/orgs/5')).toBeTruthy())
-  expect(calls.find((c) => c.key === 'PATCH /api/orgs/5')!.body).toEqual({ next_step_due: '2026-12-17', updated_at: '2026-11-30T09:00:00.000000+00:00' })
+  await waitFor(() => expect(calls.find((c) => c.key === 'PATCH /api/steps/5')).toBeTruthy())
+  expect(calls.find((c) => c.key === 'PATCH /api/steps/5')!.body).toEqual({ due: '2026-12-17', updated_at: '2026-11-30T09:00:00.000000+00:00' })
   await waitFor(() => expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1))
 })
 
@@ -328,7 +335,7 @@ test('dragging a logged interaction sets its date and keeps its time of day', as
 test('a conflict on a drag just reloads, and any other error is shown', async () => {
   const user = userEvent.setup()
   let answer: () => unknown = () => new Response(JSON.stringify({ detail: 'Changed', current: org() }), { status: 409 })
-  const calls = routes({ 'PATCH /api/orgs/5': () => answer() })
+  const calls = routes({ 'PATCH /api/steps/5': () => answer() })
   renderApp(<CalendarPage />, '/calendar')
   await dragByKeyboard(user, 'Soon Co', 1)
   await waitFor(() => expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1))

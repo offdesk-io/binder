@@ -62,7 +62,8 @@ def test_calendar_marks_a_past_next_step_overdue_unless_the_record_is_backlog_or
             r = client.patch("/api/orgs/%d" % org["id"], json={"status": status, "updated_at": org["updated_at"]})
             assert r.status_code == 200, r.text
     items = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")["items"]
-    assert {i["org_name"]: i["overdue"] for i in items} == {"%s %s" % (k, s): o for k, s, o in cases}
+    assert {i["org_name"]: i["overdue"] for i in items} == {"%s %s" % (k, s): o for k, s, o in cases
+                                                                       if s != "dropped"}
 
 
 def test_calendar_calls_nothing_overdue_on_or_after_today_and_never_an_interaction(client):
@@ -165,3 +166,20 @@ def test_an_interactions_updated_at_moves_it_to_another_day_and_keeps_its_time(c
     stale = client.patch("/api/interactions/%d" % call["id"],
                          json={"happened_at": "2026-12-15T10:30:00+00:00", "updated_at": item["updated_at"]})
     assert stale.status_code == 409
+
+
+def test_calendar_leaves_out_the_next_steps_of_a_dropped_organisation_and_keeps_its_past(client):
+    live = _new(client, "Live", next_step="Call", next_step_due="2026-12-05")
+    _new(client, "Live undated", next_step="Write")
+    for kind in ("lead", "partner"):
+        gone = _new(client, "Gone " + kind, kind=kind, next_step="Chase", next_step_due="2026-12-05")
+        for text, due in (("Second", "2026-12-06"), ("Undated too", None)):
+            r = client.post("/api/orgs/%d/steps" % gone["id"], json={"text": text, "due": due})
+            assert r.status_code == 201, r.text
+        _new(client, "Gone undated " + kind, kind=kind, next_step="Later")
+    db = _db(client)
+    db.execute("UPDATE organisations SET status = 'dropped' WHERE name LIKE 'Gone%'")
+    db.commit()
+    cal = feeds.calendar(db, "2026-12-01", "2026-12-31", today="2026-12-08")
+    assert ([i["org_name"] for i in cal["items"]], [u["org_name"] for u in cal["undated"]]) == (
+        ["Live"], ["Live undated"])

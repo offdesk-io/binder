@@ -143,6 +143,18 @@ def test_actions_hold_a_persons_open_non_meeting_dated_steps_on_any_kind(fclient
     assert [e["SUMMARY"] for e in rui] == ["Rui Co: Rui's own"]
 
 
+def test_actions_leave_out_the_steps_of_a_dropped_organisation(fclient):
+    c = fclient
+    live = _org(c, "Acme", "lead")
+    gone = _org(c, "Gone", "lead", status="dropped")
+    gone_partner = _org(c, "Crate", "partner", status="dropped")
+    kept = _step(c, live, "Send", "email", "2026-12-10")
+    _step(c, gone, "Chase", "email", "2026-12-10")
+    _step(c, gone_partner, "Ring", "call", "2026-12-11")
+    ev = _events(_get(c, "actions:ana@example.com").text)
+    assert [e["UID"] for e in ev] == ["step-%d@binder" % kept["id"]]
+
+
 # --- meetings ---
 
 def test_meetings_hold_lead_and_client_meetings_only_in_the_window(fclient):
@@ -202,6 +214,17 @@ def test_a_timed_meeting_follows_daylight_saving(fclient):
 
 
 # --- links ---
+
+def test_meetings_leave_out_the_steps_of_a_dropped_organisation(fclient):
+    c = fclient
+    live = _org(c, "Acme", "lead")
+    gone = _org(c, "Gone", "lead", status="dropped")
+    when = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
+    kept = _step(c, live, "Kick-off", "meeting", when)
+    _step(c, gone, "Pitch", "meeting", when)
+    ev = _events(_get(c, "meetings").text)
+    assert [e["UID"] for e in ev] == ["step-%d@binder" % kept["id"]]
+
 
 def test_links_give_the_caller_their_own_actions_address_and_the_shared_meetings_one(fclient):
     c = fclient

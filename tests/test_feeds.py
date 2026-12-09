@@ -400,3 +400,14 @@ def test_steps_on_records_the_calendar_never_chases_are_left_out(client):
         _step(client, o, "hidden undated " + name)
     out = feeds.upcoming_steps(db(client), today="2026-12-08")
     assert [s["text"] for s in out] == ["kept"]
+
+
+def test_upcoming_steps_leave_out_a_dropped_partner_and_keep_an_active_one(client):
+    live = _new(client, "Live partner", kind="partner")
+    _move(client, live, status="active")
+    _step(client, live, "kept", "2999-01-01")
+    gone = _new(client, "Gone partner", kind="partner")
+    _move(client, gone, status="dropped")
+    _step(client, gone, "hidden", "2000-01-01")
+    out = feeds.upcoming_steps(db(client), today="2026-12-08")
+    assert [s["text"] for s in out] == ["kept"]

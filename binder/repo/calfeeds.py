@@ -66,7 +66,7 @@ def actions(conn: sqlite3.Connection, email: str, name: str, base_url: str) -> s
     for r in conn.execute(
             "SELECT s.id, s.type, s.text, s.due, s.updated_at, o.name AS org_name, o.slug FROM steps s "
             "JOIN organisations o ON o.id = s.org_id WHERE o.owner_email = ? AND s.type <> 'meeting' "
-            "AND s.due IS NOT NULL ORDER BY s.due, s.id", (email.lower(),)):
+            "AND s.due IS NOT NULL AND o.status <> 'dropped' ORDER BY s.due, s.id", (email.lower(),)):
         what = r["text"].strip() or r["type"]
         url = _url(base_url, r["slug"])
         events.append(ics.event("step-%d@binder" % r["id"], _stamp(r["updated_at"]), "%s: %s" % (r["org_name"], what),
@@ -83,7 +83,7 @@ def meetings(conn: sqlite3.Connection, base_url: str, tz: str, today: Optional[d
     for r in conn.execute(
             "SELECT s.id, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at, o.name AS org_name, o.slug "
             "FROM steps s JOIN organisations o ON o.id = s.org_id WHERE s.type = 'meeting' AND s.due IS NOT NULL "
-            "AND s.due >= ? AND o.kind IN ('lead', 'client') ORDER BY s.due, s.id", (since.isoformat(),)):
+            "AND s.due >= ? AND o.kind IN ('lead', 'client') AND o.status <> 'dropped' ORDER BY s.due, s.id", (since.isoformat(),)):
         text = r["text"].strip()
         title = "Meeting: %s%s" % (r["org_name"], ": " + text if text else "")
         url = _url(base_url, r["slug"])

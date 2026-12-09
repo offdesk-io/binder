@@ -1,0 +1,36 @@
+import { Button, Dropdown, Input, type DropdownOption } from '@tiagopedras/tenon'
+import type { ReactNode } from 'react'
+import type { OwnerValue } from '../lib/ownerFilter'
+
+interface Props {
+  /** The page's own controls (view and kind switches, months, status and sort dropdowns), at the start of the bar. */
+  left?: ReactNode
+  find: string
+  onFind: (text: string) => void
+  /** What the filter box filters, plural: "organisations", "people". */
+  noun: string
+  /** No filter box to type in (a view with nothing to filter by text). */
+  findDisabled?: boolean
+  owner: { value: OwnerValue; onChange: (v: OwnerValue) => void; options: DropdownOption[]; disabled?: boolean }
+  onAdd: () => void
+  addDisabled?: boolean
+  /** Why "+ Add new" is disabled, shown as its tooltip. */
+  addTitle?: string
+}
+
+/** Every list page's filter bar. The page's own controls sit on the left; the right side is the same three things on
+ * every page, in the same order: the filter box, Handled by, and "+ Add new". */
+export function FilterBar({ left, find, onFind, noun, findDisabled, owner, onAdd, addDisabled, addTitle }: Props) {
+  return (
+    <div className="tn-custom-filterbar">
+      {left && <div className="tn-custom-filterbar-start">{left}</div>}
+      <div className="tn-custom-filterbar-end">
+        <Input type="search" className="tn-custom-find" aria-label={`Filter ${noun}`} placeholder={`Filter ${noun}…`}
+          value={find} onChange={(e) => onFind(e.target.value)} disabled={findDisabled} />
+        <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner.value} onChange={owner.onChange}
+          options={owner.options} disabled={owner.disabled} />
+        <Button size="sm" variant="secondary" onClick={onAdd} disabled={addDisabled} title={addTitle}>+ Add new</Button>
+      </div>
+    </div>
+  )
+}

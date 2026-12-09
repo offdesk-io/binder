@@ -1,7 +1,11 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test } from 'vitest'
-import { keyPerson, org, thanks } from '../test/fixtures'
+import { AT, keyPerson, org, thanks } from '../test/fixtures'
+import { Layout } from '../app/Layout'
+import { ViewRoute } from '../app/ViewRoute'
+import { PEOPLE_VIEW } from '../lib/views'
 import { renderApp, stubFetch } from '../test/render'
 import { PeoplePage } from './PeoplePage'
 
@@ -30,8 +34,9 @@ test('People lists the key people, and the view switch reads People and Thanks',
   expect(view.getAllByRole('radio').map((r) => r.textContent)).toEqual(['People', 'Thanks'])
   expect(view.getByRole('radio', { name: 'People' })).toHaveAttribute('aria-checked', 'true')
   expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Handled by' })).toBeNull()
-  expect(screen.queryByRole('button', { name: '+ Add organisation' })).toBeNull()
+  // People have no owner yet: Handled by is in its place, off.
+  expect(screen.getByRole('button', { name: 'Handled by' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: '+ Add new' })).toBeEnabled()
   expect(calls.map((c) => c.key)).not.toContain('GET /api/orgs?kind=people')
 })
 
@@ -52,7 +57,7 @@ test('Thanks shows this year, offers the two before, and the choice of view is r
   await screen.findByRole('link', { name: 'Marta Example' })
   await user.click(screen.getByRole('radio', { name: 'Thanks' }))
   expect(await screen.findByText('0 of 1 sent')).toBeInTheDocument()
-  expect(screen.queryByRole('searchbox', { name: 'Filter people' })).toBeNull()
+  expect(screen.getByRole('searchbox', { name: 'Filter people' })).toBeDisabled()
   await user.click(screen.getByRole('button', { name: 'Year' }))
   expect(screen.getAllByRole('menuitemradio').map((r) => r.textContent)).toEqual(
     [String(THIS_YEAR), String(THIS_YEAR - 1), String(THIS_YEAR - 2)])
@@ -64,4 +69,40 @@ test('Thanks shows this year, offers the two before, and the choice of view is r
   renderApp(<PeoplePage />, '/people')
   expect(await screen.findByText('0 of 1 sent')).toBeInTheDocument()
   expect(localStorage.getItem('binder.pipeline.view')).toBeNull()
+})
+
+test('+ Add new opens the New form on a referrer, and the new one opens in the drawer and joins the list', async () => {
+  const user = userEvent.setup()
+  const made = org({ id: 15, name: 'Zed', slug: 'zed', kind: 'referrer', status: 'identified' })
+  const zed = keyPerson({ id: 20, name: 'Zed', org_name: 'Zed', org_slug: 'zed', referrer: { id: 15, slug: 'zed', name: 'Zed', status: 'identified' } })
+  let posted = false
+  const calls = stubFetch({
+    ...peopleRoutes,
+    'GET /api/people': () => (posted ? [marta, ritaPerson, zed] : [marta, ritaPerson]),
+    'GET /api/orgs?kind=partner&sort=name': () => [],
+    'GET /api/orgs?kind=referrer&sort=name': () => [],
+    'POST /api/orgs': () => ((posted = true), made),
+    'GET /api/orgs/by-slug/zed': () => made,
+    'GET /api/orgs/15/contacts': () => [],
+    'GET /api/orgs/15/timeline': () => [],
+    'GET /api/orgs/15/research': () => [],
+    'GET /api/orgs/15/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
+  })
+  renderApp(
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/people/:view?" element={<ViewRoute choice={PEOPLE_VIEW}><PeoplePage /></ViewRoute>} />
+      </Route>
+    </Routes>,
+    '/people',
+  )
+  await screen.findByRole('link', { name: 'Marta Example' })
+  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  const form = within(screen.getByRole('dialog'))
+  expect(form.getByRole('radio', { name: 'Person' })).toHaveAttribute('aria-checked', 'true')
+  await user.type(form.getByLabelText(/^Name/), 'Zed')
+  await user.click(form.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('dialog', { name: 'Zed' })).toBeInTheDocument()
+  expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ kind: 'referrer' })
+  expect(await screen.findByRole('link', { name: 'Zed', hidden: true })).toHaveAttribute('href', '/c/20')
 })

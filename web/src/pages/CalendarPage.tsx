@@ -1,4 +1,4 @@
-import { Alert, Button, CalendarView, ColumnEmpty, Dropdown, SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, Button, CalendarView, ColumnEmpty, SegmentedControl } from '@tiagopedras/tenon'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -6,6 +6,7 @@ import { api } from '../api/endpoints'
 import type { CalendarItem, UndatedStep } from '../api/types'
 import { useSession } from '../app/session'
 import { CalendarFeeds } from '../components/CalendarFeeds'
+import { FilterBar } from '../components/FilterBar'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
 import { StepEntry } from '../components/StepEntry'
@@ -16,6 +17,7 @@ import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useIsWide } from '../lib/useIsWide'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
+import { useUrlText } from '../lib/useUrlState'
 
 /** A busy day folds behind See all past this many. Tenon lists a day's untimed items first, and only a logged
  * interaction has a time, so the next steps are the ones that stay in view. */
@@ -36,6 +38,12 @@ const NOTHING: Record<Show, string> = {
   logged: 'Nothing logged this month.',
 }
 const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
+
+/** True when the item's organisation or text contains `needle`, ignoring case. An empty needle matches all. */
+const matchesItem = (i: { org_name: string; text: string | null }, needle: string) => {
+  const n = needle.trim().toLowerCase()
+  return !n || [i.org_name, i.text].some((v) => v?.toLowerCase().includes(n))
+}
 
 type Open = (slug: string) => void
 /** Marks a step done, by its id and the `updated_at` it came with; the page reloads after, whatever the answer. */
@@ -106,6 +114,7 @@ export function CalendarPage() {
   const feed = useApi(() => api.calendar(from, to), [from, to])
   const orgs = useApi(() => api.orgs(), [])
   const [owner, setOwner] = useOwnerFilter()
+  const [find, setFind] = useUrlText()
   const drawer = useOrgDrawer()
   const askedShow = params.get('show')
   const showing: Show = askedShow === 'steps' || askedShow === 'logged' ? askedShow : 'all'
@@ -161,10 +170,11 @@ export function CalendarPage() {
       reload()
     }
   }
-  const items = byOwner(feed.data?.items ?? [], owner).filter((i) => shows(showing, i))
+  const items = byOwner(feed.data?.items ?? [], owner).filter((i) => shows(showing, i) && matchesItem(i, find))
   // Only next steps can be without a date.
-  const undated = showing === 'logged' ? [] : byOwner(feed.data?.undated ?? [], owner)
+  const undated = showing === 'logged' ? [] : byOwner(feed.data?.undated ?? [], owner).filter((u) => matchesItem(u, find))
   const today = feed.data?.today ?? todayIso()
+  // A next step belongs to an organisation and is added from its page, so Add new waits for a way to pick one here.
 
   // From a large laptop up the month fills the window below the top bars. Its top edge is measured, since the bars'
   // height is theirs to change; the stylesheet does the rest.
@@ -208,16 +218,18 @@ export function CalendarPage() {
     <div className="tn-stack">
       <h1 className="tn-custom-sr-only">Calendar</h1>
       <div ref={page} className="tn-stack tn-custom-calpage">
-        <div className="tn-custom-filterbar">
-          <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
-          <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
-            options={ownerOptions(orgs.data ?? [], me.email, owner, meta.owners)} />
-          <div className="tn-custom-month" role="group" aria-label="Month">
-            <Button size="sm" variant="secondary" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
-            <Button size="sm" variant="secondary" onClick={() => show(thisMonth)}>Today</Button>
-            <Button size="sm" variant="secondary" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
-          </div>
-        </div>
+        <FilterBar
+          left={<>
+            <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
+            <div className="tn-custom-month" role="group" aria-label="Month">
+              <Button size="sm" variant="secondary" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
+              <Button size="sm" variant="secondary" onClick={() => show(thisMonth)}>Today</Button>
+              <Button size="sm" variant="secondary" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
+            </div>
+          </>}
+          find={find} onFind={setFind} noun="calendar"
+          owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data ?? [], me.email, owner, meta.owners) }}
+          onAdd={() => {}} addDisabled addTitle="Add a next step from its organisation's page" />
         {failed && <Alert tone="error">{failed}</Alert>}
         {feed.error ? (
           <Alert tone="error">{feed.error.message}</Alert>
@@ -247,7 +259,7 @@ export function CalendarPage() {
                 <Loading />
               ) : (
                 items.length === 0 && (
-                  <ColumnEmpty>{owner ? 'Nothing matches these filters this month.' : NOTHING[showing]}</ColumnEmpty>
+                  <ColumnEmpty>{owner || find.trim() ? 'Nothing matches these filters this month.' : NOTHING[showing]}</ColumnEmpty>
                 )
               )}
             </div>

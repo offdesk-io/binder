@@ -186,7 +186,7 @@ test('a contact picked by name becomes a new referrer, and stays a contact at th
   expect(r.ok()).toBeTruthy()
   await page.goto('/partners')
   await page.getByRole('radio', { name: 'Referrers' }).click()
-  await page.getByRole('button', { name: '+ Add referrer' }).click()
+  await page.getByRole('button', { name: '+ Add new' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).pressSequentially(name)
   const option = dialog.getByRole('option', { name: new RegExp(name) })
@@ -286,7 +286,7 @@ test('a fresh Clients page is A to Z', async ({ page, request }) => {
 test('a company made in the form takes a handler, a sector by name and a summary', async ({ page }) => {
   const name = unique('Form Co')
   await page.goto('/leads')
-  await page.getByRole('button', { name: 'New' }).click()
+  await page.getByRole('button', { name: 'New', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).fill(name)
   await dialog.getByRole('button', { name: 'Handled by' }).click()
@@ -306,7 +306,7 @@ test('a company made in the form takes a handler, a sector by name and a summary
 test('a referrer is made as a person and its page shows a person card and no People section', async ({ page, request }) => {
   const name = unique('Rui Referrer')
   await page.goto('/leads')
-  await page.getByRole('button', { name: 'New' }).click()
+  await page.getByRole('button', { name: 'New', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).fill(name)
   await dialog.getByRole('radio', { name: 'Person' }).click()
@@ -336,7 +336,7 @@ test('a referrer is made as a person and its page shows a person card and no Peo
 test('choosing Nobody as Handled by on a new record keeps it with nobody', async ({ page, request }) => {
   const name = unique('Nobody Co')
   await page.goto('/leads')
-  await page.getByRole('button', { name: 'New' }).click()
+  await page.getByRole('button', { name: 'New', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).fill(name)
   await dialog.getByRole('button', { name: 'Handled by' }).click()

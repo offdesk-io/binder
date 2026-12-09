@@ -1,9 +1,10 @@
-import { Alert, ColumnEmpty, Dropdown, Input, type DropdownOption } from '@tiagopedras/tenon'
+import { Alert, ColumnEmpty, Dropdown, type DropdownOption } from '@tiagopedras/tenon'
 import { Link } from 'react-router-dom'
 import { api, type OrgSort } from '../api/endpoints'
 import type { Org } from '../api/types'
 import { useNewOrg } from '../app/newOrg'
 import { useSession } from '../app/session'
+import { FilterBar } from '../components/FilterBar'
 import { Loading } from '../components/Loading'
 import { NextStep, OrgCard } from '../components/OrgCard'
 import { OrgDrawer } from '../components/OrgDrawer'
@@ -72,33 +73,25 @@ export function ClientsPage() {
     if (mine) orgs.reload()
     drawer.open(o.slug, [...(find ? ['q'] : []), ...(mine && filterOrgs([o], f).length === 0 ? ['status', 'owner', 'tag'] : [])])
   }
-  useNewOrg(created)
+  const add = useNewOrg(created)
 
   const all = orgs.data ?? []
   const rows = filterOrgs(all, f).filter((o) => matchesText(o, find))
-  
+
   return (
     <div className="tn-stack">
       <h1 className="tn-custom-sr-only">Clients</h1>
-      {orgs.data && (
-        <div className="tn-custom-filterbar">
-          <div className="tn-custom-filterbar-end">
-            <Input type="search" className="tn-custom-find" aria-label="Filter organisations" placeholder="Filter organisations…"
-              value={find} onChange={(e) => setFind(e.target.value)} />
-          </div>
-        </div>
-      )}
-      <div className="tn-toolbar">
-        <div className="tn-cluster">
-          <Dropdown className="tn-custom-filter" aria-label="Handled by" value={f.owner} onChange={setOwner}
-            options={ownerOptions(all, me.email, f.owner, meta.owners)} />
+      <FilterBar
+        left={<>
           <Dropdown className="tn-custom-filter" aria-label="Status" value={f.status} onChange={setStatus}
             options={[{ value: '', label: 'Any status' }, ...statuses.map((s) => ({ value: s, label: label(s) }))]} />
           <Dropdown className="tn-custom-filter" aria-label="Tag" value={f.tag} onChange={setTag}
             options={options(all.flatMap((o) => o.tags), 'Any tag')} />
           <Dropdown className="tn-custom-filter" aria-label="Sort" value={sort} onChange={setSort} options={SORTS} />
-        </div>
-      </div>
+        </>}
+        find={find} onFind={setFind} noun="organisations"
+        owner={{ value: f.owner, onChange: setOwner, options: ownerOptions(all, me.email, f.owner, meta.owners) }}
+        onAdd={() => add({ kind: 'client' })} />
       {orgs.error ? (
         <Alert tone="error">{orgs.error.message}</Alert>
       ) : !orgs.data ? (

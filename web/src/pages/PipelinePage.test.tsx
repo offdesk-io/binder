@@ -292,12 +292,12 @@ test('the filter box narrows the rows, and says so when nothing is left', async 
   expect(screen.queryByRole('table')).toBeNull()
 })
 
-test('+ Add organisation saves a lead, opens it in the drawer and shows its row under Lead', async () => {
+test('+ Add new saves a lead, opens it in the drawer and shows its row under Lead', async () => {
   const user = userEvent.setup()
   stubFetch({ ...routes, ...cobaltRoutes })
   inLayout('/leads/list?owner=ana%40example.com')
   await user.type(await screen.findByRole('searchbox', { name: 'Filter organisations' }), 'zzz')
-  await user.click(screen.getByRole('button', { name: '+ Add organisation' }))
+  await user.click(screen.getByRole('button', { name: '+ Add new' }))
   await user.type(screen.getByLabelText(/^Name/), 'Cobalt')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByRole('dialog', { name: 'Cobalt' })).toBeInTheDocument()

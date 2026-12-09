@@ -203,6 +203,32 @@ test('the owner filter narrows the days and the undated list', async () => {
   expect(screen.queryByRole('heading', { name: /no date/ })).toBeNull()
 })
 
+test('the filter box narrows the days and the undated list by organisation or text, and keeps it in the address', async () => {
+  const user = userEvent.setup()
+  routes()
+  renderApp(<CalendarPage />, '/calendar')
+  await screen.findByText('Past Co')
+  await user.type(screen.getByRole('searchbox', { name: 'Filter calendar' }), 'soon')
+  expect(screen.getByText('Soon Co')).toBeInTheDocument()
+  expect(screen.queryByText('Past Co')).toBeNull()
+  expect(screen.queryByRole('heading', { name: /no date/ })).toBeNull()
+  await user.clear(screen.getByRole('searchbox', { name: 'Filter calendar' }))
+  await user.type(screen.getByRole('searchbox', { name: 'Filter calendar' }), 'think')
+  expect(screen.getByRole('heading', { name: 'Next steps with no date (1)' })).toBeInTheDocument()
+  expect(screen.getByText('Nothing matches these filters this month.')).toBeInTheDocument()
+})
+
+test('the bar ends with the filter box, Handled by and + Add new, which waits for a way to pick an organisation', async () => {
+  routes()
+  const { container } = renderApp(<CalendarPage />, '/calendar')
+  await screen.findByText('Past Co')
+  const end = container.querySelector('.tn-custom-filterbar-end') as HTMLElement
+  expect(within(end).getByRole('searchbox', { name: 'Filter calendar' })).toHaveAttribute('placeholder', 'Filter calendar…')
+  expect(within(end).getByRole('button', { name: 'Handled by' })).toBeEnabled()
+  expect(within(end).getByRole('button', { name: '+ Add new' })).toBeDisabled()
+  expect(within(end).getByRole('button', { name: '+ Add new' })).toHaveAttribute('title', expect.stringContaining('organisation'))
+})
+
 function Address() {
   return <output data-testid="address">{useLocation().search}</output>
 }

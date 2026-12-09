@@ -1,9 +1,9 @@
-import { Button, Input } from '@tiagopedras/tenon'
+import { Button, Field } from '@tiagopedras/tenon'
 import { useState } from 'react'
 import { api } from '../api/endpoints'
 import { useApi } from '../lib/useApi'
 
-function Link({ label, url }: { label: string; url: string }) {
+function FeedLink({ label, hint, url }: { label: string; hint: string; url: string }) {
   const [copied, setCopied] = useState(false)
   async function copy() {
     try {
@@ -15,7 +15,7 @@ function Link({ label, url }: { label: string; url: string }) {
   }
   return (
     <div className="tn-cluster">
-      <Input readOnly aria-label={label} value={url} onFocus={(e) => e.currentTarget.select()} />
+      <Field label={label} hint={hint} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
       <Button size="sm" variant="secondary" onClick={() => void copy()} aria-label={`Copy the ${label} link`}>
         {copied ? 'Copied' : 'Copy'}
       </Button>
@@ -36,8 +36,8 @@ export function CalendarFeeds() {
         <p className="tenon-caption tn-custom-faint">
           Subscribe to a link in your calendar app. Each one is private: anyone who has it can read the feed, so share it with nobody.
         </p>
-        {actions && <Link label="Your actions" url={actions} />}
-        {meetings && <Link label="Lead and client meetings" url={meetings} />}
+        {actions && <FeedLink label="Your actions" hint="Next steps on records you own" url={actions} />}
+        {meetings && <FeedLink label="Lead and client meetings" hint="Shared with the team" url={meetings} />}
       </div>
     </details>
   )

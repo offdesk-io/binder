@@ -31,6 +31,9 @@ core's token. Signed-in team members may do it through Binder's own app.
 BINDER_CORE_HOOK_URL is where Binder tells the core that something happened
 (a lead moved, a client won), signed with BINDER_CORE_HOOK_SECRET
 (binder/hooks.py). Unset, no events are kept or sent.
+BINDER_PUBLIC_URL is the address people reach Binder at, for example https://os.offdesk.io/binder when the core's
+nginx serves it under a path. Feed links and the record links inside the feeds are built from it. Unset, they fall
+back to the request's own Host header, which a caller can forge, so set it on the server.
 BINDER_FEED_SECRET (32 characters or more) is what the calendar feeds' secret addresses are derived from
 (binder/repo/calfeeds.py). Unset, the feeds answer 404 and the app shows no links.
 """
@@ -71,6 +74,7 @@ class Settings:
     admins: Tuple[str, ...] = ()  # who may export and erase through the core's token
     hook_url: str = ""  # the core's webhook for Binder's events; empty is off
     hook_secret: str = field(default="", repr=False)  # a secret: signs those events
+    public_url: str = ""  # where people reach Binder, no trailing slash: the base of feed links and record links in feeds
     feed_secret: str = field(default="", repr=False)  # a secret: the calendar feeds' addresses derive from it; empty is off
 
 
@@ -124,6 +128,17 @@ def check_hook_url(url: str, secret: str) -> str:
     if not secret:
         raise ConfigError("BINDER_CORE_HOOK_URL needs BINDER_CORE_HOOK_SECRET, the secret the core's webhook checks.")
     return url
+
+
+def check_public_url(raw: str) -> str:
+    raw = raw.strip().rstrip("/")
+    if not raw:
+        return ""
+    parts = urlsplit(raw)
+    loopback = parts.scheme == "http" and parts.hostname in LOOPBACK
+    if not ((parts.scheme == "https" or loopback) and parts.hostname) or parts.query or parts.fragment:
+        raise ConfigError("BINDER_PUBLIC_URL must be an https address like https://os.offdesk.io/binder.")
+    return raw
 
 
 def check_feed_secret(raw: str) -> str:
@@ -197,5 +212,6 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         admins=parse_admins(env.get("BINDER_ADMINS", "")),
         hook_url=check_hook_url(env.get("BINDER_CORE_HOOK_URL", ""), env.get("BINDER_CORE_HOOK_SECRET", "")),
         hook_secret=env.get("BINDER_CORE_HOOK_SECRET", ""),
+        public_url=check_public_url(env.get("BINDER_PUBLIC_URL", "")),
         feed_secret=check_feed_secret(env.get("BINDER_FEED_SECRET", "")),
     )

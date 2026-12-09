@@ -221,3 +221,35 @@ def test_links_need_the_sign_in_and_are_off_without_the_secret(fclient, make_cli
     off = make_client()
     off.headers.update(WRITE)
     assert off.get("/api/feeds/links").json() == {"enabled": False, "actions": None, "meetings": None}
+
+
+# --- the public address ---
+
+def test_links_and_record_urls_use_the_public_url_not_the_host(tmp_path):
+    from fastapi.testclient import TestClient
+    from binder.app import create_app
+    from binder.config import load_settings
+    env = {"BINDER_DB": str(tmp_path / "t.db"), "BINDER_WEB": str(tmp_path / "no-web"), "BINDER_AUTH": "header",
+           "BINDER_OWNERS": "ana@example.com=Ana", "BINDER_FEED_SECRET": SECRET,
+           "BINDER_PUBLIC_URL": "https://os.example.com/binder/"}
+    c = TestClient(create_app(load_settings(env), ai=None, bench=None))
+    c.headers.update(WRITE)
+    forged = {"host": "evil.example.net", "x-forwarded-proto": "http"}
+    links = c.get("/api/feeds/links", headers=forged).json()
+    assert links["meetings"] == "https://os.example.com/binder/feeds/%s.ics" % calfeeds.token(SECRET, "meetings")
+    assert links["actions"].startswith("https://os.example.com/binder/feeds/")
+    org = _org(c, "Acme")
+    _step(c, org, "Send it", "email", "2026-12-10")
+    r = _get(c, "actions:ana@example.com", headers=forged)
+    assert "DESCRIPTION:https://os.example.com/binder/o/%s\r\n" % org["slug"] in r.text
+    assert "evil" not in r.text
+
+
+def test_the_public_url_must_be_https_or_loopback():
+    from binder.config import ConfigError, load_settings
+    assert load_settings({"BINDER_PUBLIC_URL": "https://os.example.com/binder/"}).public_url == "https://os.example.com/binder"
+    assert load_settings({"BINDER_PUBLIC_URL": "http://127.0.0.1:8770"}).public_url == "http://127.0.0.1:8770"
+    assert load_settings({}).public_url == ""
+    for bad in ("http://os.example.com", "os.example.com", "https://os.example.com/b?x=1"):
+        with pytest.raises(ConfigError):
+            load_settings({"BINDER_PUBLIC_URL": bad})

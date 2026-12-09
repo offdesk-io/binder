@@ -17,6 +17,10 @@ HEADERS = {"Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex"}
 
 
 def base_url(request: Request) -> str:
+    """Where Binder is reached: BINDER_PUBLIC_URL, or without it the request's own scheme and Host."""
+    public = request.app.state.settings.public_url
+    if public:
+        return public
     scheme = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
     return "%s://%s" % (scheme if scheme in ("http", "https") else request.url.scheme,
                         request.headers.get("host") or request.url.netloc)

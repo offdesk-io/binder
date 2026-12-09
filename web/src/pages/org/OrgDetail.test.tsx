@@ -106,43 +106,18 @@ test('in the drawer, a refused kind shows the message and the slider stays on th
   expect(screen.getByRole('slider', { name: 'Kind' })).toHaveAttribute('aria-valuetext', 'Lead')
 })
 
-test('in the drawer, Tags save through PATCH', async () => {
-  const user = userEvent.setup()
-  const calls = stubFetch({ ...detailRoutes, 'PATCH /api/orgs/1': () => org({ tags: ['a', 'b'] }) })
+test('in the drawer, Tags are shown as plain display, not a field', async () => {
+  stubFetch(detailRoutes)
   renderApp(<Drawer onChanged={() => {}} />)
-  await user.clear(await screen.findByLabelText('Tags'))
-  await user.type(screen.getByLabelText('Tags'), 'a, b')
-  await user.tab()
-  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1))
-  expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toMatchObject({ tags: ['a', 'b'] })
+  expect(await screen.findByText('warm')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Tags')).toBeNull()
 })
 
-test('in the drawer, an edit made while another save runs is kept and saved when it ends', async () => {
-  const user = userEvent.setup()
-  const LATER = '2026-11-10T12:05:00.000000+00:00'
-  let release = () => {}
-  const held = new Promise<void>((resolve) => (release = resolve))
-  let patches = 0
-  const calls = stubFetch({
-    ...detailRoutes,
-    'PATCH /api/orgs/1': async () => {
-      if (++patches > 1) return org({ tags: ['warm', 'x', 'y'], updated_at: LATER })
-      await held
-      return org({ tags: ['warm', 'x'], updated_at: LATER })
-    },
-  })
+test('in the drawer, a record with no tags shows none', async () => {
+  stubFetch({ ...detailRoutes, 'GET /api/orgs/by-slug/acme': () => org() })
   renderApp(<Drawer onChanged={() => {}} />)
-  const tags = await screen.findByLabelText('Tags')
-  await user.type(tags, ', x{Enter}')
-  await user.type(tags, ', y')
-  await user.tab()
-  expect(tags).toHaveValue('warm, x, y')
-  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1)
-  release()
-  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(2))
-  // Sent against the record the first save brought back, and the first one's Enter and blur saved it once.
-  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')[1].body).toEqual({ tags: ['warm', 'x', 'y'], updated_at: LATER })
-  await waitFor(() => expect(tags).toHaveValue('warm, x, y'))
+  await screen.findByText('No next steps.')
+  expect(screen.queryByText('Tags')).toBeNull()
 })
 
 test('in the drawer, the organisation’s phone sits beside its website, and a referrer shows none', async () => {

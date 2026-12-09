@@ -1,4 +1,4 @@
-import { Alert, Button, ColumnEmpty, DrawerField, DrawerFieldRow, DrawerFields, Field, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
+import { Alert, Button, ColumnEmpty, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -27,7 +27,7 @@ import { TimelineSection } from './TimelineSection'
 import { WorkSection } from './WorkSection'
 
 /** The facts under the overview, value and last contact first. */
-function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
+function facts(org: Org): [string, ReactNode][] {
   const all: [string, ReactNode][] = [
     ['Value', org.value_estimate != null ? money(org.value_estimate) : null],
     ['Last contact', ago(org.last_contact)],
@@ -37,8 +37,7 @@ function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
     ['Source', org.source],
     ['Tags', org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : null],
   ]
-  // In the drawer Tags is an editable field above these, so it is not listed twice.
-  return all.filter(([k, v]) => v && !(inDrawer && k === 'Tags'))
+  return all.filter(([, v]) => v)
 }
 
 /** What a kind change took off the record, read from it before and after: a partner has no introducer, and a lead or
@@ -57,72 +56,6 @@ function clearedBy(before: Org, after: Org): string[] {
 function kindSteps(kind: Kind) {
   const kinds: Kind[] = kind === 'referrer' ? ['referrer'] : kind === 'client' ? ['lead', 'partner', 'client'] : ['lead', 'partner']
   return kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))
-}
-
-/** A text or date field that saves what was typed when focus leaves it or Enter is pressed (a date, when it changes),
- * and only if it differs from the record. Shows the record's value again when the save is refused. While a save is
- * running, this field's or another's (`busy`), the field stays open, and the latest value typed is saved once it
- * ends, against the record that save brought back. A new record never replaces typing that has not been sent. */
-function SaveField({ label: name, hint, type, value, busy, onSave }: {
-  label: string
-  hint?: string
-  type?: 'date'
-  value: string
-  busy?: boolean
-  onSave: (value: string) => Promise<unknown>
-}) {
-  const [draft, setDraft] = useState(value)
-  const [queued, setQueued] = useState<string>()
-  const [running, setRunning] = useState(false)
-  // A new record shows its value, unless the field holds typing of its own: something other than the last record's
-  // value or what was last sent from here, or a value waiting to be saved.
-  const shown = useRef(value)
-  const sent = useRef<string>()
-  useEffect(() => {
-    const before = shown.current
-    shown.current = value
-    if (queued === undefined && (draft.trim() === before.trim() || draft === sent.current)) setDraft(value)
-    sent.current = undefined
-  }, [value])
-  // Enter and then the blur it causes must save once: the second waits, and is dropped if it matches the record.
-  const inflight = useRef(false)
-  const commit = async (v: string) => {
-    if (v.trim() === value.trim()) return
-    if (inflight.current || busy) {
-      setQueued(v)
-      return
-    }
-    inflight.current = true
-    sent.current = v
-    setRunning(true)
-    try {
-      // Refused: back to the record's value, unless something else has been typed since.
-      if (!(await onSave(v))) setDraft((d) => (d === v ? shown.current : d))
-    } finally {
-      inflight.current = false
-      setRunning(false)
-    }
-  }
-  // Once nothing is saving, the waiting value goes, through this render's commit (the new record and its updated_at).
-  useEffect(() => {
-    if (queued === undefined || busy || running) return
-    setQueued(undefined)
-    void commit(queued)
-  }, [queued, busy, running])
-  return (
-    <Field
-      label={name}
-      hint={hint}
-      type={type}
-      value={draft}
-      onChange={(e) => {
-        setDraft(e.target.value)
-        if (type === 'date') void commit(e.target.value)
-      }}
-      onBlur={() => { if (type !== 'date') void commit(draft) }}
-      onKeyDown={(e) => { if (e.key === 'Enter' && type !== 'date') void commit(draft) }}
-    />
-  )
 }
 
 interface Props {
@@ -268,18 +201,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           {org.introduced_by && (
             <DrawerField label="Introduced by"><Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></DrawerField>
           )}
-          <SaveField
-            label="Tags"
-            hint="Separated by commas"
-            value={org.tags.join(', ')}
-            busy={busy}
-            onSave={(v) => save({ tags: v.split(',').map((t) => t.trim()).filter(Boolean) })}
-          />
         </>
       )}
       {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <ColumnEmpty>No summary yet.</ColumnEmpty>}
       <dl className="tn-custom-facts">
-        {facts(org, frame === 'drawer').map(([k, v]) => (
+        {facts(org).map(([k, v]) => (
           <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
         ))}
       </dl>

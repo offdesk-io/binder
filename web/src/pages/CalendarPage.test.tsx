@@ -218,15 +218,60 @@ test('the filter box narrows the days and the undated list by organisation or te
   expect(screen.getByText('Nothing matches these filters this month.')).toBeInTheDocument()
 })
 
-test('the bar ends with the filter box, Handled by and + Add new, which waits for a way to pick an organisation', async () => {
+test('the bar ends with the filter box, Handled by and + Add new, all of them working', async () => {
   routes()
   const { container } = renderApp(<CalendarPage />, '/calendar')
   await screen.findByText('Past Co')
   const end = container.querySelector('.tn-custom-filterbar-end') as HTMLElement
   expect(within(end).getByRole('searchbox', { name: 'Filter calendar' })).toHaveAttribute('placeholder', 'Filter calendar…')
   expect(within(end).getByRole('button', { name: 'Handled by' })).toBeEnabled()
-  expect(within(end).getByRole('button', { name: '+ Add new' })).toBeDisabled()
-  expect(within(end).getByRole('button', { name: '+ Add new' })).toHaveAttribute('title', expect.stringContaining('organisation'))
+  expect(within(end).getByRole('button', { name: '+ Add new' })).toBeEnabled()
+  expect(within(end).getByRole('button', { name: '+ Add new' })).not.toHaveAttribute('title')
+})
+
+test('+ Add new picks an organisation, opens its next-step form, saves the step there and reloads the month', async () => {
+  const user = userEvent.setup()
+  let month = FEED
+  const calls = routes({
+    [MONTH]: () => month,
+    'GET /api/orgs': () => [org(), org({ id: 2, slug: 'bolt', name: 'Bolt', owner_email: 'rui@example.com' })],
+    'GET /api/orgs/2/contacts': () => [],
+    'POST /api/orgs/2/steps': () => {
+      month = { ...FEED, items: [...FEED.items, step({ id: 20, org_id: 2, date: '2026-12-22', org_name: 'Bolt', org_slug: 'bolt', text: 'Send the deck' })] }
+      return { id: 20 }
+    },
+  })
+  renderApp(<CalendarPage />, '/calendar')
+  await screen.findByText('Past Co')
+  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  const picker = await screen.findByRole('dialog', { name: 'Add a next step' })
+  await user.type(within(picker).getByRole('searchbox', { name: 'Find an organisation' }), 'bol')
+  expect(within(picker).queryByRole('button', { name: 'Acme' })).toBeNull()
+  await user.click(within(picker).getByRole('button', { name: 'Bolt' }))
+  const form = await screen.findByRole('dialog', { name: 'Add' })
+  expect(screen.queryByRole('dialog', { name: 'Add a next step' })).toBeNull()
+  expect(within(form).getByText('Bolt')).toBeInTheDocument()
+  expect(within(form).getByRole('radio', { name: 'Next step' })).toBeChecked()
+  await user.type(within(form).getByLabelText(/^Date/), '2026-12-22')
+  await user.type(within(form).getByLabelText(/What's next/), 'Send the deck')
+  await user.click(within(form).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(calls.find((c) => c.key === 'POST /api/orgs/2/steps')?.body).toEqual(
+    { type: 'call', text: 'Send the deck', due: '2026-12-22', start_time: null, contact_ids: [] })
+  expect(await screen.findByText('Send the deck')).toBeInTheDocument()
+  expect(calls.filter((c) => c.key === MONTH)).toHaveLength(2)
+})
+
+test('closing the picker opens no form and saves nothing', async () => {
+  const user = userEvent.setup()
+  const calls = routes()
+  renderApp(<CalendarPage />, '/calendar')
+  await screen.findByText('Past Co')
+  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  await screen.findByRole('dialog', { name: 'Add a next step' })
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(calls.filter((c) => c.key.startsWith('POST'))).toHaveLength(0)
 })
 
 function Address() {

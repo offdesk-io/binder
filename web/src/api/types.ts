@@ -73,6 +73,10 @@ export interface Step {
   type: string
   text: string
   due: string | null
+  /** `HH:MM` on the due day in the team's time zone, or null. Only with a due date. */
+  start_time: string | null
+  /** The length in minutes; 60 when a time is set without one, null without a time. */
+  duration_minutes: number | null
   created_at: string
   updated_at: string
   updated_by: string
@@ -254,6 +258,9 @@ export interface CalendarItem extends CalendarOrg {
   text: string | null
   type: string | null
   at: string | null
+  /** A next step's `HH:MM` (the first step's) and length, null without one and on an interaction. */
+  start_time: string | null
+  duration_minutes: number | null
   /** The `updated_at` a change sends back: the organisation's on a next step (marking it done, a new due date), the
    * interaction's own on an interaction (a new date). */
   updated_at: string
@@ -279,6 +286,8 @@ export interface UpcomingStep {
   type: string
   text: string
   due: string | null
+  start_time: string | null
+  duration_minutes: number | null
   org_id: number
   org_name: string
   org_slug: string
@@ -373,6 +382,8 @@ export interface StepInput {
   type?: string
   text: string
   due?: string | null
+  start_time?: string | null
+  duration_minutes?: number | null
 }
 
 export interface StepPatch {
@@ -380,6 +391,8 @@ export interface StepPatch {
   type?: string
   text?: string
   due?: string | null
+  start_time?: string | null
+  duration_minutes?: number | null
 }
 
 /** Ticks a planned step, against its own updated_at. */

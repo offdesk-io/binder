@@ -8,7 +8,7 @@ import { PlannedSteps } from './PlannedSteps'
 
 const step = (s: Partial<Step> = {}): Step => ({
   id: 4, org_id: 1, type: 'call', text: 'Call Bo', due: '2026-12-05', created_at: AT, updated_at: AT,
-  updated_by: 'ana@example.com', ...s,
+  updated_by: 'ana@example.com', start_time: null, duration_minutes: null, ...s,
 })
 
 const two = () => org({ next_step: 'Call Bo', next_step_due: '2026-12-05',
@@ -103,4 +103,39 @@ test('a step is deleted from its edit form, in two clicks', async () => {
   await user.click(screen.getByRole('button', { name: 'Delete this step' }))
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
   expect(calls.map((c) => c.key)).toEqual(['DELETE /api/steps/4'])
+})
+
+test('the time and length fields show for a meeting only, the length starting at an hour', async () => {
+  const user = userEvent.setup()
+  stubFetch({})
+  renderApp(<PlannedSteps org={org()} onChanged={() => {}} />)
+  await user.click(screen.getByRole('button', { name: 'Plan a step' }))
+  expect(screen.queryByLabelText('Time')).toBeNull()
+  expect(screen.queryByLabelText('Length (minutes)')).toBeNull()
+  await user.selectOptions(screen.getByLabelText('Type'), 'Meeting')
+  expect(screen.getByLabelText('Time')).toBeInTheDocument()
+  expect(screen.getByLabelText('Length (minutes)')).toHaveValue(60)
+  await user.selectOptions(screen.getByLabelText('Type'), 'Call')
+  expect(screen.queryByLabelText('Time')).toBeNull()
+})
+
+test('a meeting with a time is sent with its start and length', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ 'POST /api/orgs/1/steps': () => step({ id: 9 }) })
+  renderApp(<PlannedSteps org={org()} onChanged={() => {}} />)
+  await user.click(screen.getByRole('button', { name: 'Plan a step' }))
+  await user.type(screen.getByLabelText(/New step/), 'Workshop')
+  await user.selectOptions(screen.getByLabelText('Type'), 'Meeting')
+  await user.type(screen.getByLabelText('Due'), '2026-12-20')
+  await user.type(screen.getByLabelText('Time'), '14:30')
+  await user.clear(screen.getByLabelText('Length (minutes)'))
+  await user.type(screen.getByLabelText('Length (minutes)'), '90')
+  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(calls[0].body).toEqual({ type: 'meeting', text: 'Workshop', due: '2026-12-20', start_time: '14:30', duration_minutes: 90 })
+})
+
+test('a step with a time shows it on the list, with its end', () => {
+  renderApp(<PlannedSteps org={org({ steps: [step({ type: 'meeting', start_time: '14:30', duration_minutes: 90 })] })} onChanged={() => {}} />)
+  expect(screen.getByText('14:30 to 16:00')).toBeInTheDocument()
 })

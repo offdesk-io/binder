@@ -1,4 +1,6 @@
+import datetime
 import sqlite3
+import zoneinfo
 from typing import Any, Dict, List, Optional
 
 from ..db import now
@@ -6,6 +8,7 @@ from ..errors import Conflict, Invalid, NotFound
 from ..statuses import INTERACTION_TYPES as TYPES
 from . import orgs, row, steps
 
+DEFAULT_TZ = "Europe/Lisbon"
 FIELDS = ("type", "summary", "happened_at", "next_step", "next_step_due")
 
 
@@ -82,19 +85,29 @@ def create(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str)
     return get(conn, new_id)
 
 
-def _finish(conn, step: Dict[str, Any], by: str) -> None:
-    """Logs a planned step, as an interaction of its type, "Done: <text>", deletes it and brings up the next one. Runs
-    inside the caller's transaction."""
+def _step_time(step: Dict[str, Any], tz: str) -> Optional[str]:
+    """When a step with a due date and a start time was to happen: that day and HH:MM in `tz`, as UTC. None for a
+    step with no time."""
+    if not step.get("start_time") or not step.get("due"):
+        return None
+    local = datetime.datetime.combine(datetime.date.fromisoformat(step["due"]),
+                                      datetime.time.fromisoformat(step["start_time"]), tzinfo=zoneinfo.ZoneInfo(tz))
+    return local.astimezone(datetime.timezone.utc).isoformat(timespec="microseconds")
+
+
+def _finish(conn, step: Dict[str, Any], by: str, tz: str = DEFAULT_TZ) -> None:
+    """Logs a planned step, as an interaction of its type, "Done: <text>", deletes it and brings up the next one. A
+    step with a time is logged at that day and time in `tz`, any other now. Runs inside the caller's transaction."""
     text = step["text"].strip()
     if not text:
         raise Invalid("There is no next step to mark done")
     at = now()
-    _insert(conn, step["org_id"], {"type": step["type"], "summary": "Done: %s" % text, "happened_at": at}, by, at)
+    _insert(conn, step["org_id"], {"type": step["type"], "summary": "Done: %s" % text, "happened_at": _step_time(step, tz) or at}, by, at)
     conn.execute("DELETE FROM steps WHERE id = ?", (step["id"],))
     steps.sync(conn, step["org_id"], by, at)
 
 
-def next_step_done(conn: sqlite3.Connection, org_id: int, expected: str, by: str) -> Dict[str, Any]:
+def next_step_done(conn: sqlite3.Connection, org_id: int, expected: str, by: str, tz: str = DEFAULT_TZ) -> Dict[str, Any]:
     """Marks the record's next step done, its first planned step (repo/steps.py), against the organisation's
     `updated_at`: logs it and deletes it, all or nothing, and the step after it becomes the next step. Gives back the
     organisation."""
@@ -106,7 +119,7 @@ def next_step_done(conn: sqlite3.Connection, org_id: int, expected: str, by: str
         step = steps.first(conn, org_id)
         if step is None:
             raise Invalid("There is no next step to mark done")
-        _finish(conn, step, by)
+        _finish(conn, step, by, tz)
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
@@ -114,7 +127,7 @@ def next_step_done(conn: sqlite3.Connection, org_id: int, expected: str, by: str
     return orgs.get(conn, org_id)
 
 
-def step_done(conn: sqlite3.Connection, step_id: int, expected: str, by: str) -> Dict[str, Any]:
+def step_done(conn: sqlite3.Connection, step_id: int, expected: str, by: str, tz: str = DEFAULT_TZ) -> Dict[str, Any]:
     """Ticks one planned step, against its own `updated_at`: logs it and deletes it, all or nothing. Gives back the
     organisation."""
     conn.execute("BEGIN IMMEDIATE")
@@ -122,7 +135,7 @@ def step_done(conn: sqlite3.Connection, step_id: int, expected: str, by: str) ->
         step = steps.get(conn, step_id)
         if step["updated_at"] != expected:
             raise Conflict(step)
-        _finish(conn, step, by)
+        _finish(conn, step, by, tz)
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")

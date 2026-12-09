@@ -132,6 +132,7 @@ export function HomePage() {
                 <li key={st.id}>
                   <p className="tenon-body tn-custom-steps-line">
                     {st.due ? <DueDate due={st.due} /> : <span className="tn-custom-faint">No date</span>}
+                    {st.start_time && <span className="tenon-caption">{st.start_time}</span>}
                     <Link to={`/o/${st.org_slug}`} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
                   </p>
                   {st.text && <p className="tenon-caption tn-custom-faint">{st.text}</p>}

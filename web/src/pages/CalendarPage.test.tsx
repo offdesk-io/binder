@@ -19,7 +19,7 @@ afterEach(() => {
 function item(o: Partial<CalendarItem>): CalendarItem {
   return {
     kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', at: '2026-12-01T10:00:00.000000+00:00', updated_at: '2026-12-01T10:00:01.000000+00:00',
-    org_id: 1, org_name: 'Acme', org_slug: 'acme', owner_email: 'ana@example.com', overdue: false, ...o,
+    org_id: 1, org_name: 'Acme', org_slug: 'acme', owner_email: 'ana@example.com', overdue: false, start_time: null, duration_minutes: null, ...o,
   }
 }
 
@@ -76,6 +76,15 @@ test('each card is one line: the time first on a logged item, then what it is, t
   expect((await entry('Today Co')).textContent).toMatch(/^\d\d:\d\dMeeting > Today Co > Talked$/)
   expect((await entry('Soon Co')).textContent).toBe('Next step > Soon Co > Send it')
   expect((await entry('Late Co')).textContent).toBe('OverdueNext step > Late Co > Send it')
+})
+
+test('a next step with a start time shows it first, as a logged item does', async () => {
+  stubFetch({
+    [MONTH]: () => ({ ...FEED, items: [step({ id: 6, org_id: 6, date: '2026-12-15', org_name: 'Timed Co', org_slug: 'timed', start_time: '14:30', duration_minutes: 60 })] }),
+    'GET /api/orgs': () => [org()],
+  })
+  renderApp(<CalendarPage />, '/calendar')
+  expect((await entry('Timed Co')).textContent).toBe('14:30Next step > Timed Co > Send it')
 })
 
 test('a next step has a checkbox beside its card, and a logged item has none', async () => {

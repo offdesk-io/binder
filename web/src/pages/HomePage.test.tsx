@@ -162,7 +162,7 @@ test('three charts sit under one period picker, 30 days by default, and the choi
 })
 
 const step = (o: Partial<UpcomingStep> = {}): UpcomingStep => ({
-  id: 1, type: 'call', text: 'Ring about rates', due: '2000-01-01', org_id: 1, org_name: 'Acme', org_slug: 'acme', overdue: true, ...o,
+  id: 1, type: 'call', text: 'Ring about rates', due: '2000-01-01', start_time: null, duration_minutes: null, org_id: 1, org_name: 'Acme', org_slug: 'acme', overdue: true, ...o,
 })
 
 test('Next steps sits between Needs attention and Recent activity, and lists the steps as the server ordered them', async () => {

@@ -229,6 +229,7 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
     that happened then, on records of every kind. `items` are oldest day first,
     next steps before interactions on a day, then by time and name. `overdue` is
     true for a next step due before today on a record not in NOT_CHASED.
+    `start_time` and `duration_minutes` are the first step's, null on an interaction and on a step with no time.
     `updated_at` is the organisation's on a next step (what "done" or a new due
     date must send back) and the interaction's own on an interaction (what a new
     date must send back). `undated`
@@ -251,8 +252,11 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
     org = "o.id AS org_id, o.name AS org_name, o.slug AS org_slug, o.owner_email"
     items = []  # type: List[Dict[str, Any]]
     for r in conn.execute(
-            "SELECT %s, o.status, o.next_step, o.next_step_due, "
-            "o.updated_at FROM organisations o WHERE o.next_step_due BETWEEN ? AND ?" % org, (since, until)):
+            "SELECT %s, o.status, o.next_step, o.next_step_due, o.updated_at, "
+            "(SELECT s.start_time FROM steps s WHERE s.org_id = o.id ORDER BY s.due IS NULL, s.due, s.id LIMIT 1) "
+            "AS start_time, "
+            "(SELECT s.duration_minutes FROM steps s WHERE s.org_id = o.id ORDER BY s.due IS NULL, s.due, s.id LIMIT 1) "
+            "AS duration_minutes FROM organisations o WHERE o.next_step_due BETWEEN ? AND ?" % org, (since, until)):
         d = dict(r)
         due, step, status = d.pop("next_step_due"), d.pop("next_step"), d.pop("status")
         items.append(dict(d, kind="next_step", id=d["org_id"], date=due, text=step, type=None, at=None,
@@ -264,8 +268,10 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
         d = dict(r)
         at, summary = d.pop("happened_at"), d.pop("summary")
         day = datetime.datetime.fromisoformat(at).astimezone(zone).date().isoformat()
-        items.append(dict(d, kind="interaction", date=day, text=summary, at=at, overdue=False))
-    items.sort(key=lambda x: (x["date"], x["kind"] != "next_step", x["at"] or "", x["org_name"].lower(), x["id"]))
+        items.append(dict(d, kind="interaction", date=day, text=summary, at=at, start_time=None,
+                          duration_minutes=None, overdue=False))
+    items.sort(key=lambda x: (x["date"], x["kind"] != "next_step", x["start_time"] or "", x["at"] or "",
+                              x["org_name"].lower(), x["id"]))
     undated = [dict(r) for r in conn.execute(
         "SELECT %s, o.next_step AS text FROM organisations o "
         "WHERE o.next_step_due IS NULL AND trim(coalesce(o.next_step, '')) <> '' "
@@ -282,13 +288,13 @@ def upcoming_steps(conn: sqlite3.Connection, limit: int = UPCOMING_STEPS, today:
     due, undated last (ties by oldest step), at most `limit`. Steps on a record in
     NOT_CHASED (a lead still in the backlog, or lost, parked or dropped) are left
     out, the records the calendar never calls overdue. Each has the step's `id`,
-    `type`, `text` and `due`, its organisation's `org_id`, `org_name`, `org_slug`,
+    `type`, `text`, `due`, `start_time` and `duration_minutes` (null without a time), its organisation's `org_id`, `org_name`, `org_slug`,
     and `overdue`: true for a step due before today."""
     today = today or _today(tz)
     not_chased = ",".join("'%s'" % s for s in NOT_CHASED)
     out = []  # type: List[Dict[str, Any]]
     for r in conn.execute(
-            "SELECT s.id, s.type, s.text, s.due, o.id AS org_id, o.name AS org_name, o.slug AS org_slug "
+            "SELECT s.id, s.type, s.text, s.due, s.start_time, s.duration_minutes, o.id AS org_id, o.name AS org_name, o.slug AS org_slug "
             "FROM steps s JOIN organisations o ON o.id = s.org_id WHERE o.status NOT IN (%s) "
             "ORDER BY s.due IS NULL, s.due, s.id LIMIT ?" % not_chased, (limit,)):
         d = dict(r)

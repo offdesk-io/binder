@@ -48,6 +48,7 @@ export const TYPE: Record<string, Colour> = {
   call: chart(6),
   email: chart(3),
   meeting: chart(8),
+  message: chart(2),
   note: NEUTRAL,
 }
 

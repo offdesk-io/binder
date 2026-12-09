@@ -16,13 +16,42 @@ from ..errors import Conflict, Invalid, NotFound
 from ..statuses import INTERACTION_TYPES as TYPES
 from . import row
 
-FIELDS = ("type", "text", "due")
+FIELDS = ("type", "text", "due", "start_time", "duration_minutes")
+DEFAULT_MINUTES = 60
 ORDER = "due IS NULL, due, id"
 
 
 def _check(data: Dict[str, Any]) -> None:
     if "type" in data and data["type"] not in TYPES:
         raise Invalid("type must be one of %s" % ", ".join(TYPES))
+
+
+def _timing(data: Dict[str, Any], current: Optional[Dict[str, Any]] = None) -> None:
+    """Settles `start_time` and `duration_minutes` in `data` (a new step, or a patch over `current`): a time needs a
+    due date and gets a length of DEFAULT_MINUTES unless given one, a length needs a time, and clearing the due date or
+    the time clears what hangs on it."""
+    cur = current or {}
+    due = data["due"] if "due" in data else cur.get("due")
+    if "start_time" in data:
+        start = data["start_time"]
+    elif due is None:
+        start = None  # the due date was cleared, and the time with it
+    else:
+        start = cur.get("start_time")
+    if "duration_minutes" in data and data["duration_minutes"] is not None and start is None:
+        raise Invalid("duration_minutes needs a start_time")
+    if start is not None and due is None:
+        raise Invalid("start_time needs a due date")
+    if start is None:
+        mins = None
+    elif data.get("duration_minutes") is not None:
+        mins = data["duration_minutes"]
+    else:
+        mins = cur.get("duration_minutes") or DEFAULT_MINUTES
+    if current is None:
+        data["start_time"], data["duration_minutes"] = start, mins
+    elif (start, mins) != (cur.get("start_time"), cur.get("duration_minutes")):
+        data["start_time"], data["duration_minutes"] = start, mins
 
 
 def list_for_org(conn: sqlite3.Connection, org_id: int) -> List[Dict[str, Any]]:
@@ -81,13 +110,16 @@ def set_first(conn: sqlite3.Connection, org_id: int, values: Dict[str, Any], by:
     elif not text.strip() and due is None:
         conn.execute("DELETE FROM steps WHERE id = ?", (step["id"],))
     elif (text, due) != (step["text"], step["due"]):
-        conn.execute("UPDATE steps SET text = ?, due = ?, updated_at = ?, updated_by = ? WHERE id = ?",
-                     (text, due, at, by, step["id"]))
+        # no due date, no time: the time and length go with it
+        clock = (step["start_time"], step["duration_minutes"]) if due is not None else (None, None)
+        conn.execute("UPDATE steps SET text = ?, due = ?, start_time = ?, duration_minutes = ?, updated_at = ?, "
+                     "updated_by = ? WHERE id = ?", (text, due) + clock + (at, by, step["id"]))
 
 
 def create(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str) -> Dict[str, Any]:
     _check(data)
     data = dict(data, text=data["text"].strip())
+    _timing(data)
     at = now()
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -110,6 +142,7 @@ def update(conn: sqlite3.Connection, step_id: int, patch: Dict[str, Any], by: st
         if current["updated_at"] != expected:
             raise Conflict(current)
         sets: Dict[str, Any] = {k: v for k, v in patch.items() if k in FIELDS}
+        _timing(sets, current)
         if "text" in sets:
             sets["text"] = sets["text"].strip()
         at = now()

@@ -54,9 +54,9 @@ def patch_org(org_id: int, body: OrgPatch, request: Request, db: sqlite3.Connect
 
 
 @router.post("/{org_id}/next-step/done")
-def next_step_done(org_id: int, body: NextStepDone, db: sqlite3.Connection = Depends(get_db),
+def next_step_done(org_id: int, body: NextStepDone, request: Request, db: sqlite3.Connection = Depends(get_db),
                    who: Identity = Depends(guard)):
-    return interactions.next_step_done(db, org_id, body.updated_at, who.by)
+    return interactions.next_step_done(db, org_id, body.updated_at, who.by, request.app.state.settings.tz)
 
 
 @router.delete("/{org_id}", status_code=204)

@@ -317,8 +317,12 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   `POST /api/steps/{id}/done`): something still to do for the record, several
   written ahead. `id`, `org_id`, `type` (one of meta's `interaction_types`; a
   POST without one makes a `note`), `text` (up to 1000 characters, never empty
-  on a POST or PATCH), `due` (a date, or null), `created_at`, `updated_at`,
-  `updated_by`. The steps run dated before undated, earliest due first, then
+  on a POST or PATCH), `due` (a date, or null), `start_time` (`HH:MM` on the due
+  day in BINDER_TZ, or null) and `duration_minutes` (1 to 1440, 60 when a time
+  is given without one, null without a time), `created_at`, `updated_at`,
+  `updated_by`. A time needs a due date (422 otherwise), a length needs a time,
+  and clearing the due date or the time clears what hangs on it. Ticking a step
+  with a time logs the interaction at that day and time, not now. The steps run dated before undated, earliest due first, then
   oldest, and the first is the record's next step: a write that changes which
   step that is, or its text or date, copies it into the organisation's
   `next_step` and `next_step_due` and moves the organisation's `updated_at`.

@@ -53,6 +53,16 @@ export function clock(value: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 }
 
+/** A step's start and length as `10:00 to 11:00`, or just `10:00` when it has no length. The end wraps past midnight. */
+export function timeSpan(start: string | null | undefined, minutes?: number | null): string {
+  if (!start) return ''
+  if (!minutes) return start
+  const [h, m] = start.split(':').map(Number)
+  const end = (h * 60 + m + minutes) % 1440
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${start} to ${pad(Math.floor(end / 60))}:${pad(end % 60)}`
+}
+
 export function todayIso(now: Date = new Date()): string {
   return isoDay(now)
 }

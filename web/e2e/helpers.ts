@@ -17,7 +17,7 @@ export async function newOrg(request: APIRequestContext, name: string, extra: Re
 
 /** Opens every day the calendar has folded behind See all. The tests share one database, so today is often busy. */
 export async function openBusyDays(page: Page): Promise<void> {
-  await expect(page.locator('button.tn-custom-event').first()).toBeVisible()
+  await expect(page.locator('.tn-custom-event').first()).toBeVisible()
   const seeAll = page.getByRole('button', { name: /^See all \(\d+\)$/ })
   while (await seeAll.count()) await seeAll.first().click()
 }

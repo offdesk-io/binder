@@ -14,10 +14,11 @@ test('research an organisation and add a suggested person', async ({ page, reque
   expect(people.map((p: { name: string }) => p.name)).toEqual(['Sam Example'])
 })
 
-test('paste and summarise fills the quick log', async ({ page, request }) => {
+// The button is not drawn for now (SHOW_SUMMARISE in StepModal.tsx); switch both on together.
+test.skip('paste and summarise fills the quick log', async ({ page, request }) => {
   const org = await newOrg(request, unique('Summarised Co'))
   await page.goto(`/o/${org.slug}`)
-  await page.getByRole('button', { name: 'Log', exact: true }).click()
+  await page.locator('header .tn-toolbar, .tn-custom-bar').getByRole('button', { name: 'Add', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Paste and summarise' }).click()
   await dialog.getByLabel('Pasted text').fill('Agreed a pilot over coffee\nMore detail here')

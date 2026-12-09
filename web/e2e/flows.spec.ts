@@ -30,7 +30,7 @@ test('the Clients page opens a client', async ({ page, request }) => {
 test('quick log adds to the timeline', async ({ page, request }) => {
   const org = await newOrg(request, unique('Logged Co'))
   await page.goto(`/o/${org.slug}`)
-  await page.getByRole('button', { name: 'Log', exact: true }).click()
+  await page.locator('header .tn-toolbar, .tn-custom-bar').getByRole('button', { name: 'Add', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('radio', { name: 'Meeting' }).click()
   await dialog.getByLabel('What happened').fill('Talked budgets over coffee')

@@ -1,13 +1,13 @@
-import { Alert, Button, ColumnEmpty } from '@tiagopedras/tenon'
-import { useEffect, type ReactNode } from 'react'
+import { Alert, Button, ColumnEmpty, Tag } from '@tiagopedras/tenon'
+import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { Contact, TimelineInteraction, TimelineItem } from '../../api/types'
 import { useSession } from '../../app/session'
-import { ColourDot } from '../../components/ColourTag'
-import { InteractionEntry } from '../../components/InteractionEntry'
+import { ColourTag } from '../../components/ColourTag'
 import { Loading } from '../../components/Loading'
+import { StepEntry } from '../../components/StepEntry'
 import { stageColour } from '../../lib/colour'
-import { day, label, safeHref, statusLine } from '../../lib/format'
+import { clock, day, label, safeHref, statusLine } from '../../lib/format'
 import { ownerName } from '../../lib/owners'
 import type { Loaded } from '../../lib/useApi'
 import { Section } from './Section'
@@ -20,13 +20,11 @@ interface Props {
   limit?: number
   /** Where "Show all" goes when a limit hides entries. */
   moreHref?: string
-  /** A Log button in the section's heading row (the drawer's; the page has its own). */
-  onLog?: () => void
-  /** The planned steps, drawn above the log (PlannedSteps). */
-  planned?: ReactNode
+  /** An Add button in the section's heading row, for a past step. */
+  onAdd?: () => void
 }
 
-export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLog, planned }: Props) {
+export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAdd }: Props) {
   const { owners } = useSession().meta
   const names = new Map(contacts.map((c) => [c.id, c.name]))
   const { hash } = useLocation()
@@ -40,9 +38,8 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLo
     <Section
       id="timeline"
       title="Timeline"
-      action={onLog && <Button size="sm" variant="primary" onClick={onLog}>Log</Button>}
+      action={onAdd && <Button size="sm" variant="primary" onClick={onAdd} aria-label="Add past step">Add</Button>}
     >
-      {planned}
       {items.error ? (
         <Alert tone="error">{items.error.message}</Alert>
       ) : !items.data ? (
@@ -54,27 +51,41 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLo
           <ol className="tn-custom-rows">
             {items.data.slice(0, limit ?? items.data.length).map((i) =>
               i.kind === 'status' ? (
-                <li key={`s${i.id}`} className="tn-custom-muted">
-                  <ColourDot colour={stageColour(i.to_status)} /> {statusLine(i.from_status, i.to_status)}{' '}
-                  <span className="tn-custom-entry-meta">· {ownerName(owners, i.by_email)} · {day(i.at)}</span>
+                <li key={`s${i.id}`}>
+                  <StepEntry
+                    kind="past"
+                    type={null}
+                    tag={<ColourTag colour={stageColour(i.to_status)}>Stage</ColourTag>}
+                    at={i.at}
+                    meta={ownerName(owners, i.by_email)}
+                    text={statusLine(i.from_status, i.to_status)}
+                  />
                 </li>
               ) : i.kind === 'bench' ? (
-                <li key={`b${i.id}`} className="tn-custom-muted">
-                  Finished in Bench: <a href={safeHref(i.url) ?? undefined} target="_blank" rel="noopener noreferrer">{i.title}</a>{' '}
+                <li key={`b${i.id}`}>
                   {/* at is the done day at midnight UTC: show that day, whatever the browser's zone */}
-                  <span className="tn-custom-entry-meta">· {day(i.at.slice(0, 10))}</span>
+                  <StepEntry
+                    kind="past"
+                    type={null}
+                    tag={<Tag>Bench</Tag>}
+                    at={i.at.slice(0, 10)}
+                    meta={i.by_email ? ownerName(owners, i.by_email) : undefined}
+                    text={<>Finished in Bench: <a href={safeHref(i.url) ?? undefined} target="_blank" rel="noopener noreferrer">{i.title}</a></>}
+                  />
                 </li>
               ) : (
                 <li key={`i${i.id}`} id={`i-${i.id}`}>
-                  <InteractionEntry
+                  <StepEntry
+                    kind="past"
                     type={i.type}
                     at={i.at}
-                    by={i.by_email}
-                    summary={i.summary}
-                    next_step={i.next_step}
-                    next_step_due={i.next_step_due}
+                    time={clock(i.at)}
+                    meta={ownerName(owners, i.by_email)}
+                    text={i.summary}
+                    next={i.next_step ? { text: i.next_step, due: i.next_step_due } : undefined}
                     people={i.contact_ids.map((id) => names.get(id)).filter((n): n is string => !!n)}
-                    action={<Button size="sm" variant="ghost" onClick={() => onEdit(i)} aria-label={`Edit ${label(i.type)} on ${day(i.at)}`}>Edit</Button>}
+                    onEdit={() => onEdit(i)}
+                    editLabel={`Edit ${label(i.type)} on ${day(i.at)}`}
                   />
                 </li>
               ),

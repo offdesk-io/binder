@@ -29,10 +29,10 @@ test('shows the person, their organisation and what was logged with them', async
   expect(await screen.findByText('Talked budgets')).toBeInTheDocument()
 })
 
-test('Log opens with this person ticked', async () => {
+test('Add opens with this person ticked', async () => {
   const user = userEvent.setup()
   page()
-  await user.click(await screen.findByRole('button', { name: 'Log' }))
+  await user.click(await screen.findByRole('button', { name: 'Add' }))
   expect(await screen.findByRole('button', { name: 'Bo', pressed: true })).toBeInTheDocument()
 })
 

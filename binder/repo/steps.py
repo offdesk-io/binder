@@ -21,9 +21,28 @@ DEFAULT_MINUTES = 60
 ORDER = "due IS NULL, due, id"
 
 
-def _check(data: Dict[str, Any]) -> None:
+def _with_contacts(conn, d: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    if d is not None:
+        d["contact_ids"] = [r[0] for r in conn.execute(
+            "SELECT contact_id FROM step_contacts WHERE step_id = ? ORDER BY contact_id", (d["id"],))]
+    return d
+
+
+def _check(conn, org_id: int, data: Dict[str, Any]) -> None:
+    """Runs inside the caller's transaction, since it reads the organisation's contacts."""
     if "type" in data and data["type"] not in TYPES:
         raise Invalid("type must be one of %s" % ", ".join(TYPES))
+    ids = data.get("contact_ids") or []
+    if ids:
+        found = conn.execute("SELECT count(*) FROM contacts WHERE org_id = ? AND id IN (%s)"
+                             % ",".join("?" * len(ids)), [org_id] + list(ids)).fetchone()[0]
+        if found != len(set(ids)):
+            raise Invalid("Every contact must belong to this organisation")
+
+
+def _set_contacts(conn, step_id: int, ids: List[int]) -> None:
+    conn.execute("DELETE FROM step_contacts WHERE step_id = ?", (step_id,))
+    conn.executemany("INSERT INTO step_contacts VALUES (?, ?)", [(step_id, c) for c in set(ids)])
 
 
 def _timing(data: Dict[str, Any], current: Optional[Dict[str, Any]] = None) -> None:
@@ -55,18 +74,20 @@ def _timing(data: Dict[str, Any], current: Optional[Dict[str, Any]] = None) -> N
 
 
 def list_for_org(conn: sqlite3.Connection, org_id: int) -> List[Dict[str, Any]]:
-    return [row(r) for r in conn.execute("SELECT * FROM steps WHERE org_id = ? ORDER BY %s" % ORDER, (org_id,))]
+    return [_with_contacts(conn, row(r))
+            for r in conn.execute("SELECT * FROM steps WHERE org_id = ? ORDER BY %s" % ORDER, (org_id,))]
 
 
 def first(conn: sqlite3.Connection, org_id: int) -> Optional[Dict[str, Any]]:
-    return row(conn.execute("SELECT * FROM steps WHERE org_id = ? ORDER BY %s LIMIT 1" % ORDER, (org_id,)).fetchone())
+    return _with_contacts(conn, row(conn.execute(
+        "SELECT * FROM steps WHERE org_id = ? ORDER BY %s LIMIT 1" % ORDER, (org_id,)).fetchone()))
 
 
 def get(conn: sqlite3.Connection, step_id: int) -> Dict[str, Any]:
     d = row(conn.execute("SELECT * FROM steps WHERE id = ?", (step_id,)).fetchone())
     if d is None:
         raise NotFound("No step %d" % step_id)
-    return d
+    return _with_contacts(conn, d)
 
 
 def sync(conn: sqlite3.Connection, org_id: int, by: str, at: str) -> None:
@@ -87,6 +108,8 @@ def _insert(conn, org_id: int, data: Dict[str, Any], by: str, at: str) -> int:
     cur = conn.execute(
         "INSERT INTO steps(org_id, created_at, updated_at, updated_by, %s) VALUES (?,?,?,?,%s)"
         % (", ".join(cols), ", ".join("?" * len(cols))), [org_id, at, at, by] + [data[c] for c in cols])
+    if data.get("contact_ids"):
+        _set_contacts(conn, cur.lastrowid, data["contact_ids"])
     return cur.lastrowid
 
 
@@ -117,13 +140,13 @@ def set_first(conn: sqlite3.Connection, org_id: int, values: Dict[str, Any], by:
 
 
 def create(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str) -> Dict[str, Any]:
-    _check(data)
     data = dict(data, text=data["text"].strip())
     _timing(data)
     at = now()
     conn.execute("BEGIN IMMEDIATE")
     try:
         _org_exists(conn, org_id)
+        _check(conn, org_id, data)
         new_id = _insert(conn, org_id, data, by, at)
         sync(conn, org_id, by, at)
         conn.execute("COMMIT")
@@ -135,12 +158,12 @@ def create(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str)
 
 def update(conn: sqlite3.Connection, step_id: int, patch: Dict[str, Any], by: str) -> Dict[str, Any]:
     expected = patch.pop("updated_at")
-    _check(patch)
     conn.execute("BEGIN IMMEDIATE")
     try:
         current = get(conn, step_id)
         if current["updated_at"] != expected:
             raise Conflict(current)
+        _check(conn, current["org_id"], patch)
         sets: Dict[str, Any] = {k: v for k, v in patch.items() if k in FIELDS}
         _timing(sets, current)
         if "text" in sets:
@@ -149,6 +172,8 @@ def update(conn: sqlite3.Connection, step_id: int, patch: Dict[str, Any], by: st
         sets["updated_at"], sets["updated_by"] = at, by
         conn.execute("UPDATE steps SET %s WHERE id = ?" % ", ".join("%s = ?" % k for k in sets),
                      list(sets.values()) + [step_id])
+        if patch.get("contact_ids") is not None:
+            _set_contacts(conn, step_id, patch["contact_ids"])
         sync(conn, current["org_id"], by, at)
         conn.execute("COMMIT")
     except Exception:

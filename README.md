@@ -319,10 +319,12 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   POST without one makes a `note`), `text` (up to 1000 characters, never empty
   on a POST or PATCH), `due` (a date, or null), `start_time` (`HH:MM` on the due
   day in BINDER_TZ, or null) and `duration_minutes` (1 to 1440, 60 when a time
-  is given without one, null without a time), `created_at`, `updated_at`,
-  `updated_by`. A time needs a due date (422 otherwise), a length needs a time,
+  is given without one, null without a time), `contact_ids` (the people it is
+  with, sorted; optional on POST and PATCH, a PATCH replaces the list, and every
+  contact must belong to the organisation, 422 otherwise), `created_at`,
+  `updated_at`, `updated_by`. A time goes with any type of step. A time needs a due date (422 otherwise), a length needs a time,
   and clearing the due date or the time clears what hangs on it. Ticking a step
-  with a time logs the interaction at that day and time, not now. The steps run dated before undated, earliest due first, then
+  with a time logs the interaction at that day and time, not now, with the step's type, text and `contact_ids`. The steps run dated before undated, earliest due first, then
   oldest, and the first is the record's next step: a write that changes which
   step that is, or its text or date, copies it into the organisation's
   `next_step` and `next_step_due` and moves the organisation's `updated_at`.
@@ -449,20 +451,22 @@ a status change can share an `id`.
 - **Calendar** (`/api/calendar?from=&to=`): the Calendar page. `from` and `to`
   are `YYYY-MM-DD`, both included, at most 366 days apart, in the years 1900 to
   2999; anything else is 422. Days are days in `BINDER_TZ`. The answer is
-  `today` (the date now there), `items` and `undated`. `items` holds every
-  organisation's next step whose `next_step_due` is in the range (`kind`
-  `next_step`, `id` the organisation's, `type` and `at` null) and every
-  interaction that happened in it (`kind` `interaction`, `id` the
-  interaction's, with its `type` and `at`), on records of every kind. Each has
-  `date` (its day), `text` (the next step, which can be null, or the summary),
-  `org_id`, `org_name`, `org_slug`, `owner_email` (the organisation's) and
-  `updated_at` (the organisation's on a next step, the interaction's own on an
-  interaction: what a change to it must send back) and
-  `overdue` (bool: true for a next step due before today, unless its record is
+  `today` (the date now there), `items` and `undated`. `items` holds one item
+  per planned step whose `due` is in the range (`kind` `next_step`, `id` the
+  step's, with its `type`, `text`, `start_time`, `duration_minutes` and
+  `contact_ids`; `at` null) and every interaction that happened in it (`kind`
+  `interaction`, `id` the interaction's, with its `type` and `at`), on records
+  of every kind. Each has `date` (its day), `text`, `org_id`, `org_name`,
+  `org_slug`, `owner_email` (the organisation's) and `updated_at` (the step's
+  own, or the interaction's own: what a change to it must send back) and
+  `overdue` (bool: true for a step due before today, unless its record is
   a lead still in `lead`, or is `lost`, `parked` or `dropped`; the page labels
-  those Overdue, and fades only interactions before today).
+  those Overdue, and fades only interactions before today). `undated` lists
+  every step with no due date, by organisation name A to Z, with the
+  organisation's fields and the step's `id`, `type`, `text`, `contact_ids` and
+  `updated_at`.
   On a desktop the page drags a card to another day, past days included: a next
-  step does `PATCH /api/orgs/{id}` with `next_step_due`, a logged interaction
+  step does `PATCH /api/steps/{id}` with `due`, a logged interaction
   `PATCH /api/interactions/{id}` with `happened_at` on the new day at the same
   time of day; both send the item's `updated_at`. The phone's list does not drag.
   Oldest day first, next steps before interactions, then by time and name.
@@ -472,7 +476,7 @@ a status change can share an `id`.
   Open planned steps, overdue first, then soonest due, undated last, at most
   `limit` (default 10, 1 to 50). Steps on a record the calendar never calls
   overdue (a lead still in `lead`, or `lost`, `parked` or `dropped`) are left
-  out. Each has `id`, `type`, `text` (can be empty), `due` (or null), `org_id`,
+  out. Each has `id`, `type`, `text` (can be empty), `due` (or null), `contact_ids`, `org_id`,
   `org_name`, `org_slug` and `overdue` (bool: due before today).
 - **Needs attention** (`/api/attention`): `{org, reasons}`, where `org` is an
   organisation and `reasons` is a list of `overdue`, `quiet` and `stuck`. It

@@ -102,7 +102,8 @@ def _finish(conn, step: Dict[str, Any], by: str, tz: str = DEFAULT_TZ) -> None:
     if not text:
         raise Invalid("There is no next step to mark done")
     at = now()
-    _insert(conn, step["org_id"], {"type": step["type"], "summary": "Done: %s" % text, "happened_at": _step_time(step, tz) or at}, by, at)
+    _insert(conn, step["org_id"], {"type": step["type"], "summary": "Done: %s" % text, "happened_at": _step_time(step, tz) or at,
+                                  "contact_ids": step.get("contact_ids") or []}, by, at)
     conn.execute("DELETE FROM steps WHERE id = ?", (step["id"],))
     steps.sync(conn, step["org_id"], by, at)
 

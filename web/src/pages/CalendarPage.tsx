@@ -1,19 +1,20 @@
 import { Alert, Button, CalendarView, ColumnEmpty, Dropdown, SegmentedControl } from '@tiagopedras/tenon'
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
-import type { CalendarItem } from '../api/types'
+import type { CalendarItem, UndatedStep } from '../api/types'
 import { useSession } from '../app/session'
 import { CalendarFeeds } from '../components/CalendarFeeds'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
-import { clock, label, onDay, todayIso } from '../lib/format'
+import { StepEntry } from '../components/StepEntry'
+import { clock, onDay, todayIso } from '../lib/format'
 import { dayName, monthDays, monthName, monthOf, shiftMonth } from '../lib/months'
-import { openInPlace } from '../lib/openInPlace'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
+import { useIsWide } from '../lib/useIsWide'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 
 /** A busy day folds behind See all past this many. Tenon lists a day's untimed items first, and only a logged
@@ -37,41 +38,39 @@ const NOTHING: Record<Show, string> = {
 const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
 
 type Open = (slug: string) => void
-/** Marks a next step done; the page reloads after, whatever the answer. */
-type Finish = (item: CalendarItem) => void
+/** Marks a step done, by its id and the `updated_at` it came with; the page reloads after, whatever the answer. */
+type Finish = (id: number, updatedAt: string) => void
+
+/** What a step carries when it is dragged from the no-date column to a day. */
+const STEP_MIME = 'application/x-binder-step'
 
 /** The time shown first on a card: when a logged interaction happened, or a next step's start time. */
 const itemTime = (i: CalendarItem) => i.start_time ?? clock(i.at)
 
-/** One thing on a day, as one wrapping line: Overdue and the time of day first when there are any (a logged
- * interaction, or a next step with a start time), then what it is (Next step, or the interaction's type), the organisation, and its text.
- * Only a logged interaction before today is faded. A next step the API marks overdue says so, and every next step
- * starts with a checkbox that marks it done, beside the card's button. */
+/** One thing on a day, drawn as the compact step card, one line: a tick on a next step (an empty slot on a logged
+ * one), the time of day when there is one, the type tag, the organisation and the text, cut short with an ellipsis
+ * (the full text is the card's tooltip). The day is the column it sits in. A next step the API marks overdue says so.
+ * A next step is on the blue, a logged interaction on a neutral grey, faded when before today. A click anywhere on the
+ * card opens the record. */
 function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: string; onOpen: Open; onDone: Finish }) {
   const step = item.kind === 'next_step'
   const past = !step && item.date < today
-  const time = itemTime(item)
-  const sep = <span className="tn-custom-event-sep" aria-hidden="true"> &gt; </span>
-  const card = (
-    <button type="button" className={past ? 'tn-custom-event tn-custom-event-past' : 'tn-custom-event'}
-      data-org-open={item.org_slug} onClick={() => onOpen(item.org_slug)}>
-      {item.overdue && <span className="tn-custom-event-pill tn-custom-event-overdue">Overdue</span>}
-      {time && <span className="tn-custom-event-time">{time}</span>}
-      {step
-        ? <span className="tn-custom-event-pill tn-custom-event-label">Next step</span>
-        : <span className="tn-custom-event-label">{label(item.type ?? '')}</span>}
-      {sep}
-      <span className="tn-custom-event-org">{item.org_name}</span>
-      {item.text && <>{sep}<span className="tn-custom-event-text">{item.text}</span></>}
-    </button>
-  )
-  if (!step) return card
   return (
-    <div className="tn-custom-event-row">
-      <input type="checkbox" className="tn-custom-event-check" checked={false}
-        aria-label={`Mark done: ${item.org_name}`} onChange={() => onDone(item)} />
-      {card}
-    </div>
+    <StepEntry
+      kind={step ? 'next' : 'past'}
+      type={item.type}
+      hideDate
+      time={itemTime(item)}
+      overdue={item.overdue}
+      org={{ name: item.org_name, slug: item.org_slug }}
+      text={item.text}
+      compact
+      className={step ? 'tn-custom-event' : past ? 'tn-custom-event tn-custom-event-logged tn-custom-event-past' : 'tn-custom-event tn-custom-event-logged'}
+      openKey={item.org_slug}
+      onClick={() => onOpen(item.org_slug)}
+      onDone={step ? () => onDone(item.id, item.updated_at) : undefined}
+      doneLabel={`Mark done: ${item.org_name}`}
+    />
   )
 }
 
@@ -122,16 +121,16 @@ export function CalendarPage() {
   const show = (next: string) => keep('month', next, thisMonth)
 
   const reload = () => { feed.reload(); orgs.reload() }
-  // A next step's checkbox does the drawer's Mark done. No undo: the log entry can be edited in the timeline. A 409
-  // means the record changed since the page loaded, so the reload shows what it is now.
+  // A next step's checkbox ticks that step done, as in the record's Next steps. No undo: the log entry can be edited in
+  // the timeline. A 409 means the step changed since the page loaded, so the reload shows what it is now.
   const [failed, setFailed] = useState<string>()
   const [marking, setMarking] = useState(false)
-  async function markDone(item: CalendarItem) {
+  async function markDone(id: number, updatedAt: string) {
     if (marking) return
     setMarking(true)
     setFailed(undefined)
     try {
-      await api.nextStepDone(item.org_id, { updated_at: item.updated_at })
+      await api.stepDone(id, { updated_at: updatedAt })
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 409)) setFailed(e instanceof Error ? e.message : String(e))
     } finally {
@@ -139,14 +138,21 @@ export function CalendarPage() {
       reload()
     }
   }
-  // Dragging a card to another day (desktop only). A next step's due date is the record's; a logged interaction keeps
+  // Dragging a card to another day (desktop only). A next step's due date is the step's own; a logged interaction keeps
   // its time of day. The promise holds the card on the new day until the answer; the month reloads whatever it is,
   // a 409 just shows what the record is now, and any other error is shown and puts the card back.
   async function move(item: CalendarItem, newDate: string) {
+    await change(() => item.kind === 'next_step'
+      ? api.patchStep(item.id, { due: newDate, updated_at: item.updated_at })
+      : api.patchInteraction(item.id, { happened_at: onDay(item.at ?? '', newDate), updated_at: item.updated_at }))
+  }
+  /** A step from the no-date column dropped on a day: it takes that day as its due date. */
+  const dateStep = (u: UndatedStep, newDate: string) =>
+    change(() => api.patchStep(u.id, { due: newDate, updated_at: u.updated_at })).catch(() => {})
+  async function change(send: () => Promise<unknown>) {
     setFailed(undefined)
     try {
-      if (item.kind === 'next_step') await api.patchOrg(item.org_id, { next_step_due: newDate, updated_at: item.updated_at })
-      else await api.patchInteraction(item.id, { happened_at: onDay(item.at ?? '', newDate), updated_at: item.updated_at })
+      await send()
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) return
       setFailed(e instanceof Error ? e.message : String(e))
@@ -160,69 +166,119 @@ export function CalendarPage() {
   const undated = showing === 'logged' ? [] : byOwner(feed.data?.undated ?? [], owner)
   const today = feed.data?.today ?? todayIso()
 
+  // From a large laptop up the month fills the window below the top bars. Its top edge is measured, since the bars'
+  // height is theirs to change; the stylesheet does the rest.
+  const wide = useIsWide()
+  const page = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = page.current
+    if (!el) return
+    const measure = () => el.style.setProperty('--tn-cal-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  // A step dragged in from the no-date column lands on a day of the grid. Tenon's own drag only knows its own items, so
+  // the drop is read here, off the day's cell.
+  const lit = useRef<Element | null>(null)
+  const unlight = () => { lit.current?.classList.remove('tenon-calendar-view__day--drop'); lit.current = null }
+  const dayOf = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes(STEP_MIME)) return null
+    const cell = (e.target as Element).closest?.('td[data-day]')
+    return cell && !cell.classList.contains('tenon-calendar-view__day--outside') ? cell as HTMLElement : null
+  }
+  const dragOver = (e: DragEvent) => {
+    const cell = dayOf(e)
+    if (!cell) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (lit.current !== cell) { unlight(); cell.classList.add('tenon-calendar-view__day--drop'); lit.current = cell }
+  }
+  const drop = (e: DragEvent) => {
+    const cell = dayOf(e)
+    unlight()
+    if (!cell) return
+    e.preventDefault()
+    const u = undated.find((x) => x.id === Number(e.dataTransfer.getData(STEP_MIME)))
+    if (u && cell.dataset.day) void dateStep(u, cell.dataset.day)
+  }
+
   return (
     <div className="tn-stack">
       <h1 className="tn-custom-sr-only">Calendar</h1>
-      <div className="tn-custom-filterbar">
-        <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
-        <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
-          options={ownerOptions(orgs.data ?? [], me.email, owner, meta.owners)} />
-        <div className="tn-custom-month" role="group" aria-label="Month">
-          <Button size="sm" variant="secondary" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
-          <Button size="sm" variant="secondary" onClick={() => show(thisMonth)}>Today</Button>
-          <Button size="sm" variant="secondary" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
+      <div ref={page} className="tn-stack tn-custom-calpage">
+        <div className="tn-custom-filterbar">
+          <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
+          <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
+            options={ownerOptions(orgs.data ?? [], me.email, owner, meta.owners)} />
+          <div className="tn-custom-month" role="group" aria-label="Month">
+            <Button size="sm" variant="secondary" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
+            <Button size="sm" variant="secondary" onClick={() => show(thisMonth)}>Today</Button>
+            <Button size="sm" variant="secondary" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
+          </div>
         </div>
+        {failed && <Alert tone="error">{failed}</Alert>}
+        {feed.error ? (
+          <Alert tone="error">{feed.error.message}</Alert>
+        ) : (
+          <div className={undated.length > 0 ? 'tn-custom-calbody tn-custom-calbody--aside' : 'tn-custom-calbody'}>
+            <div className="tn-stack tn-custom-calmain">
+              {/* The month is drawn at once and filled when the answer is in. */}
+              {phone ? (
+                <DayList month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
+              ) : (
+                <div className="tn-custom-calgrid" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
+                  <CalendarView
+                    items={items}
+                    months={[month]}
+                    today={today}
+                    layout="stack"
+                    getKey={key}
+                    getDate={(i) => i.date}
+                    getTime={itemTime}
+                    maxPerDay={wide ? undefined : MAX_PER_DAY}
+                    onMoveItem={move}
+                    renderItem={(i) => <Event item={i} today={today} onOpen={drawer.open} onDone={markDone} />}
+                  />
+                </div>
+              )}
+              {!feed.data ? (
+                <Loading />
+              ) : (
+                items.length === 0 && (
+                  <ColumnEmpty>{owner ? 'Nothing matches these filters this month.' : NOTHING[showing]}</ColumnEmpty>
+                )
+              )}
+            </div>
+            {feed.data && undated.length > 0 && (
+              <section className="tn-stack tn-custom-undated" aria-labelledby="undated">
+                <h2 id="undated" className="tn-custom-group-title">Next steps with no date ({undated.length})</h2>
+                <ul className="tn-custom-day-items">
+                  {undated.map((u) => (
+                    <li key={u.id} draggable={!phone}
+                      onDragStart={(e) => { e.dataTransfer.setData(STEP_MIME, String(u.id)); e.dataTransfer.effectAllowed = 'move' }}>
+                      <StepEntry
+                        kind="next"
+                        compact
+                        type={u.type}
+                        hideDate
+                        org={{ name: u.org_name, slug: u.org_slug }}
+                        text={u.text}
+                        className="tn-custom-event"
+                        openKey={u.org_slug}
+                        onClick={() => drawer.open(u.org_slug)}
+                        onDone={() => void markDone(u.id, u.updated_at)}
+                        doneLabel={`Mark done: ${u.org_name}`}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
       </div>
-      {failed && <Alert tone="error">{failed}</Alert>}
-      {feed.error ? (
-        <Alert tone="error">{feed.error.message}</Alert>
-      ) : (
-        <>
-          {/* The month is drawn at once and filled when the answer is in. */}
-          {phone ? (
-            <DayList month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
-          ) : (
-            <CalendarView
-              items={items}
-              months={[month]}
-              today={today}
-              layout="stack"
-              getKey={key}
-              getDate={(i) => i.date}
-              getTime={itemTime}
-              maxPerDay={MAX_PER_DAY}
-              onMoveItem={move}
-              renderItem={(i) => <Event item={i} today={today} onOpen={drawer.open} onDone={markDone} />}
-            />
-          )}
-          {!feed.data ? (
-            <Loading />
-          ) : (
-            <>
-              {items.length === 0 && (
-                <ColumnEmpty>{owner ? 'Nothing matches these filters this month.' : NOTHING[showing]}</ColumnEmpty>
-              )}
-              {undated.length > 0 && (
-                <section className="tn-stack" aria-labelledby="undated">
-                  <h2 id="undated" className="tn-custom-group-title">Next steps with no date ({undated.length})</h2>
-                  <ul className="tn-custom-rows">
-                    {undated.map((u) => (
-                      <li key={u.org_id}>
-                        <p className="tenon-body">
-                          <Link to={`/o/${u.org_slug}`} data-org-open={u.org_slug}
-                            onClick={(e) => openInPlace(e, () => drawer.open(u.org_slug))}>{u.org_name}</Link>
-                          <span className="tn-custom-faint" aria-hidden="true"> · </span>
-                          <span>{u.text}</span>
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </>
-          )}
-        </>
-      )}
       <CalendarFeeds />
       <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={reload} onDeleted={reload} />
     </div>

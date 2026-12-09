@@ -29,19 +29,20 @@ def test_calendar_holds_next_steps_and_interactions_of_every_kind_and_type(clien
     feed = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")
     assert feed["today"] == "2026-12-03"
     assert [(i["date"], i["kind"], i["org_name"], i["type"]) for i in feed["items"]] == [
-        ("2026-12-01", "next_step", "Bolt", None),
-        ("2026-12-10", "next_step", "Acme Studio", None),
-        ("2026-12-10", "next_step", "Dana Example", None),
+        ("2026-12-01", "next_step", "Bolt", "note"),
+        ("2026-12-10", "next_step", "Acme Studio", "note"),
+        ("2026-12-10", "next_step", "Dana Example", "note"),
         ("2026-12-10", "interaction", "Dana Example", "call"),
         ("2026-12-10", "interaction", "Dana Example", "email"),
         ("2026-12-10", "interaction", "Dana Example", "meeting"),
         ("2026-12-10", "interaction", "Dana Example", "note"),
-        ("2026-12-31", "next_step", "Crate", None),
+        ("2026-12-31", "next_step", "Crate", "note"),
     ]
+    bolt_step = client.get("/api/orgs/%d" % bolt["id"]).json()["steps"][0]
     assert feed["items"][0] == {
-        "kind": "next_step", "id": bolt["id"], "date": "2026-12-01", "text": None, "type": None, "at": None,
-        "updated_at": bolt["updated_at"], "org_id": bolt["id"], "org_name": "Bolt", "org_slug": bolt["slug"],
-        "owner_email": None, "overdue": True, "start_time": None, "duration_minutes": None}
+        "kind": "next_step", "id": bolt_step["id"], "date": "2026-12-01", "text": "", "type": "note", "at": None,
+        "updated_at": bolt_step["updated_at"], "org_id": bolt["id"], "org_name": "Bolt", "org_slug": bolt["slug"],
+        "owner_email": None, "overdue": True, "start_time": None, "duration_minutes": None, "contact_ids": []}
     call = feed["items"][3]
     assert call["text"] == "Talked" and call["at"] == "2026-12-10T10:00:00.000000+00:00"
     assert call["org_id"] == referrer["id"] and call["owner_email"] == "ana@example.com"
@@ -89,16 +90,31 @@ def test_calendar_days_are_days_in_the_configured_zone(client):
     assert [(i["date"], i["text"]) for i in utc] == [("2026-12-31", "after")]
 
 
-def test_calendar_lists_next_steps_with_no_date_whatever_the_range(client):
+def test_calendar_lists_every_step_with_no_date_whatever_the_range(client):
     _new(client, "zeta", next_step="Call back")
     first = _new(client, "Alpha", next_step="Write", owner_email="rui@example.com")
-    _new(client, "Blank", next_step="   ")
+    extra = client.post("/api/orgs/%d/steps" % first["id"], json={"text": "Also this", "type": "email"}).json()
     _new(client, "Nothing")
     _new(client, "Dated", next_step="Meet", next_step_due="2026-12-05")
     undated = feeds.calendar(_db(client), "2030-01-01", "2030-01-31")["undated"]
-    assert [(u["org_name"], u["text"]) for u in undated] == [("Alpha", "Write"), ("zeta", "Call back")]
-    assert undated[0] == {"org_id": first["id"], "org_name": "Alpha", "org_slug": first["slug"],
-                          "owner_email": "rui@example.com", "text": "Write"}
+    assert [(u["org_name"], u["text"]) for u in undated] == [("Alpha", "Write"), ("Alpha", "Also this"), ("zeta", "Call back")]
+    assert undated[1] == {"org_id": first["id"], "org_name": "Alpha", "org_slug": first["slug"],
+                          "owner_email": "rui@example.com", "id": extra["id"], "type": "email", "text": "Also this",
+                          "updated_at": extra["updated_at"], "contact_ids": []}
+
+
+def test_calendar_has_one_item_per_step_with_its_own_type_time_and_people(client):
+    org = _new(client, "Acme Studio")
+    bo = client.post("/api/orgs/%d/contacts" % org["id"], json={"name": "Bo"}).json()
+    one = client.post("/api/orgs/%d/steps" % org["id"], json={
+        "text": "Workshop", "type": "meeting", "due": "2026-12-10", "start_time": "14:30", "duration_minutes": 45,
+        "contact_ids": [bo["id"]]}).json()
+    two = client.post("/api/orgs/%d/steps" % org["id"], json={"text": "Send notes", "type": "email", "due": "2026-12-10"}).json()
+    items = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")["items"]
+    assert [(i["id"], i["type"], i["text"], i["start_time"], i["duration_minutes"], i["contact_ids"]) for i in items] == [
+        (two["id"], "email", "Send notes", None, None, []),
+        (one["id"], "meeting", "Workshop", "14:30", 45, [bo["id"]])]
+    assert items[1]["updated_at"] == one["updated_at"]
 
 
 def test_calendar_route(client):
@@ -120,16 +136,21 @@ def test_calendar_needs_sign_in(make_client):
     assert make_client().get("/api/calendar?from=2026-12-01&to=2026-12-31").status_code == 401
 
 
-def test_a_next_step_carries_the_updated_at_that_mark_done_takes(client):
-    org = _new(client, "Acme Studio", next_step="Send the quote", next_step_due="2026-12-10")
+def test_a_next_step_carries_the_updated_at_that_the_steps_own_routes_take(client):
+    org = _new(client, "Acme Studio")
+    made = client.post("/api/orgs/%d/steps" % org["id"], json={"text": "Send the quote", "due": "2026-12-10"}).json()
     step = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")["items"][0]
-    assert step["updated_at"] == org["updated_at"]
-    r = client.post("/api/orgs/%d/next-step/done" % org["id"], json={"updated_at": step["updated_at"]})
-    assert r.status_code == 200, r.text
-    after = feeds.calendar(_db(client), "2026-12-01", "2026-12-31", today="2026-12-03")["items"]
-    assert [i["kind"] for i in after] == ["interaction"]
-    stale = client.post("/api/orgs/%d/next-step/done" % org["id"], json={"updated_at": step["updated_at"]})
+    assert (step["id"], step["updated_at"]) == (made["id"], made["updated_at"])
+    moved = client.patch("/api/steps/%d" % step["id"], json={"due": "2026-12-12", "updated_at": step["updated_at"]})
+    assert moved.status_code == 200, moved.text
+    assert feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["items"][0]["date"] == "2026-12-12"
+    stale = client.post("/api/steps/%d/done" % step["id"], json={"updated_at": step["updated_at"]})
     assert stale.status_code == 409
+    fresh = feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["items"][0]
+    done = client.post("/api/steps/%d/done" % step["id"], json={"updated_at": fresh["updated_at"]})
+    assert done.status_code == 200, done.text
+    after = feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["items"]
+    assert [i["kind"] for i in after] == ["interaction"]
 
 
 def test_an_interactions_updated_at_moves_it_to_another_day_and_keeps_its_time(client):

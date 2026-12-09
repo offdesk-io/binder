@@ -2,7 +2,7 @@ import { Alert, Button, Field, Modal, SegmentedControl, ToggleChip } from '@tiag
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
-import type { Contact, Interaction, InteractionFields, Summary } from '../api/types'
+import type { Contact, Interaction, InteractionFields, Step, Summary } from '../api/types'
 import { useSession } from '../app/session'
 import { typeColour } from '../lib/colour'
 import { fromLocalInput, label, toLocalInput } from '../lib/format'
@@ -18,17 +18,23 @@ export type Loggable = Pick<
 
 export interface LogFormState {
   type: string
-  when: string
+  date: string
+  time: string
   contact_ids: number[]
+  /** What happened (past step) or what is next (next step). */
   summary: string
   next_step: string
   next_step_due: string
 }
 
+export type StepKind = 'next' | 'past'
+
 export function logForm(i?: Loggable, preselect: number[] = [], now: Date = new Date(), type = 'call'): LogFormState {
+  const when = toLocalInput(i?.happened_at ?? now.toISOString())
   return {
     type: i?.type ?? type,
-    when: toLocalInput(i?.happened_at ?? now.toISOString()),
+    date: when.slice(0, 10),
+    time: when.slice(11, 16),
     contact_ids: i?.contact_ids ?? preselect,
     summary: text(i?.summary),
     next_step: text(i?.next_step),
@@ -36,16 +42,40 @@ export function logForm(i?: Loggable, preselect: number[] = [], now: Date = new 
   }
 }
 
+/** A new next step: no date or time until one is given. */
+export function nextForm(s?: Step, preselect: number[] = [], type = 'call'): LogFormState {
+  return {
+    type: s?.type ?? type,
+    date: text(s?.due),
+    time: text(s?.start_time),
+    contact_ids: s?.contact_ids ?? preselect,
+    summary: text(s?.text),
+    next_step: '',
+    next_step_due: '',
+  }
+}
+
 /** The form has minutes only; an untouched time keeps the stored one exactly. */
 export function logBody(f: LogFormState, base?: Loggable): InteractionFields {
-  const sameTime = base && f.when === toLocalInput(base.happened_at)
+  const sameTime = base && `${f.date}T${f.time}` === toLocalInput(base.happened_at)
   return {
     type: f.type,
     summary: f.summary.trim(),
-    happened_at: sameTime ? base.happened_at : fromLocalInput(f.when),
+    happened_at: sameTime ? base.happened_at : fromLocalInput(`${f.date}T${f.time}`),
     contact_ids: sorted(f.contact_ids),
     next_step: orNull(f.next_step),
     next_step_due: f.next_step_due || null,
+  }
+}
+
+/** What a next step sends. The length is left to the API, which gives a timed step 60 minutes. */
+export function stepBody(f: LogFormState) {
+  return {
+    type: f.type,
+    text: f.summary.trim(),
+    due: f.date || null,
+    start_time: f.time || null,
+    contact_ids: sorted(f.contact_ids),
   }
 }
 
@@ -54,9 +84,11 @@ const sorted = (ids: number[]) => [...ids].sort((a, b) => a - b)
 /** The form after a summary: the summary's values where it has them, the form's where it does not.
  * People not in `known` (when it is known) and types the API does not have are dropped. */
 export function fromSummary(f: LogFormState, s: Summary, types: string[], known: Set<number> | undefined): LogFormState {
+  const when = s.happened_at ? toLocalInput(s.happened_at) : ''
   return {
     type: types.includes(s.type) ? s.type : f.type,
-    when: (s.happened_at && toLocalInput(s.happened_at)) || f.when,
+    date: when.slice(0, 10) || f.date,
+    time: when.slice(11, 16) || f.time,
     contact_ids: known ? s.contact_ids.filter((id) => known.has(id)) : s.contact_ids,
     summary: s.summary || f.summary,
     next_step: s.next_step ?? f.next_step,
@@ -69,22 +101,37 @@ interface Props {
   orgId: number
   /** Undefined while the list is still loading: nobody is dropped until it is known. */
   contacts: Contact[] | undefined
-  /** Left out to log something new. */
+  /** The kind a new step starts as, from whoever opened the form. Editing fixes the kind to the item's own. */
+  kind: StepKind
+  /** A past step to edit. Left out to add something new. */
   initial?: Loggable
-  /** People ticked on a new log, such as the contact whose page it was opened from. */
+  /** A next step to edit. */
+  initialStep?: Step
+  /** People ticked on a new step, such as the contact whose page it was opened from. */
   preselect?: number[]
   onClose: () => void
   onSaved: () => void
 }
 
-export function QuickLog({ open, orgId, contacts, initial, preselect, onClose, onSaved }: Props) {
+type Problems = { date?: string; time?: string; summary?: string }
+
+/** Paste and summarise stays written and tested at the function level, but its button is not drawn for now. */
+const SHOW_SUMMARISE = false
+
+/** One form for a next step (planned) and a past step (logged): the same fields in the same order. */
+export function StepModal({ open, orgId, contacts, kind: startKind, initial, initialStep, preselect, onClose, onSaved }: Props) {
   const { meta } = useSession()
   const first = meta.interaction_types[0]
   const people = contacts ?? []
   const [base, setBase] = useState(initial)
-  const [form, setForm] = useState(() => logForm(initial, preselect, new Date(), first))
+  const [baseStep, setBaseStep] = useState(initialStep)
+  const editing = !!(base || baseStep)
+  const [kind, setKind] = useState<StepKind>(initial ? 'past' : initialStep ? 'next' : startKind)
+  const [form, setForm] = useState(() => (kind === 'next' ? nextForm(initialStep, preselect, first) : logForm(initial, preselect, new Date(), first)))
+  // What a new past step starts with: today and now. A new next step starts with neither.
+  const defaults = useRef(logForm(undefined, [], new Date(), first))
   const [error, setError] = useState<string>()
-  const [fieldErrors, setFieldErrors] = useState<{ when?: string; summary?: string }>({})
+  const [fieldErrors, setFieldErrors] = useState<Problems>({})
   const [busy, setBusy] = useState(false)
   const [pasting, setPasting] = useState(false)
   const [paste, setPaste] = useState('')
@@ -101,17 +148,36 @@ export function QuickLog({ open, orgId, contacts, initial, preselect, onClose, o
   // Reset on open. `preselect` is left out on purpose: callers pass a new array each render.
   useEffect(() => {
     if (!open) return
+    const k: StepKind = initial ? 'past' : initialStep ? 'next' : startKind
+    const now = new Date()
+    defaults.current = logForm(undefined, [], now, first)
     setBase(initial)
-    setForm(logForm(initial, preselect, new Date(), first))
+    setBaseStep(initialStep)
+    setKind(k)
+    setForm(k === 'next' ? nextForm(initialStep, preselect, first) : logForm(initial, preselect, now, first))
     setError(undefined)
     setFieldErrors({})
     setPasting(false)
     setPaste('')
     setFilled(false)
-  }, [open, initial, first])
+  }, [open, initial, initialStep, startKind, first])
 
-  const set = (k: 'when' | 'summary' | 'next_step' | 'next_step_due') =>
+  const set = (k: 'date' | 'time' | 'summary') =>
     (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  /** Changing the kind keeps what was typed. Today and now, which only a past step starts with, come and go with it
+   * unless they were changed. */
+  function switchKind(next: StepKind) {
+    if (next === kind) return
+    const d = defaults.current
+    setKind(next)
+    setFieldErrors({})
+    setForm((f) =>
+      next === 'next'
+        ? { ...f, date: f.date === d.date ? '' : f.date, time: f.time === d.time ? '' : f.time }
+        : { ...f, date: f.date || d.date, time: f.time || d.time },
+    )
+  }
 
   const toggle = (id: number) =>
     setForm((f) => ({
@@ -141,34 +207,54 @@ export function QuickLog({ open, orgId, contacts, initial, preselect, onClose, o
 
   async function save() {
     if (busy) return
-    const problems: { when?: string; summary?: string } = {}
-    if (!form.summary.trim()) problems.summary = 'Say what happened.'
-    if (!form.when || Number.isNaN(new Date(form.when).getTime())) problems.when = 'Say when it happened.'
-    setFieldErrors(problems)
-    if (problems.summary || problems.when) return
-    const body = logBody(form, base)
-    // A person deleted since the log was written has no chip to untick, so drop them now,
-    // against the list as it stands. While it is still loading, keep everyone.
-    if (contacts) {
-      const known = new Set(contacts.map((c) => c.id))
-      body.contact_ids = body.contact_ids.filter((id) => known.has(id))
+    const problems: Problems = {}
+    if (!form.summary.trim()) problems.summary = kind === 'past' ? 'Say what happened.' : 'Say what is next.'
+    if (kind === 'past') {
+      if (!form.date || Number.isNaN(new Date(`${form.date}T00:00`).getTime())) problems.date = 'Say when it happened.'
+      else if (!form.time) problems.time = 'Say what time it happened.'
+    } else if (form.time && !form.date) {
+      problems.time = 'A time needs a date.'
     }
+    setFieldErrors(problems)
+    if (problems.summary || problems.date || problems.time) return
+    // A person deleted since the step was written has no chip to untick, so drop them now,
+    // against the list as it stands. While it is still loading, keep everyone.
+    const known = contacts && new Set(contacts.map((c) => c.id))
+    const keep = (ids: number[]) => (known ? ids.filter((id) => known.has(id)) : ids)
     setBusy(true)
     setError(undefined)
     try {
-      if (base) {
-        const diff = changed<InteractionFields>({ ...base, contact_ids: sorted(base.contact_ids) }, body)
-        if (Object.keys(diff).length > 0) await api.patchInteraction(base.id, { ...diff, updated_at: base.updated_at })
+      if (kind === 'past') {
+        const body = logBody(form, base)
+        body.contact_ids = keep(body.contact_ids)
+        if (base) {
+          const diff = changed<InteractionFields>({ ...base, contact_ids: sorted(base.contact_ids) }, body)
+          if (Object.keys(diff).length > 0) await api.patchInteraction(base.id, { ...diff, updated_at: base.updated_at })
+        } else {
+          await api.createInteraction(orgId, body)
+        }
       } else {
-        await api.createInteraction(orgId, body)
+        const body = { ...stepBody(form), contact_ids: keep(sorted(form.contact_ids)) }
+        if (baseStep) {
+          const diff = changed(stepBody(nextForm(baseStep)), body)
+          if (Object.keys(diff).length > 0) await api.patchStep(baseStep.id, { ...diff, updated_at: baseStep.updated_at })
+        } else {
+          await api.addStep(orgId, body)
+        }
       }
       onSaved()
     } catch (e) {
       setError(saveErrorText(e))
       if (e instanceof ApiError && e.status === 409 && e.current) {
-        const current = e.current as Interaction
-        setBase(current)
-        setForm(logForm(current))
+        if (kind === 'past') {
+          const current = e.current as Interaction
+          setBase(current)
+          setForm(logForm(current))
+        } else {
+          const current = e.current as Step
+          setBaseStep(current)
+          setForm(nextForm(current))
+        }
       }
     } finally {
       setBusy(false)
@@ -176,10 +262,11 @@ export function QuickLog({ open, orgId, contacts, initial, preselect, onClose, o
   }
 
   async function remove() {
-    if (!base || busy) return
+    if (!editing || busy) return
     setBusy(true)
     try {
-      await api.deleteInteraction(base.id)
+      if (kind === 'past' && base) await api.deleteInteraction(base.id)
+      else if (baseStep) await api.deleteStep(baseStep.id)
       onSaved()
     } catch (e) {
       setError(saveErrorText(e))
@@ -192,21 +279,29 @@ export function QuickLog({ open, orgId, contacts, initial, preselect, onClose, o
     <Modal
       open={open}
       onClose={onClose}
-      title={base ? 'Edit log' : 'Log'}
+      title={editing ? (kind === 'next' ? 'Edit next step' : 'Edit past step') : 'Add'}
       size="md"
       onSubmit={() => void save()}
       footer={
         <>
-          {base && <ConfirmDelete what="log" onConfirm={() => void remove()} />}
+          {editing && <ConfirmDelete what={kind === 'next' ? 'step' : 'log'} onConfirm={() => void remove()} />}
           <span className="tn-custom-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form="log-form" disabled={busy}>Save</Button>
+          <Button variant="primary" type="submit" form="step-form" disabled={busy}>Save</Button>
         </>
       }
     >
-      <form id="log-form" className="tn-stack" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
+      <form id="step-form" className="tn-stack" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
         {error && <Alert tone="error">{error}</Alert>}
-        {!base && meta.ai && (
+        {!editing && (
+          <SegmentedControl
+            aria-label="Kind of step"
+            value={kind}
+            onChange={(k) => switchKind(k as StepKind)}
+            options={[{ value: 'next', label: 'Next step' }, { value: 'past', label: 'Past step' }]}
+          />
+        )}
+        {SHOW_SUMMARISE && kind === 'past' && !base && meta.ai && (
           <>
             <div className="tn-cluster">
               <ToggleChip pressed={pasting} onClick={() => setPasting((p) => !p)}>Paste and summarise</ToggleChip>
@@ -238,11 +333,10 @@ export function QuickLog({ open, orgId, contacts, initial, preselect, onClose, o
             options={meta.interaction_types.map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
           />
         </div>
-        <Field label="When" type="datetime-local" required error={fieldErrors.when} value={form.when} onChange={set('when')} />
         {people.length > 0 && (
           <div className="tenon-field">
-            <span className="tenon-field__label">With</span>
-            <div className="tn-cluster" role="group" aria-label="With">
+            <span className="tenon-field__label">People</span>
+            <div className="tn-cluster" role="group" aria-label="People">
               {people.map((c) => (
                 <ToggleChip key={c.id} pressed={form.contact_ids.includes(c.id)} onClick={() => toggle(c.id)}>
                   {c.name}
@@ -251,9 +345,20 @@ export function QuickLog({ open, orgId, contacts, initial, preselect, onClose, o
             </div>
           </div>
         )}
-        <Field label="What happened" multiline rows={4} required error={fieldErrors.summary} value={form.summary} onChange={set('summary')} autoFocus />
-        <Field label="Next step" value={form.next_step} onChange={set('next_step')} />
-        <Field label="Next step due" type="date" value={form.next_step_due} onChange={set('next_step_due')} />
+        <div className="tn-custom-step-fields">
+          <Field label="Date" type="date" required={kind === 'past'} error={fieldErrors.date} value={form.date} onChange={set('date')} />
+          <Field label="Time" type="time" error={fieldErrors.time} value={form.time} onChange={set('time')} />
+        </div>
+        <Field
+          label={kind === 'past' ? 'What happened' : "What's next"}
+          multiline
+          rows={4}
+          required
+          error={fieldErrors.summary}
+          value={form.summary}
+          onChange={set('summary')}
+          autoFocus
+        />
       </form>
     </Modal>
   )

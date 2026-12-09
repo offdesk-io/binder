@@ -34,7 +34,9 @@ PERSON = ("(SELECT json_object('contact_id', c.id, 'email', c.email, 'phone', c.
           "c.linkedin_url) FROM contacts c WHERE o.kind = 'referrer' AND c.org_id = o.id AND c.is_primary = 1)")
 # Every planned step, still to do, as JSON; _out puts them in order (steps.ORDER).
 STEPS = ("(SELECT json_group_array(json_object('id', s.id, 'org_id', s.org_id, 'type', s.type, 'text', s.text, "
-         "'due', s.due, 'start_time', s.start_time, 'duration_minutes', s.duration_minutes, 'created_at', s.created_at, 'updated_at', s.updated_at, 'updated_by', s.updated_by)) "
+         "'due', s.due, 'start_time', s.start_time, 'duration_minutes', s.duration_minutes, 'created_at', s.created_at, 'updated_at', s.updated_at, 'updated_by', s.updated_by, "
+         "'contact_ids', json((SELECT json_group_array(contact_id) FROM "
+         "(SELECT contact_id FROM step_contacts WHERE step_id = s.id ORDER BY contact_id))))) "
          "FROM steps s WHERE s.org_id = o.id)")
 COLUMNS = ("o.*, %s AS last_contact, %s AS won_at, %s AS introduced_by, %s AS introduced, %s AS person, "
            "%s AS steps" % (LAST_CONTACT, WON_AT, INTRODUCED_BY, INTRODUCED, PERSON, STEPS))

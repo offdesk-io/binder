@@ -1,14 +1,13 @@
-import { Alert, Button, ColumnEmpty, DrawerField, DrawerFieldRow, DrawerFields, Field, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
+import { Alert, Button, ColumnEmpty, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
-import type { Kind, Org, OrgPatch, TimelineInteraction } from '../../api/types'
+import type { Kind, Org, OrgPatch, Step, TimelineInteraction } from '../../api/types'
 import { useSession } from '../../app/session'
-import { NextStep } from '../../components/OrgCard'
 import { OrgForm } from '../../components/OrgForm'
-import { QuickLog } from '../../components/QuickLog'
+import { StepModal, type StepKind } from '../../components/StepModal'
 import { ResearchSection, type Subject } from '../../components/ResearchSection'
 import { StatusPicker } from '../../components/StatusPicker'
 import { stageColour } from '../../lib/colour'
@@ -16,13 +15,13 @@ import { ago, label, money, safeHref } from '../../lib/format'
 import { KIND_LABEL, statusesOf } from '../../lib/kinds'
 import { ownerName } from '../../lib/owners'
 import { sectorLabel } from '../../lib/sectors'
-import { orNull, saveErrorText } from '../../lib/forms'
+import { saveErrorText } from '../../lib/forms'
 import { useApi } from '../../lib/useApi'
 import { useIsPhone } from '../../lib/useIsPhone'
 import { IntroducedSection } from './IntroducedSection'
 import { PeopleSection } from './PeopleSection'
 import { PersonCard } from './PersonCard'
-import { PlannedSteps } from './PlannedSteps'
+import { NextStepsSection } from './NextStepsSection'
 import { FrameContext, Section, type Frame } from './Section'
 import { TimelineSection } from './TimelineSection'
 import { WorkSection } from './WorkSection'
@@ -30,7 +29,6 @@ import { WorkSection } from './WorkSection'
 /** The facts under the overview, value and last contact first. */
 function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
   const all: [string, ReactNode][] = [
-    ['Next step', org.next_step ? <NextStep org={org} /> : null],
     ['Value', org.value_estimate != null ? money(org.value_estimate) : null],
     ['Last contact', ago(org.last_contact)],
     ['Sector', org.sector ? sectorLabel(org.sector) : null],
@@ -39,8 +37,8 @@ function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
     ['Source', org.source],
     ['Tags', org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : null],
   ]
-  // In the drawer Next step and Tags are editable fields above these, so they are not listed twice.
-  return all.filter(([k, v]) => v && !(inDrawer && (k === 'Next step' || k === 'Tags')))
+  // In the drawer Tags has its own slot above these, so it is not listed twice.
+  return all.filter(([k, v]) => v && !(inDrawer && k === 'Tags'))
 }
 
 /** What a kind change took off the record, read from it before and after: a partner has no introducer, and a lead or
@@ -59,79 +57,6 @@ function clearedBy(before: Org, after: Org): string[] {
 function kindSteps(kind: Kind) {
   const kinds: Kind[] = kind === 'referrer' ? ['referrer'] : kind === 'client' ? ['lead', 'partner', 'client'] : ['lead', 'partner']
   return kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))
-}
-
-/** A text or date field that saves what was typed when focus leaves it or Enter is pressed (a date, when it changes),
- * and only if it differs from the record. Shows the record's value again when the save is refused. While a save is
- * running, this field's or another's (`busy`), the field stays open, and the latest value typed is saved once it
- * ends, against the record that save brought back. A new record never replaces typing that has not been sent. */
-function SaveField({ label: name, hint, type, value, busy, locked, onSave, onUnsaved }: {
-  label: string
-  hint?: string
-  type?: 'date'
-  value: string
-  busy?: boolean
-  /** Closed to typing, while something else is about to replace the value. */
-  locked?: boolean
-  onSave: (value: string) => Promise<unknown>
-  /** Told whether what is in the field differs from the record. */
-  onUnsaved?: (unsaved: boolean) => void
-}) {
-  const [draft, setDraft] = useState(value)
-  const [queued, setQueued] = useState<string>()
-  const [running, setRunning] = useState(false)
-  // A new record shows its value, unless the field holds typing of its own: something other than the last record's
-  // value or what was last sent from here, or a value waiting to be saved.
-  const shown = useRef(value)
-  const sent = useRef<string>()
-  useEffect(() => {
-    const before = shown.current
-    shown.current = value
-    if (queued === undefined && (draft.trim() === before.trim() || draft === sent.current)) setDraft(value)
-    sent.current = undefined
-  }, [value])
-  // Enter and then the blur it causes must save once: the second waits, and is dropped if it matches the record.
-  const inflight = useRef(false)
-  const commit = async (v: string) => {
-    if (v.trim() === value.trim()) return
-    if (inflight.current || busy) {
-      setQueued(v)
-      return
-    }
-    inflight.current = true
-    sent.current = v
-    setRunning(true)
-    try {
-      // Refused: back to the record's value, unless something else has been typed since.
-      if (!(await onSave(v))) setDraft((d) => (d === v ? shown.current : d))
-    } finally {
-      inflight.current = false
-      setRunning(false)
-    }
-  }
-  const unsaved = queued !== undefined || draft.trim() !== value.trim()
-  useEffect(() => { onUnsaved?.(unsaved) }, [unsaved])
-  // Once nothing is saving, the waiting value goes, through this render's commit (the new record and its updated_at).
-  useEffect(() => {
-    if (queued === undefined || busy || running) return
-    setQueued(undefined)
-    void commit(queued)
-  }, [queued, busy, running])
-  return (
-    <Field
-      label={name}
-      hint={hint}
-      type={type}
-      disabled={locked}
-      value={draft}
-      onChange={(e) => {
-        setDraft(e.target.value)
-        if (type === 'date') void commit(e.target.value)
-      }}
-      onBlur={() => { if (type !== 'date') void commit(draft) }}
-      onKeyDown={(e) => { if (e.key === 'Enter' && type !== 'date') void commit(draft) }}
-    />
-  )
 }
 
 interface Props {
@@ -160,18 +85,26 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string>()
   const [moved, setMoved] = useState<string>()
-  const [log, setLog] = useState<'new' | TimelineInteraction>()
-  const afterStep = () => {
+  const [form, setForm] = useState<{ kind: StepKind; log?: TimelineInteraction; step?: Step }>()
+  const afterChange = () => {
     timeline.reload()
-    reloadOrg() // the next step may have moved
+    reloadOrg() // last_contact and the next step move
   }
-  const planned = <PlannedSteps org={org} onChanged={afterStep} />
-  const afterLog = () => {
-    setLog(undefined)
-    timeline.reload()
-    reloadOrg() // last_contact moves
+  const afterSave = () => {
+    setForm(undefined)
+    afterChange()
   }
+  const nextSteps = (
+    <NextStepsSection
+      org={org}
+      contacts={contacts.data}
+      onAdd={() => setForm({ kind: 'next' })}
+      onEdit={(step) => setForm({ kind: 'next', step })}
+      onChanged={afterChange}
+    />
+  )
   const siteHref = safeHref(org.website)
+  const empty = <span className="tn-custom-faint">—</span>
   const siteLink = siteHref ? <a href={siteHref} target="_blank" rel="noreferrer">{org.website}</a> : org.website
   const primary = contacts.data?.find((c) => c.is_primary)
   const isReferrer = org.kind === 'referrer'
@@ -201,7 +134,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     setBusy(true)
     setNotice(undefined)
     setMoved(undefined)
-    setHeld(false)
     try {
       const saved = await send()
       setOrg(saved)
@@ -214,30 +146,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
       return undefined
     } finally {
       setBusy(false)
-    }
-  }
-
-  // Mark done clears both Next step fields, so it never runs over typing that has not been saved. The press leaves
-  // focus where it is (a blur would save, and could move the button from under the pointer). With typing unsaved the
-  // press then saves it and is refused, to be made again on what was saved.
-  const unsaved = useRef({ step: false, due: false })
-  const [held, setHeld] = useState(false)
-  const [marking, setMarking] = useState(false)
-  const inMark = useRef(false)
-  async function markDone() {
-    if (inMark.current) return
-    if (unsaved.current.step || unsaved.current.due || busy) {
-      if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
-      setHeld(true) // after the blur, whose save clears it
-      return
-    }
-    inMark.current = true
-    setMarking(true)
-    try {
-      await write(() => api.nextStepDone(org.id, { updated_at: org.updated_at }))
-    } finally {
-      inMark.current = false
-      setMarking(false)
     }
   }
 
@@ -282,44 +190,16 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <DrawerField label="Type">{label(org.kind)}</DrawerField>
             <DrawerField label="Handled by">{ownerName(meta.owners, org.owner_email)}</DrawerField>
           </DrawerFieldRow>
-          {org.website && orgPhone ? (
-            <DrawerFieldRow>
-              <DrawerField label="Website">{siteLink}</DrawerField>
-              <DrawerField label="Phone">{orgPhone}</DrawerField>
-            </DrawerFieldRow>
-          ) : org.website ? (
-            <DrawerField label="Website">{siteLink}</DrawerField>
-          ) : orgPhone && (
-            <DrawerField label="Phone">{orgPhone}</DrawerField>
-          )}
-          {org.introduced_by && (
-            <DrawerField label="Introduced by"><Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></DrawerField>
-          )}
           <DrawerFieldRow>
-            <SaveField label="Next step" value={org.next_step ?? ''} busy={busy} locked={marking} onSave={(v) => save({ next_step: orNull(v) })}
-              onUnsaved={(u) => { unsaved.current.step = u }} />
-            <SaveField label="Next step due" type="date" value={org.next_step_due ?? ''} busy={busy} locked={marking} onSave={(v) => save({ next_step_due: v || null })}
-              onUnsaved={(u) => { unsaved.current.due = u }} />
+            <DrawerField label="Website">{siteLink || empty}</DrawerField>
+            <DrawerField label="Phone">{orgPhone || empty}</DrawerField>
           </DrawerFieldRow>
-          {org.next_step && (
-            <div className="tn-stack">
-              <div className="tn-cluster">
-                <Button size="sm" variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={() => void markDone()}>Mark done</Button>
-              </div>
-              {held && (
-                <Alert tone="warning" actions={<Button size="sm" variant="secondary" onClick={() => setHeld(false)}>Dismiss</Button>}>
-                  Not marked done yet, because a change was still unsaved. Check the next step, then press Mark done again.
-                </Alert>
-              )}
-            </div>
-          )}
-          <SaveField
-            label="Tags"
-            hint="Separated by commas"
-            value={org.tags.join(', ')}
-            busy={busy}
-            onSave={(v) => save({ tags: v.split(',').map((t) => t.trim()).filter(Boolean) })}
-          />
+          <DrawerFieldRow>
+            <DrawerField label="Introduced by">
+              {org.introduced_by ? <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link> : empty}
+            </DrawerField>
+            <DrawerField label="Tags">{org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : empty}</DrawerField>
+          </DrawerFieldRow>
         </>
       )}
       {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <ColumnEmpty>No summary yet.</ColumnEmpty>}
@@ -344,13 +224,15 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
         }}
         onDeleted={() => (frame === 'drawer' && onDeleted ? onDeleted() : goAfterDelete())}
       />
-      <QuickLog
-        open={log !== undefined}
+      <StepModal
+        open={form !== undefined}
+        kind={form?.kind ?? 'past'}
         orgId={org.id}
         contacts={contacts.data}
-        initial={log === 'new' ? undefined : log}
-        onClose={() => setLog(undefined)}
-        onSaved={afterLog}
+        initial={form?.log}
+        initialStep={form?.step}
+        onClose={() => setForm(undefined)}
+        onSaved={afterSave}
       />
     </>
   )
@@ -402,7 +284,15 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           <DrawerFields
             side={(
               <>
-                <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} limit={5} moreHref={`/o/${org.slug}`} onLog={() => setLog('new')} planned={planned} />
+                {nextSteps}
+                <TimelineSection
+                  items={timeline}
+                  contacts={contacts.data ?? []}
+                  onEdit={(log) => setForm({ kind: 'past', log })}
+                  limit={5}
+                  moreHref={`/o/${org.slug}`}
+                  onAdd={() => setForm({ kind: 'past' })}
+                />
                 <ResearchSection subject={researched} orgId={org.id} people={contacts} />
                 {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
               </>
@@ -429,7 +319,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               <StatusPicker org={org} aria="Status" onChange={(s) => void changeStatus(s)} disabled={busy} />
             </div>
             <div className="tn-cluster">
-              {!phone && <Button size="sm" variant="primary" onClick={() => setLog('new')}>Log</Button>}
+              {!phone && <Button size="sm" variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
               {meta.ai && <LinkButton size="sm" variant="ghost" href="#research">Research</LinkButton>}
               {!phone && primary?.phone && <LinkButton size="sm" variant="ghost" href={`tel:${primary.phone}`}>Call {primary.name}</LinkButton>}
@@ -445,7 +335,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             {isReferrer && <PersonCard org={org} />}
             {overview}
             <IntroducedSection org={org} />
-            <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={setLog} planned={planned} />
+            {nextSteps}
+            <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={(log) => setForm({ kind: 'past', log })} onAdd={() => setForm({ kind: 'past' })} />
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
           <div className="tn-col-4 tn-stack">
@@ -456,7 +347,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
         {phone && (
           <div className="tn-custom-bar">
-            <Button variant="primary" onClick={() => setLog('new')}>Log</Button>
+            <Button variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>
             {primary?.phone && <LinkButton variant="secondary" href={`tel:${primary.phone}`}>Call</LinkButton>}
           </div>
         )}

@@ -5,15 +5,16 @@ import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { Contact } from '../api/types'
 import { ContactForm } from '../components/ContactForm'
-import { InteractionEntry } from '../components/InteractionEntry'
 import { Loading } from '../components/Loading'
-import { QuickLog } from '../components/QuickLog'
+import { StepModal } from '../components/StepModal'
 import { ResearchSection } from '../components/ResearchSection'
 import { Star } from '../components/Star'
+import { StepEntry } from '../components/StepEntry'
 import { useSession } from '../app/session'
 import { relationshipTone } from '../lib/colour'
-import { channelLabel, label, safeHref } from '../lib/format'
+import { channelLabel, clock, label, safeHref } from '../lib/format'
 import { saveErrorText } from '../lib/forms'
+import { ownerName } from '../lib/owners'
 import { useApi } from '../lib/useApi'
 
 export function ContactPage() {
@@ -77,7 +78,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
             {!c.is_referrer && (
               <ToggleChip pressed={c.connector} disabled={starring} onClick={() => void toggleConnector()}>Key connector</ToggleChip>
             )}
-            <Button variant="primary" size="sm" onClick={() => setLogging(true)}>Log</Button>
+            <Button variant="primary" size="sm" onClick={() => setLogging(true)}>Add</Button>
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
             {meta.ai && <LinkButton variant="ghost" size="sm" href="#research">Research</LinkButton>}
             {c.phone && <LinkButton variant="ghost" size="sm" href={`tel:${c.phone}`}>Call</LinkButton>}
@@ -104,9 +105,10 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
               <ol className="tn-custom-rows">
                 {history.data.map((i) => (
                   <li key={i.id}>
-                    <InteractionEntry
-                      type={i.type} at={i.happened_at} by={i.author_email} summary={i.summary}
-                      next_step={i.next_step} next_step_due={i.next_step_due}
+                    <StepEntry
+                      kind="past" type={i.type} at={i.happened_at} time={clock(i.happened_at)}
+                      meta={ownerName(meta.owners, i.author_email)} text={i.summary}
+                      next={i.next_step ? { text: i.next_step, due: i.next_step_due } : undefined}
                       people={i.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
                     />
                   </li>
@@ -138,7 +140,8 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
         }}
         onDeleted={() => navigate(`/o/${c.org_slug}`)}
       />
-      <QuickLog
+      <StepModal
+        kind="past"
         open={logging}
         orgId={c.org_id}
         contacts={people.data}

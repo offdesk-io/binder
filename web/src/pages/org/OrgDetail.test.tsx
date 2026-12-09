@@ -113,11 +113,14 @@ test('in the drawer, Tags are shown as plain display, not a field', async () => 
   expect(screen.queryByLabelText('Tags')).toBeNull()
 })
 
-test('in the drawer, a record with no tags shows none', async () => {
+test('in the drawer, every field is always there, with a dash when it is empty', async () => {
   stubFetch({ ...detailRoutes, 'GET /api/orgs/by-slug/acme': () => org() })
   renderApp(<Drawer onChanged={() => {}} />)
   await screen.findByText('No next steps.')
-  expect(screen.queryByText('Tags')).toBeNull()
+  for (const name of ['Type', 'Handled by', 'Website', 'Phone', 'Introduced by', 'Tags']) {
+    const field = screen.getByText(name).parentElement!
+    expect(field).toHaveTextContent(name === 'Type' ? 'Lead' : name === 'Handled by' ? 'Ana' : '—')
+  }
 })
 
 test('in the drawer, the organisation’s phone sits beside its website, and a referrer shows none', async () => {

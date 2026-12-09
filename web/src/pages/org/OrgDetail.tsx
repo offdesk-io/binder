@@ -27,7 +27,7 @@ import { TimelineSection } from './TimelineSection'
 import { WorkSection } from './WorkSection'
 
 /** The facts under the overview, value and last contact first. */
-function facts(org: Org): [string, ReactNode][] {
+function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
   const all: [string, ReactNode][] = [
     ['Value', org.value_estimate != null ? money(org.value_estimate) : null],
     ['Last contact', ago(org.last_contact)],
@@ -37,7 +37,8 @@ function facts(org: Org): [string, ReactNode][] {
     ['Source', org.source],
     ['Tags', org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : null],
   ]
-  return all.filter(([, v]) => v)
+  // In the drawer Tags has its own slot above these, so it is not listed twice.
+  return all.filter(([k, v]) => v && !(inDrawer && k === 'Tags'))
 }
 
 /** What a kind change took off the record, read from it before and after: a partner has no introducer, and a lead or
@@ -103,6 +104,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     />
   )
   const siteHref = safeHref(org.website)
+  const empty = <span className="tn-custom-faint">—</span>
   const siteLink = siteHref ? <a href={siteHref} target="_blank" rel="noreferrer">{org.website}</a> : org.website
   const primary = contacts.data?.find((c) => c.is_primary)
   const isReferrer = org.kind === 'referrer'
@@ -188,24 +190,21 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <DrawerField label="Type">{label(org.kind)}</DrawerField>
             <DrawerField label="Handled by">{ownerName(meta.owners, org.owner_email)}</DrawerField>
           </DrawerFieldRow>
-          {org.website && orgPhone ? (
-            <DrawerFieldRow>
-              <DrawerField label="Website">{siteLink}</DrawerField>
-              <DrawerField label="Phone">{orgPhone}</DrawerField>
-            </DrawerFieldRow>
-          ) : org.website ? (
-            <DrawerField label="Website">{siteLink}</DrawerField>
-          ) : orgPhone && (
-            <DrawerField label="Phone">{orgPhone}</DrawerField>
-          )}
-          {org.introduced_by && (
-            <DrawerField label="Introduced by"><Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></DrawerField>
-          )}
+          <DrawerFieldRow>
+            <DrawerField label="Website">{siteLink || empty}</DrawerField>
+            <DrawerField label="Phone">{orgPhone || empty}</DrawerField>
+          </DrawerFieldRow>
+          <DrawerFieldRow>
+            <DrawerField label="Introduced by">
+              {org.introduced_by ? <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link> : empty}
+            </DrawerField>
+            <DrawerField label="Tags">{org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : empty}</DrawerField>
+          </DrawerFieldRow>
         </>
       )}
       {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <ColumnEmpty>No summary yet.</ColumnEmpty>}
       <dl className="tn-custom-facts">
-        {facts(org).map(([k, v]) => (
+        {facts(org, frame === 'drawer').map(([k, v]) => (
           <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
         ))}
       </dl>

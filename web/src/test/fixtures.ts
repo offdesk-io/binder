@@ -1,4 +1,4 @@
-import type { ActivityItem, Brief, BenchTask, Contact, Interaction, KeyPerson, Org, Research, Thanks, Trends } from '../api/types'
+import type { ActivityItem, Brief, BenchTask, Contact, Interaction, KeyPerson, Org, Research, Step, Thanks, Trends } from '../api/types'
 
 export const AT = '2026-11-10T12:00:00.000000+00:00'
 
@@ -41,6 +41,13 @@ export function interaction(o: Partial<Interaction> = {}): Interaction {
     id: 7, org_id: 1, type: 'call', happened_at: AT, summary: 'Talked budgets', next_step: null,
     next_step_due: null, contact_ids: [], author_email: 'ana@example.com',
     created_at: AT, updated_at: AT, updated_by: 'ana@example.com', ...o,
+  }
+}
+
+export function step(o: Partial<Step> = {}): Step {
+  return {
+    id: 4, org_id: 1, type: 'call', text: 'Call Bo', due: '2026-12-05', start_time: null, duration_minutes: null,
+    contact_ids: [], created_at: AT, updated_at: AT, updated_by: 'ana@example.com', ...o,
   }
 }
 

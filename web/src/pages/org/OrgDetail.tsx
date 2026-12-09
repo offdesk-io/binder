@@ -8,7 +8,7 @@ import type { Kind, Org, OrgPatch, TimelineInteraction } from '../../api/types'
 import { useSession } from '../../app/session'
 import { NextStep } from '../../components/OrgCard'
 import { OrgForm } from '../../components/OrgForm'
-import { QuickLog } from '../../components/QuickLog'
+import { StepModal } from '../../components/StepModal'
 import { ResearchSection, type Subject } from '../../components/ResearchSection'
 import { StatusPicker } from '../../components/StatusPicker'
 import { stageColour } from '../../lib/colour'
@@ -344,7 +344,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
         }}
         onDeleted={() => (frame === 'drawer' && onDeleted ? onDeleted() : goAfterDelete())}
       />
-      <QuickLog
+      <StepModal
+        kind="past"
         open={log !== undefined}
         orgId={org.id}
         contacts={contacts.data}

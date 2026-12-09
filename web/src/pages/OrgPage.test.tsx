@@ -157,11 +157,11 @@ test('deleting a person reloads the timeline, and the log no longer offers them'
   await waitFor(() => expect(calls.filter((c) => c.key === 'GET /api/orgs/1/timeline')).toHaveLength(2))
   await user.click(await screen.findByRole('button', { name: /^Edit Call on/ }))
   const dialog = await screen.findByRole('dialog')
-  await user.type(within(dialog).getByLabelText('Next step'), 'Send rates')
+  await user.type(within(dialog).getByLabelText(/What happened/), '!')
   await user.click(within(dialog).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(calls.some((c) => c.key === 'PATCH /api/interactions/7')).toBe(true))
   expect(calls.find((c) => c.key === 'PATCH /api/interactions/7')!.body).toEqual({
-    next_step: 'Send rates',
+    summary: 'Talked budgets!',
     contact_ids: [],
     updated_at: withBo.updated_at,
   })

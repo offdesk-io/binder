@@ -6,7 +6,7 @@ import { api } from '../api/endpoints'
 import type { Contact } from '../api/types'
 import { ContactForm } from '../components/ContactForm'
 import { Loading } from '../components/Loading'
-import { QuickLog } from '../components/QuickLog'
+import { StepModal } from '../components/StepModal'
 import { ResearchSection } from '../components/ResearchSection'
 import { Star } from '../components/Star'
 import { StepEntry } from '../components/StepEntry'
@@ -140,7 +140,8 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
         }}
         onDeleted={() => navigate(`/o/${c.org_slug}`)}
       />
-      <QuickLog
+      <StepModal
+        kind="past"
         open={logging}
         orgId={c.org_id}
         contacts={people.data}

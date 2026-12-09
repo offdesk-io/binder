@@ -11,15 +11,17 @@ import { PeoplePage } from './PeoplePage'
 
 afterEach(() => localStorage.clear())
 
-const a = org({ id: 1, name: 'Acme', slug: 'acme', status: 'lead' })
+const a = org({ id: 1, name: 'Acme', slug: 'acme', status: 'lead', owner_email: 'rui@example.com' })
+const rita = org({ id: 14, name: 'Rita Example', slug: 'rita', kind: 'referrer', status: 'active', owner_email: 'ana@example.com' })
 const marta = keyPerson({ id: 8, name: 'Marta Example', role: 'Head of ops', org_name: 'Acme', org_slug: 'acme' })
 const ritaPerson = keyPerson({
-  id: 9, name: 'Rita Example', connector: false, org_name: 'Rita Example', org_slug: 'rita',
+  id: 9, org_id: 14, name: 'Rita Example', connector: false, org_name: 'Rita Example', org_slug: 'rita',
   referrer: { id: 14, slug: 'rita', name: 'Rita Example', status: 'active' },
 })
 const THIS_YEAR = new Date().getFullYear()
 const peopleRoutes = {
   'GET /api/orgs?kind=lead': () => [a],
+  'GET /api/orgs': () => [a, rita],
   'GET /api/people': () => [marta, ritaPerson],
   [`GET /api/thanks?year=${THIS_YEAR}`]: () => [{ person: marta, thanks: null }],
   [`GET /api/thanks?year=${THIS_YEAR - 1}`]: () => [{ person: marta, thanks: thanks({ contact_id: 8, year: THIS_YEAR - 1, sent_on: `${THIS_YEAR - 1}-12-20` }) }],
@@ -34,8 +36,7 @@ test('People lists the key people, and the view switch reads People and Thanks',
   expect(view.getAllByRole('radio').map((r) => r.textContent)).toEqual(['People', 'Thanks'])
   expect(view.getByRole('radio', { name: 'People' })).toHaveAttribute('aria-checked', 'true')
   expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
-  // People have no owner yet: Handled by is in its place, off.
-  expect(screen.getByRole('button', { name: 'Handled by' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Handled by' })).toBeEnabled()
   expect(screen.getByRole('button', { name: '+ Add new' })).toBeEnabled()
   expect(calls.map((c) => c.key)).not.toContain('GET /api/orgs?kind=people')
 })
@@ -48,6 +49,23 @@ test('the People filter box narrows by name, role or organisation', async () => 
   await user.type(screen.getByRole('searchbox', { name: 'Filter people' }), 'ops')
   expect(screen.queryByRole('link', { name: 'Rita Example' })).toBeNull()
   expect(screen.getByRole('link', { name: 'Marta Example' })).toBeInTheDocument()
+})
+
+test('Handled by filters people by the owner of their organisation, and the choice is remembered', async () => {
+  const user = userEvent.setup()
+  stubFetch(peopleRoutes)
+  const first = renderApp(<PeoplePage />, '/people')
+  await screen.findByRole('link', { name: 'Marta Example' })
+  await user.click(screen.getByRole('button', { name: 'Handled by' }))
+  await user.click(screen.getByRole('menuitemradio', { name: 'Me' }))
+  expect(screen.queryByRole('link', { name: 'Marta Example' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Rita Example' })).toBeInTheDocument()
+  expect(localStorage.getItem('binder.owner')).toBe('ana@example.com')
+  // Another page of the same device opens on the same choice.
+  first.unmount()
+  renderApp(<PeoplePage />, '/people')
+  expect(await screen.findByRole('link', { name: 'Rita Example' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Marta Example' })).toBeNull()
 })
 
 test('Thanks shows this year, offers the two before, and the choice of view is remembered', async () => {

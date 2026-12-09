@@ -6,9 +6,13 @@ import { useUrlState } from './useUrlState'
 /** '' is everyone, 'none' is organisations without an owner, anything else is an owner's email. */
 export type OwnerValue = string
 
-/** The owner filter in the address, as ?owner=. Changing it replaces the entry, so Back leaves the page rather than stepping through filters. */
+/** Where the owner choice is kept per device, so it follows the person from page to page. */
+export const OWNER_KEY = 'binder.owner'
+
+/** The owner filter in the address, as ?owner=, and remembered per device. An owner in the address wins and becomes the
+ * remembered one. Changing it replaces the entry, so Back leaves the page rather than stepping through filters. */
 export function useOwnerFilter(): [OwnerValue, (v: OwnerValue) => void] {
-  return useUrlState<OwnerValue>('owner', '')
+  return useUrlState<OwnerValue>('owner', '', { remember: OWNER_KEY })
 }
 
 /** The organisations (or things belonging to one) that one owner choice stands for. */

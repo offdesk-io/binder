@@ -5,6 +5,8 @@ import { afterEach, vi } from 'vitest'
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  // Choices kept per device, such as the owner filter, never reach the next test.
+  localStorage.clear()
 })
 
 // jsdom has no matchMedia. Every test sees the desktop layout unless it stubs this.

@@ -4,6 +4,10 @@ import type { Org } from '../api/types'
 import { useNewOrg } from '../app/newOrg'
 import { FilterBar } from '../components/FilterBar'
 import { OrgDrawer } from '../components/OrgDrawer'
+import { api } from '../api/endpoints'
+import { useSession } from '../app/session'
+import { ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
+import { useApi } from '../lib/useApi'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 import { usePathChoice, useUrlState, useUrlText } from '../lib/useUrlState'
 import { PEOPLE_VIEW } from '../lib/views'
@@ -15,6 +19,10 @@ import { ThanksView, years } from './people/ThanksView'
 export function PeoplePage() {
   const [peopleMode, choosePeopleMode] = usePathChoice(PEOPLE_VIEW)
   const [findPeople, setFindPeople] = useUrlText()
+  const { meta, me } = useSession()
+  const [owner, setOwner] = useOwnerFilter()
+  // A person has no owner, their organisation does, so the organisations load alongside.
+  const orgs = useApi(() => api.orgs(), [])
   const yearOptions = years().map(String)
   const [yearText, setYear] = useUrlState<string>('year', yearOptions[0], { values: yearOptions })
   const year = Number(yearText)
@@ -28,7 +36,7 @@ export function PeoplePage() {
   }
   const add = useNewOrg(created)
   const thanks = peopleMode === 'thanks'
-  // People have no owner yet, so Handled by shows and waits; the Thanks view has nothing to filter by text.
+  // The Thanks view has nothing to filter by text or owner.
 
   return (
     <div className="tn-stack">
@@ -43,9 +51,9 @@ export function PeoplePage() {
           )}
         </>}
         find={thanks ? '' : findPeople} onFind={setFindPeople} noun="people" findDisabled={thanks}
-        owner={{ value: '', onChange: () => {}, options: [{ value: '', label: 'Anyone' }], disabled: true }}
+        owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data ?? [], me.email, owner, meta.owners), disabled: thanks }}
         onAdd={() => add({ kind: 'referrer' })} />
-      {thanks ? <ThanksView key={loads} year={year} /> : <PeopleView key={loads} find={findPeople} />}
+      {thanks ? <ThanksView key={loads} year={year} /> : <PeopleView key={loads} find={findPeople} owner={owner} orgs={orgs.data ?? undefined} />}
       <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={() => {}} onDeleted={() => {}} />
     </div>
   )

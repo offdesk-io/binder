@@ -184,7 +184,8 @@ test('a finished Bench task joins the timeline, linked to Bench', async () => {
   page()
   expect(await screen.findByRole('link', { name: 'Kickoff deck' })).toHaveAttribute('href', 'https://bench.example.com/#!board=work!task=bb0001')
   expect(screen.getByText(/Finished in Bench:/)).toBeInTheDocument()
-  expect(screen.getByText('· 1 Nov 2026')).toBeInTheDocument()
+  expect(screen.getByText('1 Nov 2026')).toBeInTheDocument()
+  expect(screen.getByText('Bench')).toBeInTheDocument()
 })
 
 test('with Bench off the Work section is not shown and Work is not asked for', async () => {

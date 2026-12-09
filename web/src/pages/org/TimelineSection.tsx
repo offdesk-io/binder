@@ -1,9 +1,9 @@
-import { Alert, Button, ColumnEmpty } from '@tiagopedras/tenon'
+import { Alert, Button, ColumnEmpty, Tag } from '@tiagopedras/tenon'
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { Contact, TimelineInteraction, TimelineItem } from '../../api/types'
 import { useSession } from '../../app/session'
-import { ColourDot } from '../../components/ColourTag'
+import { ColourTag } from '../../components/ColourTag'
 import { Loading } from '../../components/Loading'
 import { StepEntry } from '../../components/StepEntry'
 import { stageColour } from '../../lib/colour'
@@ -51,15 +51,27 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
           <ol className="tn-custom-rows">
             {items.data.slice(0, limit ?? items.data.length).map((i) =>
               i.kind === 'status' ? (
-                <li key={`s${i.id}`} className="tn-custom-muted">
-                  <ColourDot colour={stageColour(i.to_status)} /> {statusLine(i.from_status, i.to_status)}{' '}
-                  <span className="tn-custom-entry-meta">· {ownerName(owners, i.by_email)} · {day(i.at)}</span>
+                <li key={`s${i.id}`}>
+                  <StepEntry
+                    kind="past"
+                    type={null}
+                    tag={<ColourTag colour={stageColour(i.to_status)}>Stage</ColourTag>}
+                    at={i.at}
+                    meta={ownerName(owners, i.by_email)}
+                    text={statusLine(i.from_status, i.to_status)}
+                  />
                 </li>
               ) : i.kind === 'bench' ? (
-                <li key={`b${i.id}`} className="tn-custom-muted">
-                  Finished in Bench: <a href={safeHref(i.url) ?? undefined} target="_blank" rel="noopener noreferrer">{i.title}</a>{' '}
+                <li key={`b${i.id}`}>
                   {/* at is the done day at midnight UTC: show that day, whatever the browser's zone */}
-                  <span className="tn-custom-entry-meta">· {day(i.at.slice(0, 10))}</span>
+                  <StepEntry
+                    kind="past"
+                    type={null}
+                    tag={<Tag>Bench</Tag>}
+                    at={i.at.slice(0, 10)}
+                    meta={i.by_email ? ownerName(owners, i.by_email) : undefined}
+                    text={<>Finished in Bench: <a href={safeHref(i.url) ?? undefined} target="_blank" rel="noopener noreferrer">{i.title}</a></>}
+                  />
                 </li>
               ) : (
                 <li key={`i${i.id}`} id={`i-${i.id}`}>

@@ -29,8 +29,10 @@ test('a status line names who made it, in full when they are on the team and by 
   })
   const two = [status(1, 'rui@example.com'), status(2, 'old.hand@example.com')]
   renderApp(<TimelineSection items={{ ...loaded, data: two }} contacts={[]} onEdit={() => {}} />)
-  expect(screen.getByText(/· Rui ·/)).toBeInTheDocument()
-  expect(screen.getByText(/· old\.hand ·/)).toBeInTheDocument()
+  expect(screen.getByText(/^Rui$/)).toBeInTheDocument()
+  expect(screen.getByText('old.hand')).toBeInTheDocument()
+  expect(screen.getAllByText('Stage')).toHaveLength(2)
+  expect(screen.getAllByText('Moved from Lead to Contacted')).toHaveLength(2)
 })
 
 test('without a limit every entry shows and there is no link', () => {

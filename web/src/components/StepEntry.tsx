@@ -12,6 +12,8 @@ interface Props {
   type: string | null
   /** A next step's due day (`YYYY-MM-DD`, or null), or the moment a past step happened (ISO). */
   at?: string | null
+  /** A tag of its own, in place of the type's (a stage change, a Bench task). */
+  tag?: ReactNode
   /** Leaves the date out, where the day is already the column the card sits in. */
   hideDate?: boolean
   /** `09:30`, or left out. */
@@ -47,9 +49,9 @@ interface Props {
 /** One step, planned or logged, as the Next steps list, the Timeline and the contact page show it: a column for the
  * tick (empty on a past step, so the two line up), then the type, date, time, people, meta and Edit on one line, and
  * the text under it. */
-export function StepEntry({ kind, type, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onClick, overdue, compact, className, openKey }: Props) {
+export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onClick, overdue, compact, className, openKey }: Props) {
   const line = [people.length > 0 ? people.join(', ') : '', meta ?? ''].filter(Boolean).join(' · ')
-  const tag = type ? <ColourTag colour={typeColour(type)}>{label(type)}</ColourTag> : null
+  const tag = ownTag ?? (type ? <ColourTag colour={typeColour(type)}>{label(type)}</ColourTag> : null)
   const tick = kind === 'next' && onDone && (
     <input type="checkbox" className="tn-custom-event-check" checked={false} disabled={doneDisabled}
       aria-label={doneLabel ?? 'Mark done'} onChange={onDone} />

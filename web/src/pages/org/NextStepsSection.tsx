@@ -1,0 +1,73 @@
+import { Alert, Button, ColumnEmpty } from '@tiagopedras/tenon'
+import { useState } from 'react'
+import { ApiError } from '../../api/client'
+import { api } from '../../api/endpoints'
+import type { Contact, Org, Step } from '../../api/types'
+import { StepEntry } from '../../components/StepEntry'
+import { saveErrorText } from '../../lib/forms'
+import { timeSpan } from '../../lib/format'
+import { Section } from './Section'
+
+interface Props {
+  org: Org
+  contacts?: Contact[]
+  /** Opens the form on a new next step. */
+  onAdd: () => void
+  /** Opens the form on this step. */
+  onEdit: (step: Step) => void
+  /** After a tick, so the record and the timeline are loaded again. The record's next step may have moved. */
+  onChanged: () => void
+}
+
+/** The record's next steps, the next one first, above the Timeline. A tick logs a step into the history and the next
+ * one comes up; Edit opens it in the form and Add opens the form on a new one. */
+export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged }: Props) {
+  const [error, setError] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const names = new Map(contacts.map((c) => [c.id, c.name]))
+
+  async function tick(s: Step) {
+    if (busy) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      await api.stepDone(s.id, { updated_at: s.updated_at })
+    } catch (e) {
+      // A 409 means the step changed since the record loaded: the reload shows it as it is now.
+      if (!(e instanceof ApiError && e.status === 409)) setError(saveErrorText(e))
+    } finally {
+      setBusy(false)
+      onChanged()
+    }
+  }
+
+  return (
+    <Section id="next-steps" title="Next steps" action={<Button size="sm" variant="primary" onClick={onAdd}>Add</Button>}>
+      {error && <Alert tone="error">{error}</Alert>}
+      {org.steps.length === 0 ? (
+        <ColumnEmpty boxed>No next steps.</ColumnEmpty>
+      ) : (
+        <ol className="tn-custom-rows" aria-label="Next steps">
+          {org.steps.map((s, n) => (
+            <li key={s.id}>
+              <StepEntry
+                kind="next"
+                type={s.type}
+                at={s.due}
+                time={s.start_time ? timeSpan(s.start_time, s.duration_minutes) : undefined}
+                meta={n === 0 ? 'Next' : 'Planned'}
+                people={s.contact_ids.map((id) => names.get(id)).filter((x): x is string => !!x)}
+                text={s.text || <span className="tn-custom-faint">No words yet</span>}
+                onDone={() => void tick(s)}
+                doneDisabled={busy || !s.text.trim()}
+                doneLabel={`Mark done: ${s.text || 'step'}`}
+                onEdit={() => onEdit(s)}
+                editLabel={`Edit step: ${s.text || 'step'}`}
+              />
+            </li>
+          ))}
+        </ol>
+      )}
+    </Section>
+  )
+}

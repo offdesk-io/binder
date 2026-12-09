@@ -1,5 +1,5 @@
 import { Alert, Button, ColumnEmpty } from '@tiagopedras/tenon'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { Contact, TimelineInteraction, TimelineItem } from '../../api/types'
 import { useSession } from '../../app/session'
@@ -20,13 +20,11 @@ interface Props {
   limit?: number
   /** Where "Show all" goes when a limit hides entries. */
   moreHref?: string
-  /** A Log button in the section's heading row (the drawer's; the page has its own). */
-  onLog?: () => void
-  /** The planned steps, drawn above the log (PlannedSteps). */
-  planned?: ReactNode
+  /** An Add button in the section's heading row, for a past step. */
+  onAdd?: () => void
 }
 
-export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLog, planned }: Props) {
+export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAdd }: Props) {
   const { owners } = useSession().meta
   const names = new Map(contacts.map((c) => [c.id, c.name]))
   const { hash } = useLocation()
@@ -40,9 +38,8 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLo
     <Section
       id="timeline"
       title="Timeline"
-      action={onLog && <Button size="sm" variant="primary" onClick={onLog}>Log</Button>}
+      action={onAdd && <Button size="sm" variant="primary" onClick={onAdd}>Add</Button>}
     >
-      {planned}
       {items.error ? (
         <Alert tone="error">{items.error.message}</Alert>
       ) : !items.data ? (

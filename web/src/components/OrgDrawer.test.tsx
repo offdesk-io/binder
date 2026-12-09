@@ -29,7 +29,7 @@ test('a slug loads the organisation into a drawer named after it', async () => {
   expect(screen.getByText('Retail')).toBeInTheDocument()
 })
 
-test('Edit and Open page sit in the drawer head, Log in the Timeline heading; the stage slider is at the top of the body', async () => {
+test('Edit and Open page sit in the drawer head, Add in the Next steps and Timeline headings; the stage slider is at the top of the body', async () => {
   stubFetch(routes)
   renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
   const dialog = await screen.findByRole('dialog', { name: 'Acme' })
@@ -44,9 +44,11 @@ test('Edit and Open page sit in the drawer head, Log in the Timeline heading; th
   }
   expect(within(body).queryByRole('link', { name: 'Open page' })).toBeNull()
   expect(within(head).queryByRole('button', { name: 'Status' })).toBeNull()
-  expect(within(head).queryByRole('button', { name: 'Log' })).toBeNull()
-  const timeline = body.querySelector('#timeline') as HTMLElement
-  expect(within(timeline).getByRole('button', { name: 'Log' }).closest('summary')).not.toBeNull()
+  expect(within(head).queryByRole('button', { name: 'Add' })).toBeNull()
+  for (const id of ['#next-steps', '#timeline']) {
+    const section = body.querySelector(id) as HTMLElement
+    expect(within(section).getByRole('button', { name: 'Add' }).closest('summary')).not.toBeNull()
+  }
   const stage = within(body).getByRole('slider', { name: 'Status' })
   expect(stage).toHaveAttribute('aria-valuetext', 'Lead')
   expect(body.querySelector('.tenon-drawer-section')!.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
@@ -62,11 +64,12 @@ test('type, handler and website are fields in Overview, with no meta line above'
   expect(screen.queryByText(/handled by/)).toBeNull()
 })
 
-test('Log in the head opens the log form owned by the detail', async () => {
+test('Add in the Timeline heading opens the form owned by the detail, on a past step', async () => {
   const user = userEvent.setup()
   stubFetch(routes)
   renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
-  await user.click(await screen.findByRole('button', { name: 'Log' }))
+  const heading = await screen.findByRole('heading', { level: 3, name: 'Timeline' })
+  await user.click(within(heading.closest('details')!).getByRole('button', { name: 'Add' }))
   expect(await screen.findByLabelText(/What happened/)).toBeInTheDocument()
 })
 

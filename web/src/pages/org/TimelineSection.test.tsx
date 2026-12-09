@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { expect, test, vi } from 'vitest'
 import type { TimelineItem } from '../../api/types'
 import type { Loaded } from '../../lib/useApi'
 import { renderApp } from '../../test/render'
@@ -38,11 +39,11 @@ test('without a limit every entry shows and there is no link', () => {
   expect(screen.queryByRole('link', { name: /Show all/ })).toBeNull()
 })
 
-test('the planned steps go above the log, and show while nothing is logged', () => {
-  renderApp(<TimelineSection items={{ ...loaded, data: [] }} contacts={[]} onEdit={() => {}} planned={<p>Planned here</p>} />)
-  const planned = screen.getByText('Planned here')
-  const empty = screen.getByText('Nothing logged yet.')
-  expect(planned.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+test('an Add button in the heading row asks to add a past step', async () => {
+  const onAdd = vi.fn()
+  renderApp(<TimelineSection items={{ ...loaded, data: [] }} contacts={[]} onEdit={() => {}} onAdd={onAdd} />)
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Add' }))
+  expect(onAdd).toHaveBeenCalledTimes(1)
 })
 
 test('a logged step names who logged it, in full when they are on the team and by email otherwise', () => {

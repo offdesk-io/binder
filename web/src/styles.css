@@ -199,7 +199,6 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-step { display: flex; align-items: flex-start; gap: var(--tenon-dimension-100); min-width: 0; }
 .tn-custom-step > .tn-custom-entry { flex: 1 1 auto; }
 .tn-custom-step-lead { flex: none; width: 1rem; }
-.tn-custom-step--click { cursor: pointer; }
 .tn-custom-step-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tenon-dimension-100); }
 
 /* A fixed action bar at the foot of the organisation page on a phone. */
@@ -415,27 +414,27 @@ a.tenon-button:hover { text-decoration: none; }
 /* Calendar. Only a logged interaction before today fades to grey; everything else is the one blue, so what still
  * needs attention stands out. Items are told apart by their words. */
 .tn-custom-month { display: flex; gap: var(--tenon-dimension-050); }
-.tn-custom-event-row { display: flex; align-items: flex-start; gap: var(--tenon-dimension-050); width: 100%; min-width: 0; }
 .tn-custom-event-check { flex: none; margin: var(--tenon-dimension-075) 0 0; cursor: pointer; }
-/* One wrapping line: the parts run on, with a > between what it is, the organisation and its text. */
+/* A calendar item is the step card on the one blue. */
 .tn-custom-event {
-  display: block; width: 100%; min-width: 0; padding: var(--tenon-dimension-075);
-  border: 0; border-radius: var(--tenon-radius-default); cursor: pointer; text-align: left;
-  font: inherit; font-size: var(--tenon-typography-size-sm); overflow-wrap: anywhere;
+  position: relative; width: 100%; padding: var(--tenon-dimension-075); border-radius: var(--tenon-radius-default); cursor: pointer;
+  font-size: var(--tenon-typography-size-sm); overflow-wrap: anywhere;
   background: var(--tenon-background-info); color: var(--tenon-text-on-info);
 }
-.tn-custom-event-row > .tn-custom-event { flex: 1 1 0; width: auto; }
 .tn-custom-event:hover .tn-custom-event-org { text-decoration: underline; }
-.tn-custom-event:focus-visible { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 2px; }
-.tn-custom-event-past { background: var(--tenon-background-neutral); color: var(--tenon-text-subtle); }
-/* The Next step label and Overdue are pills. Next step is neutral, Overdue red. */
-.tn-custom-event-pill {
-  margin-right: var(--tenon-dimension-050); padding: 0 var(--tenon-dimension-050);
-  font-size: var(--tenon-typography-size-xs); font-weight: 700; border-radius: var(--tenon-radius-full);
-  background: var(--tenon-background-neutral); color: var(--tenon-text-default);
+/* The organisation's name is the card's button, stretched over all of it; the tick sits above it. */
+.tn-custom-event-open {
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer;
 }
-.tn-custom-event-overdue { background: var(--tenon-background-error); color: var(--tenon-text-on-error); }
-.tn-custom-event-time { margin-right: var(--tenon-dimension-050); font-variant-numeric: tabular-nums; }
+.tn-custom-event-open::after { content: ''; position: absolute; inset: 0; border-radius: var(--tenon-radius-default); }
+.tn-custom-event-open:focus-visible { outline: none; }
+.tn-custom-event-open:focus-visible::after { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 2px; }
+.tn-custom-event .tn-custom-event-check { position: relative; z-index: 1; }
+.tn-custom-event-past { background: var(--tenon-background-neutral); color: var(--tenon-text-subtle); }
+.tn-custom-event-overdue {
+  padding: 0 var(--tenon-dimension-050); font-size: var(--tenon-typography-size-xs); font-weight: 700;
+  border-radius: var(--tenon-radius-full); background: var(--tenon-background-error); color: var(--tenon-text-on-error);
+}
 .tn-custom-event-org { font-weight: 700; }
 /* The phone's dated list: each day's name over its items. Today's name is in the accent. */
 .tn-custom-day { display: flex; flex-direction: column; gap: var(--tenon-dimension-075); }

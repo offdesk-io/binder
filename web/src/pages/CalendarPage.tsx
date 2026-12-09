@@ -8,7 +8,8 @@ import { useSession } from '../app/session'
 import { CalendarFeeds } from '../components/CalendarFeeds'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
-import { clock, label, onDay, todayIso } from '../lib/format'
+import { StepEntry } from '../components/StepEntry'
+import { clock, onDay, todayIso } from '../lib/format'
 import { dayName, monthDays, monthName, monthOf, shiftMonth } from '../lib/months'
 import { openInPlace } from '../lib/openInPlace'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
@@ -43,35 +44,28 @@ type Finish = (item: CalendarItem) => void
 /** The time shown first on a card: when a logged interaction happened, or a next step's start time. */
 const itemTime = (i: CalendarItem) => i.start_time ?? clock(i.at)
 
-/** One thing on a day, as one wrapping line: Overdue and the time of day first when there are any (a logged
- * interaction, or a next step with a start time), then what it is (Next step, or the interaction's type), the organisation, and its text.
- * Only a logged interaction before today is faded. A next step the API marks overdue says so, and every next step
- * starts with a checkbox that marks it done, beside the card's button. */
+/** One thing on a day, drawn as the step card: a tick on a next step (an empty slot on a logged one), then the type
+ * tag, the time of day when there is one, the organisation and the text. The day is the column it sits in, so the
+ * card leaves the date out. A next step the API marks overdue says so. Only a logged interaction before today is
+ * faded. A click anywhere on the card opens the record. */
 function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: string; onOpen: Open; onDone: Finish }) {
   const step = item.kind === 'next_step'
   const past = !step && item.date < today
-  const time = itemTime(item)
-  const sep = <span className="tn-custom-event-sep" aria-hidden="true"> &gt; </span>
-  const card = (
-    <button type="button" className={past ? 'tn-custom-event tn-custom-event-past' : 'tn-custom-event'}
-      data-org-open={item.org_slug} onClick={() => onOpen(item.org_slug)}>
-      {item.overdue && <span className="tn-custom-event-pill tn-custom-event-overdue">Overdue</span>}
-      {time && <span className="tn-custom-event-time">{time}</span>}
-      {step
-        ? <span className="tn-custom-event-pill tn-custom-event-label">Next step</span>
-        : <span className="tn-custom-event-label">{label(item.type ?? '')}</span>}
-      {sep}
-      <span className="tn-custom-event-org">{item.org_name}</span>
-      {item.text && <>{sep}<span className="tn-custom-event-text">{item.text}</span></>}
-    </button>
-  )
-  if (!step) return card
   return (
-    <div className="tn-custom-event-row">
-      <input type="checkbox" className="tn-custom-event-check" checked={false}
-        aria-label={`Mark done: ${item.org_name}`} onChange={() => onDone(item)} />
-      {card}
-    </div>
+    <StepEntry
+      kind={step ? 'next' : 'past'}
+      type={item.type}
+      hideDate
+      time={itemTime(item)}
+      overdue={item.overdue}
+      org={{ name: item.org_name, slug: item.org_slug }}
+      text={item.text}
+      className={past ? 'tn-custom-event tn-custom-event-past' : 'tn-custom-event'}
+      openKey={item.org_slug}
+      onClick={() => onOpen(item.org_slug)}
+      onDone={step ? () => onDone(item) : undefined}
+      doneLabel={`Mark done: ${item.org_name}`}
+    />
   )
 }
 

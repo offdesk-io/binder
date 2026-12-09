@@ -50,7 +50,7 @@ function routes(more: Record<string, () => unknown> = {}) {
   })
 }
 
-const entry = async (name: string) => (await screen.findByText(name)).closest('button')!
+const entry = async (name: string) => (await screen.findByText(name)).closest('article')!
 
 test('only a logged event before today is faded', async () => {
   routes()
@@ -70,31 +70,33 @@ test('items say what they are, and only an overdue next step says Overdue', asyn
   expect(screen.getAllByText('Overdue')).toHaveLength(1)
 })
 
-test('each card is one line: the time first on a logged item, then what it is, the organisation and its text', async () => {
+test('each card reads as the step card: the overdue marker, the type tag, the time, the organisation and the text', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
-  expect((await entry('Today Co')).textContent).toMatch(/^\d\d:\d\dMeeting > Today Co > Talked$/)
-  expect((await entry('Soon Co')).textContent).toBe('Next step > Soon Co > Send it')
-  expect((await entry('Late Co')).textContent).toBe('OverdueNext step > Late Co > Send it')
+  expect((await entry('Today Co')).textContent).toMatch(/^Meeting\d\d:\d\dToday CoTalked$/)
+  expect((await entry('Soon Co')).textContent).toBe('Next stepSoon CoSend it')
+  expect((await entry('Late Co')).textContent).toBe('OverdueNext stepLate CoSend it')
 })
 
-test('a next step with a start time shows it first, as a logged item does', async () => {
+test('a next step with a start time shows it after its tag, as a logged item does', async () => {
   stubFetch({
     [MONTH]: () => ({ ...FEED, items: [step({ id: 6, org_id: 6, date: '2026-12-15', org_name: 'Timed Co', org_slug: 'timed', start_time: '14:30', duration_minutes: 60 })] }),
     'GET /api/orgs': () => [org()],
   })
   renderApp(<CalendarPage />, '/calendar')
-  expect((await entry('Timed Co')).textContent).toBe('14:30Next step > Timed Co > Send it')
+  expect((await entry('Timed Co')).textContent).toBe('Next step14:30Timed CoSend it')
 })
 
-test('a next step has a checkbox beside its card, and a logged item has none', async () => {
+test('a next step has a checkbox in its card, and a logged item has an empty slot of the same width', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
   const card = await entry('Soon Co')
   const box = screen.getByRole('checkbox', { name: 'Mark done: Soon Co' })
-  expect(card.contains(box)).toBe(false)
-  expect(box.parentElement).toBe(card.parentElement)
+  expect(card.contains(box)).toBe(true)
   expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+  const past = await entry('Past Co')
+  expect(past.querySelector('.tn-custom-step-lead')).toBeEmptyDOMElement()
+  expect(card.querySelector('.tn-custom-step-lead')).not.toBeEmptyDOMElement()
 })
 
 test('ticking a next step marks it done with the updated_at it came with, then reloads the calendar', async () => {
@@ -225,7 +227,8 @@ test('clicking an item opens the organisation in the drawer', async () => {
   const user = userEvent.setup()
   const calls = routes({ 'GET /api/orgs/by-slug/late': () => new Promise(() => {}) })
   renderApp(<CalendarPage />, '/calendar')
-  await user.click(await entry('Late Co'))
+  // The organisation's name is the card's button, stretched over it by CSS.
+  await user.click(within(await entry('Late Co')).getByRole('button', { name: 'Late Co' }))
   expect(await screen.findByRole('dialog')).toBeInTheDocument()
   expect(calls.map((c) => c.key)).toContain('GET /api/orgs/by-slug/late')
 })

@@ -8,7 +8,7 @@ import { PlannedSteps } from './PlannedSteps'
 
 const step = (s: Partial<Step> = {}): Step => ({
   id: 4, org_id: 1, type: 'call', text: 'Call Bo', due: '2026-12-05', created_at: AT, updated_at: AT,
-  updated_by: 'ana@example.com', start_time: null, duration_minutes: null, ...s,
+  updated_by: 'ana@example.com', start_time: null, duration_minutes: null, contact_ids: [], ...s,
 })
 
 const two = () => org({ next_step: 'Call Bo', next_step_due: '2026-12-05',

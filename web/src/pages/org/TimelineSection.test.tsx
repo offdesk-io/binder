@@ -44,3 +44,13 @@ test('the planned steps go above the log, and show while nothing is logged', () 
   const empty = screen.getByText('Nothing logged yet.')
   expect(planned.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
+
+test('a logged step names who logged it, in full when they are on the team and by email otherwise', () => {
+  const log = (id: number, by_email: string): TimelineItem => ({
+    kind: 'interaction', id, org_id: 1, at: '2026-11-10T12:00:00+00:00', type: 'call', summary: `Call ${id}`, next_step: null,
+    next_step_due: null, contact_ids: [], by_email,
+  } as unknown as TimelineItem)
+  renderApp(<TimelineSection items={{ ...loaded, data: [log(1, 'rui@example.com'), log(2, 'old.hand@example.com')] }} contacts={[]} onEdit={() => {}} />)
+  expect(screen.getByText(/· Rui$|^Rui$/)).toBeInTheDocument()
+  expect(screen.getByText('old.hand')).toBeInTheDocument()
+})

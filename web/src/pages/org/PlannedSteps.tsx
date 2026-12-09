@@ -2,11 +2,10 @@ import { Alert, Button, Field } from '@tiagopedras/tenon'
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
-import type { Org, Step } from '../../api/types'
+import type { Contact, Org, Step } from '../../api/types'
 import { useSession } from '../../app/session'
-import { ColourTag, DueDate } from '../../components/ColourTag'
+import { StepEntry } from '../../components/StepEntry'
 import { ConfirmDelete } from '../../components/ConfirmDelete'
-import { typeColour } from '../../lib/colour'
 import { changed, saveErrorText } from '../../lib/forms'
 import { label, timeSpan } from '../../lib/format'
 
@@ -113,7 +112,8 @@ function StepForm({ orgId, step, onDone, onCancel }: { orgId: number; step?: Ste
 /** The record's planned steps, the next one first, above the log in the Timeline. A tick logs a step into the
  * history and the next one comes up; Edit changes or deletes one, and Plan a step adds one. After any change the record
  * and the timeline are loaded again (`onChanged`), since the record's next step may have moved. */
-export function PlannedSteps({ org, onChanged }: { org: Org; onChanged: () => void }) {
+export function PlannedSteps({ org, contacts = [], onChanged }: { org: Org; contacts?: Contact[]; onChanged: () => void }) {
+  const names = new Map(contacts.map((c) => [c.id, c.name]))
   const [editing, setEditing] = useState<'new' | number>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -148,20 +148,20 @@ export function PlannedSteps({ org, onChanged }: { org: Org; onChanged: () => vo
               {editing === s.id ? (
                 <StepForm orgId={org.id} step={s} onDone={done} onCancel={() => setEditing(undefined)} />
               ) : (
-                <div className="tn-custom-step-row">
-                  <input type="checkbox" className="tn-custom-event-check" checked={false} disabled={busy || !s.text.trim()}
-                    aria-label={`Mark done: ${s.text || 'step'}`} onChange={() => void run(() => api.stepDone(s.id, { updated_at: s.updated_at }))} />
-                  <div className="tn-custom-entry">
-                    <div className="tn-cluster">
-                      <ColourTag colour={typeColour(s.type)}>{label(s.type)}</ColourTag>
-                      {s.due && <DueDate due={s.due} />}
-                      {s.start_time && <span className="tenon-caption">{timeSpan(s.start_time, s.duration_minutes)}</span>}
-                      <span className="tenon-caption tn-custom-entry-meta">{n === 0 ? 'Next' : 'Planned'}</span>
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(s.id)} aria-label={`Edit step: ${s.text || 'step'}`}>Edit</Button>
-                    </div>
-                    <p className="tenon-body tn-custom-body">{s.text || <span className="tn-custom-faint">No words yet</span>}</p>
-                  </div>
-                </div>
+                <StepEntry
+                  kind="next"
+                  type={s.type}
+                  at={s.due}
+                  time={s.start_time ? timeSpan(s.start_time, s.duration_minutes) : undefined}
+                  meta={n === 0 ? 'Next' : 'Planned'}
+                  people={s.contact_ids.map((id) => names.get(id)).filter((x): x is string => !!x)}
+                  text={s.text || <span className="tn-custom-faint">No words yet</span>}
+                  onDone={() => void run(() => api.stepDone(s.id, { updated_at: s.updated_at }))}
+                  doneDisabled={busy || !s.text.trim()}
+                  doneLabel={`Mark done: ${s.text || 'step'}`}
+                  onEdit={() => setEditing(s.id)}
+                  editLabel={`Edit step: ${s.text || 'step'}`}
+                />
               )}
             </li>
           ))}

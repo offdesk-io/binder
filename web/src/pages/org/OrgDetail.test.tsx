@@ -348,7 +348,7 @@ test('typing again with the warning showing, Mark done warns again and marks not
 
 test('in the drawer, ticking a planned step reloads the record and the timeline', async () => {
   const user = userEvent.setup()
-  const step = { id: 4, org_id: 1, type: 'call', text: 'Call Bo', due: null, start_time: null, duration_minutes: null, created_at: AT, updated_at: AT, updated_by: 'ana@example.com' }
+  const step = { id: 4, org_id: 1, type: 'call', text: 'Call Bo', due: null, start_time: null, duration_minutes: null, contact_ids: [], created_at: AT, updated_at: AT, updated_by: 'ana@example.com' }
   let loads = 0
   const calls = stubFetch({
     ...detailRoutes,

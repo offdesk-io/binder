@@ -81,7 +81,7 @@ test('the timeline mixes logs and status changes', async () => {
   page()
   expect(await screen.findByText('Talked budgets')).toBeInTheDocument()
   expect(screen.getByText('Moved from Lead to Contacted')).toBeInTheDocument()
-  expect(await screen.findByText(/with Bo/)).toBeInTheDocument()
+  expect(await screen.findByText(/Bo · Ana/)).toBeInTheDocument()
 })
 
 const conflict = (current: unknown) =>

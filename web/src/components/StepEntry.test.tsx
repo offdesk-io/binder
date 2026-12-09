@@ -1,0 +1,35 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test, vi } from 'vitest'
+import { renderApp } from '../test/render'
+import { StepEntry } from './StepEntry'
+
+const base = { type: 'call', people: [] as string[], meta: 'Rui', text: 'Intro call' }
+
+test('a past step shows its day, time, people and who logged it on one line, the text under it, and no tick', () => {
+  renderApp(<StepEntry {...base} kind="past" at="2026-11-10T09:30:00" time="09:30" people={['Bo', 'Cy']} />)
+  const article = screen.getByRole('article')
+  expect(article).toHaveTextContent(/Call.*10 Nov 2026.*09:30.*Bo, Cy · Rui/)
+  expect(screen.getByText('Intro call')).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox')).toBeNull()
+})
+
+test('a next step has a tick, a due date and the Next label, and its tick and Edit are their own clicks', async () => {
+  const user = userEvent.setup()
+  const [done, edit, click] = [vi.fn(), vi.fn(), vi.fn()]
+  renderApp(<StepEntry {...base} kind="next" at="2026-12-05" meta="Next" onDone={done} doneLabel="Mark done: x" onEdit={edit} editLabel="Edit x" onClick={click} />)
+  expect(screen.getByRole('article')).toHaveTextContent(/Call.*5 Dec 2026.*Next/)
+  await user.click(screen.getByRole('checkbox', { name: 'Mark done: x' }))
+  await user.click(screen.getByRole('button', { name: 'Edit x' }))
+  expect(done).toHaveBeenCalledTimes(1)
+  expect(edit).toHaveBeenCalledTimes(1)
+  expect(click).not.toHaveBeenCalled()
+  await user.click(screen.getByText('Intro call'))
+  expect(click).toHaveBeenCalledTimes(1)
+})
+
+test('an old step keeps its Next line, and an organisation can be named and linked', () => {
+  renderApp(<StepEntry {...base} kind="past" at="2026-11-10T09:30:00" next={{ text: 'Send rates', due: '2026-11-20' }} org={{ name: 'Acme', slug: 'acme' }} />)
+  expect(screen.getByText(/Next: Send rates/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', '/o/acme')
+})

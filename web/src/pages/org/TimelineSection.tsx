@@ -4,10 +4,10 @@ import { Link, useLocation } from 'react-router-dom'
 import type { Contact, TimelineInteraction, TimelineItem } from '../../api/types'
 import { useSession } from '../../app/session'
 import { ColourDot } from '../../components/ColourTag'
-import { InteractionEntry } from '../../components/InteractionEntry'
 import { Loading } from '../../components/Loading'
+import { StepEntry } from '../../components/StepEntry'
 import { stageColour } from '../../lib/colour'
-import { day, label, safeHref, statusLine } from '../../lib/format'
+import { clock, day, label, safeHref, statusLine } from '../../lib/format'
 import { ownerName } from '../../lib/owners'
 import type { Loaded } from '../../lib/useApi'
 import { Section } from './Section'
@@ -66,15 +66,17 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onLo
                 </li>
               ) : (
                 <li key={`i${i.id}`} id={`i-${i.id}`}>
-                  <InteractionEntry
+                  <StepEntry
+                    kind="past"
                     type={i.type}
                     at={i.at}
-                    by={i.by_email}
-                    summary={i.summary}
-                    next_step={i.next_step}
-                    next_step_due={i.next_step_due}
+                    time={clock(i.at)}
+                    meta={ownerName(owners, i.by_email)}
+                    text={i.summary}
+                    next={i.next_step ? { text: i.next_step, due: i.next_step_due } : undefined}
                     people={i.contact_ids.map((id) => names.get(id)).filter((n): n is string => !!n)}
-                    action={<Button size="sm" variant="ghost" onClick={() => onEdit(i)} aria-label={`Edit ${label(i.type)} on ${day(i.at)}`}>Edit</Button>}
+                    onEdit={() => onEdit(i)}
+                    editLabel={`Edit ${label(i.type)} on ${day(i.at)}`}
                   />
                 </li>
               ),

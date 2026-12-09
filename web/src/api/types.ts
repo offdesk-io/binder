@@ -77,6 +77,8 @@ export interface Step {
   start_time: string | null
   /** The length in minutes; 60 when a time is set without one, null without a time. */
   duration_minutes: number | null
+  /** People of the organisation the step is with, sorted. */
+  contact_ids: number[]
   created_at: string
   updated_at: string
   updated_by: string
@@ -392,6 +394,7 @@ export interface StepInput {
   due?: string | null
   start_time?: string | null
   duration_minutes?: number | null
+  contact_ids?: number[]
 }
 
 export interface StepPatch {
@@ -401,6 +404,7 @@ export interface StepPatch {
   due?: string | null
   start_time?: string | null
   duration_minutes?: number | null
+  contact_ids?: number[]
 }
 
 /** Ticks a planned step, against its own updated_at. */

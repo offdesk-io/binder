@@ -165,7 +165,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     timeline.reload()
     reloadOrg() // the next step may have moved
   }
-  const planned = <PlannedSteps org={org} onChanged={afterStep} />
+  const planned = <PlannedSteps org={org} contacts={contacts.data} onChanged={afterStep} />
   const afterLog = () => {
     setLog(undefined)
     timeline.reload()

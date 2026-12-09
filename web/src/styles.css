@@ -198,8 +198,11 @@ a.tenon-button:hover { text-decoration: none; }
 /* Planned steps, above the log in the Timeline: a tick, then the step as an entry. A rule under them parts the plan
    from the history. */
 .tn-custom-planned { padding-bottom: var(--tenon-dimension-150); margin-bottom: var(--tenon-dimension-150); border-bottom: var(--tenon-dimension-012) solid var(--tenon-stroke-subtle); }
-.tn-custom-step-row { display: flex; align-items: flex-start; gap: var(--tenon-dimension-100); min-width: 0; }
-.tn-custom-step-row > .tn-custom-entry { flex: 1 1 auto; }
+/* One step, planned or logged: a column for the tick (empty on a logged one, so both line up), then the entry. */
+.tn-custom-step { display: flex; align-items: flex-start; gap: var(--tenon-dimension-100); min-width: 0; }
+.tn-custom-step > .tn-custom-entry { flex: 1 1 auto; }
+.tn-custom-step-lead { flex: none; width: 1rem; }
+.tn-custom-step--click { cursor: pointer; }
 .tn-custom-step-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tenon-dimension-100); }
 
 /* A fixed action bar at the foot of the organisation page on a phone. */

@@ -42,7 +42,7 @@ test('without a limit every entry shows and there is no link', () => {
 test('an Add button in the heading row asks to add a past step', async () => {
   const onAdd = vi.fn()
   renderApp(<TimelineSection items={{ ...loaded, data: [] }} contacts={[]} onEdit={() => {}} onAdd={onAdd} />)
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Add' }))
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Add past step' }))
   expect(onAdd).toHaveBeenCalledTimes(1)
 })
 

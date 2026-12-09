@@ -63,17 +63,13 @@ function kindSteps(kind: Kind) {
  * and only if it differs from the record. Shows the record's value again when the save is refused. While a save is
  * running, this field's or another's (`busy`), the field stays open, and the latest value typed is saved once it
  * ends, against the record that save brought back. A new record never replaces typing that has not been sent. */
-function SaveField({ label: name, hint, type, value, busy, locked, onSave, onUnsaved }: {
+function SaveField({ label: name, hint, type, value, busy, onSave }: {
   label: string
   hint?: string
   type?: 'date'
   value: string
   busy?: boolean
-  /** Closed to typing, while something else is about to replace the value. */
-  locked?: boolean
   onSave: (value: string) => Promise<unknown>
-  /** Told whether what is in the field differs from the record. */
-  onUnsaved?: (unsaved: boolean) => void
 }) {
   const [draft, setDraft] = useState(value)
   const [queued, setQueued] = useState<string>()
@@ -107,8 +103,6 @@ function SaveField({ label: name, hint, type, value, busy, locked, onSave, onUns
       setRunning(false)
     }
   }
-  const unsaved = queued !== undefined || draft.trim() !== value.trim()
-  useEffect(() => { onUnsaved?.(unsaved) }, [unsaved])
   // Once nothing is saving, the waiting value goes, through this render's commit (the new record and its updated_at).
   useEffect(() => {
     if (queued === undefined || busy || running) return
@@ -120,7 +114,6 @@ function SaveField({ label: name, hint, type, value, busy, locked, onSave, onUns
       label={name}
       hint={hint}
       type={type}
-      disabled={locked}
       value={draft}
       onChange={(e) => {
         setDraft(e.target.value)

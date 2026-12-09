@@ -116,7 +116,7 @@ export function CalendarPage() {
   const show = (next: string) => keep('month', next, thisMonth)
 
   const reload = () => { feed.reload(); orgs.reload() }
-  // A next step's checkbox does the drawer's Mark done. No undo: the log entry can be edited in the timeline. A 409
+  // A next step's checkbox ticks it done, as in the record's Next steps. No undo: the log entry can be edited in the timeline. A 409
   // means the record changed since the page loaded, so the reload shows what it is now.
   const [failed, setFailed] = useState<string>()
   const [marking, setMarking] = useState(false)

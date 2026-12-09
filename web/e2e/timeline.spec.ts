@@ -13,7 +13,7 @@ test('next steps added on the record page are ticked into the history, and the n
   // A later dated step goes after it, an undated one last, and an earlier one first.
   for (const [text, type, due] of [['Book the workshop', 'Meeting', '2030-01-20'], ['Ask for a referral', 'Note', ''],
     ['Call Bo first', 'Call', '2030-01-05']]) {
-    await section.getByRole('button', { name: 'Add', exact: true }).click()
+    await section.getByRole('button', { name: 'Add next step' }).click()
     await expect(dialog.getByRole('radio', { name: 'Next step' })).toBeChecked()
     await dialog.getByLabel("What's next").fill(text)
     await dialog.getByRole('radio', { name: type }).click()
@@ -38,7 +38,7 @@ test('next steps added on the record page are ticked into the history, and the n
   await expect(steps.getByRole('listitem')).toHaveCount(2)
 
   // A past step from the Timeline's own Add.
-  await timeline.getByRole('button', { name: 'Add', exact: true }).click()
+  await timeline.getByRole('button', { name: 'Add past step' }).click()
   await expect(dialog.getByRole('radio', { name: 'Past step' })).toBeChecked()
   await dialog.getByLabel('What happened').fill('Met at the fair')
   await dialog.getByRole('button', { name: 'Save' }).click()

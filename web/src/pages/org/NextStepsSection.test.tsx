@@ -23,14 +23,14 @@ test('with no steps there is no list, only the empty line and the Add button', (
   renderApp(<NextStepsSection org={org()} {...props} />)
   expect(screen.queryByRole('list')).toBeNull()
   expect(screen.getByText('No next steps.')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Add next step' })).toBeInTheDocument()
 })
 
 test('Add and Edit hand over to the form', async () => {
   const user = userEvent.setup()
   const [onAdd, onEdit] = [vi.fn(), vi.fn()]
   renderApp(<NextStepsSection org={two()} {...props} onAdd={onAdd} onEdit={onEdit} />)
-  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await user.click(screen.getByRole('button', { name: 'Add next step' }))
   expect(onAdd).toHaveBeenCalledTimes(1)
   await user.click(screen.getByRole('button', { name: 'Edit step: Send the deck' }))
   expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }))

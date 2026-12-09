@@ -42,7 +42,7 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
   }
 
   return (
-    <Section id="next-steps" title="Next steps" action={<Button size="sm" variant="primary" onClick={onAdd}>Add</Button>}>
+    <Section id="next-steps" title="Next steps" action={<Button size="sm" variant="primary" onClick={onAdd} aria-label="Add next step">Add</Button>}>
       {error && <Alert tone="error">{error}</Alert>}
       {org.steps.length === 0 ? (
         <ColumnEmpty boxed>No next steps.</ColumnEmpty>

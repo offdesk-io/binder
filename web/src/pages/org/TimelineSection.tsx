@@ -38,7 +38,7 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
     <Section
       id="timeline"
       title="Timeline"
-      action={onAdd && <Button size="sm" variant="primary" onClick={onAdd}>Add</Button>}
+      action={onAdd && <Button size="sm" variant="primary" onClick={onAdd} aria-label="Add past step">Add</Button>}
     >
       {items.error ? (
         <Alert tone="error">{items.error.message}</Alert>

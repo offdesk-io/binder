@@ -44,10 +44,10 @@ test('Edit and Open page sit in the drawer head, Add in the Next steps and Timel
   }
   expect(within(body).queryByRole('link', { name: 'Open page' })).toBeNull()
   expect(within(head).queryByRole('button', { name: 'Status' })).toBeNull()
-  expect(within(head).queryByRole('button', { name: 'Add' })).toBeNull()
+  expect(within(head).queryByRole('button', { name: /^Add/ })).toBeNull()
   for (const id of ['#next-steps', '#timeline']) {
     const section = body.querySelector(id) as HTMLElement
-    expect(within(section).getByRole('button', { name: 'Add' }).closest('summary')).not.toBeNull()
+    expect(within(section).getByRole('button', { name: id === '#timeline' ? 'Add past step' : 'Add next step' }).closest('summary')).not.toBeNull()
   }
   const stage = within(body).getByRole('slider', { name: 'Status' })
   expect(stage).toHaveAttribute('aria-valuetext', 'Lead')
@@ -69,7 +69,7 @@ test('Add in the Timeline heading opens the form owned by the detail, on a past 
   stubFetch(routes)
   renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
   const heading = await screen.findByRole('heading', { level: 3, name: 'Timeline' })
-  await user.click(within(heading.closest('details')!).getByRole('button', { name: 'Add' }))
+  await user.click(within(heading.closest('details')!).getByRole('button', { name: 'Add past step' }))
   expect(await screen.findByLabelText(/What happened/)).toBeInTheDocument()
 })
 

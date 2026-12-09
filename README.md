@@ -408,7 +408,9 @@ Actions address, and the shared Meetings one. A person never receives anyone els
   with a `start_time` is timed for its `duration_minutes` in BINDER_TZ, one without is all-day, and a logged meeting
   is one hour from when it happened. Title `Meeting: <Org>: <text>`.
 
-Events have stable UIDs (`step-<id>@binder`, `interaction-<id>@binder`) and the calendars ask to be refreshed every
+Feed links and the record links inside the feeds are built from `BINDER_PUBLIC_URL` (for example
+`https://os.offdesk.io/binder`, so a feed is at `https://os.offdesk.io/binder/feeds/<token>.ics`). Without it they
+use the request's own Host header, which a caller can set, so the server sets it. Events have stable UIDs (`step-<id>@binder`, `interaction-<id>@binder`) and the calendars ask to be refreshed every
 15 minutes. Changing the secret changes every address.
 
 ### Feed items

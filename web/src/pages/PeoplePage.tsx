@@ -53,7 +53,7 @@ export function PeoplePage() {
         find={thanks ? '' : findPeople} onFind={setFindPeople} noun="people" findDisabled={thanks}
         owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data ?? [], me.email, owner, meta.owners), disabled: thanks }}
         onAdd={() => add({ kind: 'referrer' })} />
-      {thanks ? <ThanksView key={loads} year={year} /> : <PeopleView key={loads} find={findPeople} owner={owner} orgs={orgs.data ?? undefined} />}
+      {thanks ? <ThanksView key={loads} year={year} /> : <PeopleView key={loads} find={findPeople} owner={owner} orgs={orgs.data ?? undefined} orgsError={orgs.error ?? undefined} />}
       <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={() => {}} onDeleted={() => {}} />
     </div>
   )

@@ -41,13 +41,14 @@ export function peopleByOwner(people: KeyPerson[], orgs: Org[], value: OwnerValu
 const HEADS = ['Name', 'Role', 'Organisation', 'Last contact', 'Introduced', 'Reach']
 
 /** The People view of the pipeline: every key person, A to Z, with one tap to reach them. `find` is the page's
- * filter box, `owner` its Handled by choice, read against `orgs` (undefined while they load). */
-export function PeopleView({ find, owner = '', orgs }: { find: string; owner?: OwnerValue; orgs?: Org[] }) {
+ * filter box, `owner` its Handled by choice, read against `orgs` (undefined while they load, or failed with `orgsError`). */
+export function PeopleView({ find, owner = '', orgs, orgsError }: { find: string; owner?: OwnerValue; orgs?: Org[]; orgsError?: Error }) {
   const phone = useIsPhone()
   const people = useApi(() => api.people(), [])
 
   if (people.error) return <Alert tone="error">{people.error.message}</Alert>
   // A person is read against their organisation's owner, so with an owner chosen the organisations are waited for.
+  if (owner && orgsError) return <Alert tone="error">{orgsError.message}</Alert>
   if (!people.data || (owner && !orgs)) return <Loading />
   const rows = peopleByOwner(people.data, orgs ?? [], owner).filter((p) => matchesPerson(p, find))
   if (rows.length === 0) {

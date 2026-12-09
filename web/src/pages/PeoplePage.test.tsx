@@ -68,6 +68,13 @@ test('Handled by filters people by the owner of their organisation, and the choi
   expect(screen.queryByRole('link', { name: 'Marta Example' })).toBeNull()
 })
 
+test('with an owner chosen and the organisations failing, People shows the error rather than loading forever', async () => {
+  const { 'GET /api/orgs': _orgs, ...withoutOrgs } = peopleRoutes
+  stubFetch(withoutOrgs)
+  renderApp(<PeoplePage />, '/people?owner=ana%40example.com')
+  expect(await screen.findByRole('alert')).toHaveTextContent('No stub for GET /api/orgs')
+})
+
 test('Thanks shows this year, offers the two before, and the choice of view is remembered', async () => {
   const user = userEvent.setup()
   const calls = stubFetch(peopleRoutes)

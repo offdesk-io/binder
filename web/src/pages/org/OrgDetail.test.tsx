@@ -278,9 +278,13 @@ test('the Next step fields are closed while Mark done is on its way', async () =
   expect(screen.getByLabelText('Next step')).toBeDisabled()
   expect(screen.getByLabelText('Next step due')).toBeDisabled()
   answer(org())
-  await waitFor(() => expect(screen.getByLabelText('Next step')).toBeEnabled())
+  // The field opens one render before it shows the new record's value (the value is copied in an effect), so wait
+  // for both together.
+  await waitFor(() => {
+    expect(screen.getByLabelText('Next step')).toBeEnabled()
+    expect(screen.getByLabelText('Next step')).toHaveValue('')
+  })
   expect(screen.getByLabelText('Next step due')).toBeEnabled()
-  expect(screen.getByLabelText('Next step')).toHaveValue('')
 })
 
 test('a record arriving from another save leaves unsent typing in the Next step field', async () => {

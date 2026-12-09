@@ -11,7 +11,7 @@ def escape(text: str) -> str:
     """A TEXT value: backslash, semicolon, comma and line breaks escaped, other control characters dropped."""
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = "".join(c for c in text if c == "\n" or ord(c) >= 32)
-    return text.replace("\\", "\\\\").replace(";", "\;").replace(",", "\\,").replace("\n", "\\n")
+    return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def fold(line: str) -> List[str]:

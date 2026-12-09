@@ -196,12 +196,12 @@ def test_deleting_the_record_deletes_its_steps(client, org):
     assert o["steps"] == []
 
 
-def test_the_calendar_reads_the_first_step(client, org):
+def test_the_calendar_lists_every_step(client, org):
     _add(client, org, "Follow up", due="2026-12-20")
     _add(client, org, "Call Bo", due="2026-12-05")
     items = client.get("/api/calendar?from=2026-12-01&to=2026-12-31").json()["items"]
     steps = [i for i in items if i["kind"] == "next_step"]
-    assert [(i["text"], i["date"]) for i in steps] == [("Call Bo", "2026-12-05")]
+    assert [(i["text"], i["date"]) for i in steps] == [("Call Bo", "2026-12-05"), ("Follow up", "2026-12-20")]
 
 
 def _timed(client, org, **extra):

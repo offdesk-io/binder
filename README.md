@@ -451,20 +451,22 @@ a status change can share an `id`.
 - **Calendar** (`/api/calendar?from=&to=`): the Calendar page. `from` and `to`
   are `YYYY-MM-DD`, both included, at most 366 days apart, in the years 1900 to
   2999; anything else is 422. Days are days in `BINDER_TZ`. The answer is
-  `today` (the date now there), `items` and `undated`. `items` holds every
-  organisation's next step whose `next_step_due` is in the range (`kind`
-  `next_step`, `id` the organisation's, `type` and `at` null) and every
-  interaction that happened in it (`kind` `interaction`, `id` the
-  interaction's, with its `type` and `at`), on records of every kind. Each has
-  `date` (its day), `text` (the next step, which can be null, or the summary),
-  `org_id`, `org_name`, `org_slug`, `owner_email` (the organisation's) and
-  `updated_at` (the organisation's on a next step, the interaction's own on an
-  interaction: what a change to it must send back) and
-  `overdue` (bool: true for a next step due before today, unless its record is
+  `today` (the date now there), `items` and `undated`. `items` holds one item
+  per planned step whose `due` is in the range (`kind` `next_step`, `id` the
+  step's, with its `type`, `text`, `start_time`, `duration_minutes` and
+  `contact_ids`; `at` null) and every interaction that happened in it (`kind`
+  `interaction`, `id` the interaction's, with its `type` and `at`), on records
+  of every kind. Each has `date` (its day), `text`, `org_id`, `org_name`,
+  `org_slug`, `owner_email` (the organisation's) and `updated_at` (the step's
+  own, or the interaction's own: what a change to it must send back) and
+  `overdue` (bool: true for a step due before today, unless its record is
   a lead still in `lead`, or is `lost`, `parked` or `dropped`; the page labels
-  those Overdue, and fades only interactions before today).
+  those Overdue, and fades only interactions before today). `undated` lists
+  every step with no due date, by organisation name A to Z, with the
+  organisation's fields and the step's `id`, `type`, `text`, `contact_ids` and
+  `updated_at`.
   On a desktop the page drags a card to another day, past days included: a next
-  step does `PATCH /api/orgs/{id}` with `next_step_due`, a logged interaction
+  step does `PATCH /api/steps/{id}` with `due`, a logged interaction
   `PATCH /api/interactions/{id}` with `happened_at` on the new day at the same
   time of day; both send the item's `updated_at`. The phone's list does not drag.
   Oldest day first, next steps before interactions, then by time and name.

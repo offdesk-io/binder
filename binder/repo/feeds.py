@@ -222,19 +222,25 @@ def trends(conn: sqlite3.Connection, since: Optional[str] = None, by: str = "day
     }
 
 
+def _step_contacts(conn: sqlite3.Connection, step_id: int) -> List[int]:
+    return [c[0] for c in conn.execute(
+        "SELECT contact_id FROM step_contacts WHERE step_id = ? ORDER BY contact_id", (step_id,))]
+
+
 def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[str] = None,
              tz: str = "Europe/Lisbon") -> Dict[str, Any]:
     """What sits on each day from `since` to `until` (YYYY-MM-DD, both included,
-    days in `tz`): every organisation's next step due then, and every interaction
-    that happened then, on records of every kind. `items` are oldest day first,
-    next steps before interactions on a day, then by time and name. `overdue` is
-    true for a next step due before today on a record not in NOT_CHASED.
-    `start_time` and `duration_minutes` are the first step's, null on an interaction and on a step with no time.
-    `updated_at` is the organisation's on a next step (what "done" or a new due
-    date must send back) and the interaction's own on an interaction (what a new
-    date must send back). `undated`
-    lists every next step with no due date, A to Z, whatever the range. `today`
-    is the date now in `tz`, so the page and the server agree on what is past."""
+    days in `tz`): every planned step due then, one item per step, and every
+    interaction that happened then, on records of every kind. `items` are oldest
+    day first, next steps before interactions on a day, then by time and name.
+    A next step (`kind` `next_step`) has the step's own `id`, `type`, `text`,
+    `start_time`, `duration_minutes`, `contact_ids` and `updated_at` (what "done"
+    or a new due date must send back), and `overdue`: true when it is due before
+    today on a record not in NOT_CHASED. An interaction has its own `id`,
+    `type`, `at` and `updated_at`, and is never overdue. `undated` lists every
+    step with no due date the same way (without `kind`, `date`, `at` and the
+    time), by organisation name A to Z, whatever the range. `today` is the date
+    now in `tz`, so the page and the server agree on what is past."""
     first, last = datetime.date.fromisoformat(since), datetime.date.fromisoformat(until)
     if first.year < 1900 or last.year > 2999:
         raise Invalid("The calendar covers the years 1900 to 2999")
@@ -251,16 +257,14 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
 
     org = "o.id AS org_id, o.name AS org_name, o.slug AS org_slug, o.owner_email"
     items = []  # type: List[Dict[str, Any]]
+    step_cols = "s.id, s.type, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at"
     for r in conn.execute(
-            "SELECT %s, o.status, o.next_step, o.next_step_due, o.updated_at, "
-            "(SELECT s.start_time FROM steps s WHERE s.org_id = o.id ORDER BY s.due IS NULL, s.due, s.id LIMIT 1) "
-            "AS start_time, "
-            "(SELECT s.duration_minutes FROM steps s WHERE s.org_id = o.id ORDER BY s.due IS NULL, s.due, s.id LIMIT 1) "
-            "AS duration_minutes FROM organisations o WHERE o.next_step_due BETWEEN ? AND ?" % org, (since, until)):
+            "SELECT %s, %s, o.status FROM steps s JOIN organisations o ON o.id = s.org_id "
+            "WHERE s.due BETWEEN ? AND ?" % (org, step_cols), (since, until)):
         d = dict(r)
-        due, step, status = d.pop("next_step_due"), d.pop("next_step"), d.pop("status")
-        items.append(dict(d, kind="next_step", id=d["org_id"], date=due, text=step, type=None, at=None,
-                          updated_at=d.pop("updated_at"), overdue=due < today and status not in NOT_CHASED))
+        due, status = d.pop("due"), d.pop("status")
+        items.append(dict(d, kind="next_step", date=due, at=None, contact_ids=_step_contacts(conn, d["id"]),
+                          overdue=due < today and status not in NOT_CHASED))
     for r in conn.execute(
             "SELECT %s, i.id, i.type, i.summary, i.happened_at, i.updated_at FROM interactions i "
             "JOIN organisations o ON o.id = i.org_id WHERE i.happened_at >= ? AND i.happened_at < ?" % org,
@@ -272,10 +276,12 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
                           duration_minutes=None, overdue=False))
     items.sort(key=lambda x: (x["date"], x["kind"] != "next_step", x["start_time"] or "", x["at"] or "",
                               x["org_name"].lower(), x["id"]))
-    undated = [dict(r) for r in conn.execute(
-        "SELECT %s, o.next_step AS text FROM organisations o "
-        "WHERE o.next_step_due IS NULL AND trim(coalesce(o.next_step, '')) <> '' "
-        "ORDER BY o.name COLLATE NOCASE, o.id" % org)]
+    undated = []
+    for r in conn.execute(
+            "SELECT %s, s.id, s.type, s.text, s.updated_at FROM steps s JOIN organisations o ON o.id = s.org_id "
+            "WHERE s.due IS NULL ORDER BY o.name COLLATE NOCASE, o.id, s.id" % org):
+        d = dict(r)
+        undated.append(dict(d, contact_ids=_step_contacts(conn, d["id"])))
     return {"today": today, "items": items, "undated": undated}
 
 

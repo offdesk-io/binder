@@ -224,7 +224,7 @@ def test_trends_of_nothing_are_zero_in_every_bucket(client):
     assert out["buckets"] == ["2026-11-09", "2026-11-10", "2026-11-11"]
     assert out["leads"] == {"won": [0, 0, 0], "forward": [0, 0, 0]}
     assert out["introducers"] == {"partner": [0, 0, 0], "referrer": [0, 0, 0]}
-    assert out["interactions"] == {k: [0, 0, 0] for k in ("total", "call", "email", "meeting", "note")}
+    assert out["interactions"] == {k: [0, 0, 0] for k in ("total", "call", "email", "meeting", "message", "note")}
 
 
 def test_trends_with_no_data_and_no_since_are_today(client):
@@ -256,7 +256,7 @@ def test_trends_count_interactions_of_every_kind_by_type(client):
                         json={"type": type_, "summary": "x", "happened_at": "2026-11-10T10:00:00+00:00"})
         assert r.status_code == 201, r.text
     out = feeds.trends(db(client), since="2026-11-10", today="2026-11-10")
-    assert out["interactions"] == {"total": [4], "call": [1], "email": [2], "meeting": [1], "note": [0]}
+    assert out["interactions"] == {"total": [4], "call": [1], "email": [2], "meeting": [1], "message": [0], "note": [0]}
 
 
 def test_trends_days_are_days_in_the_configured_zone(client, org):

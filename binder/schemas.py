@@ -143,14 +143,34 @@ def has_words(v: Optional[str]) -> Optional[str]:
     return v
 
 
+def clock_time(v: Optional[str]) -> Optional[str]:
+    """HH:MM, 24 hours, in the team's time zone."""
+    if v is None:
+        return v
+    if not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", v):
+        raise ValueError("must be a time like 14:30")
+    return v
+
+
+def minutes(v: Optional[int]) -> Optional[int]:
+    if v is not None and not 1 <= v <= 1440:
+        raise ValueError("must be between 1 and 1440 minutes")
+    return v
+
+
 class StepCreate(_Body):
-    """A planned step. Its type is one of the interaction types, a note unless given."""
+    """A planned step. Its type is one of the interaction types, a note unless given. `start_time` and
+    `duration_minutes` (60 when a time is given without one) only go with a `due` date."""
     type: str = "note"
     text: str = Field(min_length=1, max_length=1000)
     due: Optional[str] = None
+    start_time: Optional[str] = None
+    duration_minutes: Optional[int] = None
 
     _text = field_validator("text")(has_words)
     _due = field_validator("due")(iso_date)
+    _time = field_validator("start_time")(clock_time)
+    _mins = field_validator("duration_minutes")(minutes)
 
 
 class StepPatch(_Body):
@@ -158,10 +178,14 @@ class StepPatch(_Body):
     type: Optional[str] = None
     text: Optional[str] = Field(default=None, min_length=1, max_length=1000)
     due: Optional[str] = None
+    start_time: Optional[str] = None
+    duration_minutes: Optional[int] = None
 
     _required = field_validator("type", "text")(not_null)
     _text = field_validator("text")(has_words)
     _due = field_validator("due")(iso_date)
+    _time = field_validator("start_time")(clock_time)
+    _mins = field_validator("duration_minutes")(minutes)
 
 
 class StepDone(_Body):

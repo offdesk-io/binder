@@ -3,7 +3,7 @@ the timeline and gives back the organisation, whose next step may now be the one
 
 import sqlite3
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from ..auth import Identity, guard
 from ..db import get_db
@@ -25,8 +25,8 @@ def patch_step(step_id: int, body: StepPatch, db: sqlite3.Connection = Depends(g
 
 
 @router.post("/steps/{step_id}/done")
-def step_done(step_id: int, body: StepDone, db: sqlite3.Connection = Depends(get_db), who: Identity = Depends(guard)):
-    return interactions.step_done(db, step_id, body.updated_at, who.by)
+def step_done(step_id: int, body: StepDone, request: Request, db: sqlite3.Connection = Depends(get_db), who: Identity = Depends(guard)):
+    return interactions.step_done(db, step_id, body.updated_at, who.by, request.app.state.settings.tz)
 
 
 @router.delete("/steps/{step_id}", status_code=204)

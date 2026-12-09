@@ -26,7 +26,7 @@ happened last time; and to write down what was just done.
 - **Changing details.** `binder.edit_org` changes an organisation's details (give only what changes, with
   the `updated_at` you read); `binder.edit_contact` changes a contact's, by their id, including `preferred_channel` (whatsapp, email, linkedin or phone, or null to clear it). A referrer is a person and the rest are companies, so
   an organisation's kind cannot change between the two; add a new record of the right kind instead.
-- **Log what happened.** After a call, an email, a meeting or anything worth keeping, call
+- **Log what happened.** After a call, an email, a meeting, a message (WhatsApp, LinkedIn and the like) or anything worth keeping, call
   `binder.log` with a short factual summary, the contacts it was with (their ids) and the next step
   if there is one. Write what was said and agreed, not your opinion of it.
 - **Next steps.** An organisation can have several planned steps; the next step is the first of them

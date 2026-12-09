@@ -8,18 +8,28 @@ import { ColourTag, DueDate } from '../../components/ColourTag'
 import { ConfirmDelete } from '../../components/ConfirmDelete'
 import { typeColour } from '../../lib/colour'
 import { changed, saveErrorText } from '../../lib/forms'
-import { label } from '../../lib/format'
+import { label, timeSpan } from '../../lib/format'
 
 interface StepFormState {
   type: string
   text: string
   due: string
+  time: string
+  minutes: string
 }
 
-const stepForm = (s: Step | undefined, type: string): StepFormState =>
-  ({ type: s?.type ?? type, text: s?.text ?? '', due: s?.due ?? '' })
+const DEFAULT_MINUTES = '60'
 
-const stepBody = (f: StepFormState) => ({ type: f.type, text: f.text.trim(), due: f.due || null })
+const stepForm = (s: Step | undefined, type: string): StepFormState =>
+  ({ type: s?.type ?? type, text: s?.text ?? '', due: s?.due ?? '', time: s?.start_time ?? '',
+     minutes: String(s?.duration_minutes ?? DEFAULT_MINUTES) })
+
+/** Only a meeting carries a time and a length. */
+const stepBody = (f: StepFormState) => {
+  const timed = f.type === 'meeting' && f.time !== ''
+  return { type: f.type, text: f.text.trim(), due: f.due || null, start_time: timed ? f.time : null,
+           duration_minutes: timed ? Number(f.minutes) || null : null }
+}
 
 /** Adds a planned step, or changes or deletes one (`step`). Gives the form back to the list once saved. On a 409 it
  * loads the step as it is now. */
@@ -43,7 +53,8 @@ function StepForm({ orgId, step, onDone, onCancel }: { orgId: number; step?: Ste
         const diff = changed(stepBody(stepForm(base, 'note')), stepBody(form))
         if (Object.keys(diff).length > 0) await api.patchStep(base.id, { ...diff, updated_at: base.updated_at })
       } else {
-        await api.addStep(orgId, stepBody(form))
+        const { start_time, duration_minutes, ...body } = stepBody(form)
+        await api.addStep(orgId, start_time ? { ...body, start_time, duration_minutes } : body)
       }
       onDone()
     } catch (err) {
@@ -83,6 +94,13 @@ function StepForm({ orgId, step, onDone, onCancel }: { orgId: number; step?: Ste
         </Field>
         <Field label="Due" type="date" value={form.due} onChange={(e) => setForm((f) => ({ ...f, due: e.target.value }))} />
       </div>
+      {form.type === 'meeting' && (
+        <div className="tn-custom-step-fields">
+          <Field label="Time" type="time" value={form.time} onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))} />
+          <Field label="Length (minutes)" type="number" min={1} max={1440} step={5} value={form.minutes}
+            onChange={(e) => setForm((f) => ({ ...f, minutes: e.target.value }))} />
+        </div>
+      )}
       <div className="tn-cluster">
         <Button size="sm" variant="primary" type="submit" disabled={busy}>{base ? 'Save' : 'Add'}</Button>
         <Button size="sm" variant="secondary" onClick={onCancel}>Cancel</Button>
@@ -137,6 +155,7 @@ export function PlannedSteps({ org, onChanged }: { org: Org; onChanged: () => vo
                     <div className="tn-cluster">
                       <ColourTag colour={typeColour(s.type)}>{label(s.type)}</ColourTag>
                       {s.due && <DueDate due={s.due} />}
+                      {s.start_time && <span className="tenon-caption">{timeSpan(s.start_time, s.duration_minutes)}</span>}
                       <span className="tenon-caption tn-custom-entry-meta">{n === 0 ? 'Next' : 'Planned'}</span>
                       <Button size="sm" variant="ghost" onClick={() => setEditing(s.id)} aria-label={`Edit step: ${s.text || 'step'}`}>Edit</Button>
                     </div>

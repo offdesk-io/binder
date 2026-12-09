@@ -202,3 +202,104 @@ def test_the_calendar_reads_the_first_step(client, org):
     items = client.get("/api/calendar?from=2026-12-01&to=2026-12-31").json()["items"]
     steps = [i for i in items if i["kind"] == "next_step"]
     assert [(i["text"], i["date"]) for i in steps] == [("Call Bo", "2026-12-05")]
+
+
+def _timed(client, org, **extra):
+    body = {"text": "Workshop", "type": "meeting", "due": "2026-12-20"}
+    body.update(extra)
+    return client.post("/api/orgs/%d/steps" % org["id"], json=body)
+
+
+def test_message_is_a_step_and_an_interaction_type(client, org):
+    s = _add(client, org, "Ping Bo on WhatsApp", type_="message")
+    assert s["type"] == "message"
+    assert "message" in client.get("/api/meta").json()["interaction_types"]
+    r = client.post("/api/orgs/%d/interactions" % org["id"], json={"type": "message", "summary": "Pinged Bo"})
+    assert r.status_code == 201 and r.json()["type"] == "message"
+
+
+def test_a_step_has_no_time_unless_given_one(client, org):
+    s = _add(client, org, "Call Bo", due="2026-12-05")
+    assert (s["start_time"], s["duration_minutes"]) == (None, None)
+
+
+def test_a_time_gets_an_hour_unless_a_length_is_given(client, org):
+    s = _timed(client, org, start_time="14:30")
+    assert s.status_code == 201, s.text
+    assert (s.json()["start_time"], s.json()["duration_minutes"]) == ("14:30", 60)
+    s = _timed(client, org, start_time="09:00", duration_minutes=45)
+    assert (s.json()["start_time"], s.json()["duration_minutes"]) == ("09:00", 45)
+
+
+def test_time_and_length_are_validated(client, org):
+    for body, text in (({"start_time": "14:30", "due": None}, "start_time needs a due date"),
+                       ({"duration_minutes": 30}, "duration_minutes needs a start_time")):
+        r = _timed(client, org, **body)
+        assert r.status_code == 422, (body, r.text)
+        assert text in r.text
+    for body in ({"start_time": "25:00"}, {"start_time": "2pm"}, {"start_time": "14:30", "duration_minutes": 0},
+                 {"start_time": "14:30", "duration_minutes": 1441}):
+        assert _timed(client, org, **body).status_code == 422, body
+
+
+def test_a_patch_changes_the_time_and_clearing_it_or_the_date_clears_the_length(client, org):
+    s = _timed(client, org, start_time="14:30", duration_minutes=45).json()
+    r = client.patch("/api/steps/%d" % s["id"], json={"updated_at": s["updated_at"], "start_time": "16:00"})
+    assert r.status_code == 200, r.text
+    assert (r.json()["start_time"], r.json()["duration_minutes"]) == ("16:00", 45)
+    r2 = client.patch("/api/steps/%d" % s["id"], json={"updated_at": r.json()["updated_at"], "duration_minutes": 90})
+    assert r2.json()["duration_minutes"] == 90
+    r3 = client.patch("/api/steps/%d" % s["id"], json={"updated_at": r2.json()["updated_at"], "start_time": None})
+    assert (r3.json()["start_time"], r3.json()["duration_minutes"]) == (None, None)
+    r4 = client.patch("/api/steps/%d" % s["id"], json={"updated_at": r3.json()["updated_at"], "start_time": "10:00"})
+    r5 = client.patch("/api/steps/%d" % s["id"], json={"updated_at": r4.json()["updated_at"], "due": None})
+    assert r5.status_code == 200, r5.text
+    assert (r5.json()["due"], r5.json()["start_time"], r5.json()["duration_minutes"]) == (None, None, None)
+    r6 = client.patch("/api/steps/%d" % s["id"], json={"updated_at": r5.json()["updated_at"], "start_time": "10:00"})
+    assert r6.status_code == 422
+
+
+def test_ticking_a_timed_meeting_logs_it_at_that_day_and_time_in_lisbon(client, org):
+    # 14:30 in Lisbon in December is UTC, and in July an hour earlier in UTC.
+    winter = _timed(client, org, start_time="14:30").json()
+    summer = _timed(client, org, start_time="14:30", due="2026-07-20", text="Summer workshop").json()
+    for s in (winter, summer):
+        assert client.post("/api/steps/%d/done" % s["id"], json={"updated_at": s["updated_at"]}).status_code == 200
+    logged = {i["summary"]: i for i in _logged(client, org)}
+    assert logged["Done: Workshop"]["happened_at"] == "2026-12-20T14:30:00.000000+00:00"
+    assert logged["Done: Workshop"]["type"] == "meeting"
+    assert logged["Done: Summer workshop"]["happened_at"] == "2026-07-20T13:30:00.000000+00:00"
+
+
+def test_ticking_a_step_without_a_time_logs_it_now(client, org):
+    s = _add(client, org, "Call Bo", due="2020-01-01", type_="call")
+    assert client.post("/api/steps/%d/done" % s["id"], json={"updated_at": s["updated_at"]}).status_code == 200
+    assert _logged(client, org)[0]["happened_at"] > "2026-01-01"
+
+
+def test_marking_the_next_step_done_uses_its_time_too(client, org):
+    s = _timed(client, org, start_time="09:15")
+    o = _org(client, org)
+    r = client.post("/api/orgs/%d/next-step/done" % org["id"], json={"updated_at": o["updated_at"]})
+    assert r.status_code == 200, r.text
+    assert _logged(client, org)[0]["happened_at"] == "2026-12-20T09:15:00.000000+00:00"
+    assert s.json()["start_time"] == "09:15"
+
+
+def test_the_calendar_and_upcoming_steps_carry_the_time(client, org):
+    client.patch("/api/orgs/%d" % org["id"], json={"updated_at": org["updated_at"], "status": "contacted"})
+    _timed(client, org, start_time="14:30", duration_minutes=30)
+    cal = client.get("/api/calendar?from=2026-12-01&to=2026-12-31").json()
+    item = [i for i in cal["items"] if i["kind"] == "next_step"][0]
+    assert (item["start_time"], item["duration_minutes"]) == ("14:30", 30)
+    up = client.get("/api/steps/upcoming").json()
+    assert (up[0]["start_time"], up[0]["duration_minutes"]) == ("14:30", 30)
+
+
+def test_clearing_the_organisations_next_step_date_clears_the_time(client, org):
+    _timed(client, org, start_time="14:30")
+    o = _org(client, org)
+    r = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": o["updated_at"], "next_step_due": None})
+    assert r.status_code == 200, r.text
+    step = _org(client, org)["steps"][0]
+    assert (step["due"], step["start_time"], step["duration_minutes"]) == (None, None, None)

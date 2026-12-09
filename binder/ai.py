@@ -108,7 +108,7 @@ Every fact from the web needs its page in `sources`. In `people`, set `contact_i
 SUMMARY_SYSTEM = """You turn a pasted email, notes or a transcript into one log entry in Offdesk's record of a lead or client.
 
 - `summary`: what happened and what was agreed, in a few plain sentences of British English, with no greeting or sign-off.
-- `type`: call, email, meeting or note.
+- `type`: call, email, meeting, message or note.
 - `happened_at`: when it happened, as ISO 8601 with a time zone, or null if the text does not say.
 - `next_step` and `next_step_due` (YYYY-MM-DD): the next action and its date, if the text states or clearly implies them. Otherwise null.
 - `contact_ids`: the ids of the known people who took part. Never invent people or dates."""

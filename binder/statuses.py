@@ -19,7 +19,7 @@ OPEN_LEAD_STATUSES = ("lead", "contacted", "in_conversation", "proposal_sent")
 CLIENT_STATUSES = ("active", "paused", "past")
 PARTNER_STATUSES = ("identified", "contacted", "in_talks", "terms_sent", "active", "paused", "dropped")
 REFERRER_STATUSES = ("identified", "contacted", "in_talks", "active", "paused")
-INTERACTION_TYPES = ("call", "email", "meeting", "note")
+INTERACTION_TYPES = ("call", "email", "meeting", "message", "note")
 RELATIONSHIPS = ("cold", "warm", "strong")  # a contact's relationship may also be null
 CHANNELS = ("whatsapp", "email", "linkedin", "phone")  # how a contact wants to be reached, or null
 # An organisation's sector, or null. What they do in their own words goes in its `summary`.

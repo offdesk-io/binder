@@ -76,7 +76,7 @@ def test_nginx_asks_the_sign_in_service_internally_and_names_no_domain():
 
 def test_nginx_has_no_unguarded_route_to_binder():
     conf = read("nginx-binder.conf")
-    assert conf.count("proxy_pass http://127.0.0.1:8770") == 1
+    assert conf.count("proxy_pass http://127.0.0.1:8770") == 2  # the app, and the feeds below
     app = lines(block(conf, "location / "))
     assert "proxy_pass http://127.0.0.1:8770;" in app
     assert "auth_request /_offdesk_check;" in app
@@ -132,3 +132,17 @@ def test_the_deploy_script_defaults_match_the_server_layout():
     assert 'APP="${BINDER_APP:-/opt/binder/app}"' in script
     assert 'DB="${BINDER_DB_PATH:-/var/lib/binder/binder.db}"' in script
     assert 'HEALTH="${BINDER_HEALTH_URL:-http://127.0.0.1:8770/api/health}"' in script
+
+
+def test_nginx_lets_only_the_calendar_feed_path_through_without_the_sign_in():
+    conf = read("nginx-binder.conf")
+    feeds = lines(block(conf, 'location ~ "^/feeds/'))
+    assert "auth_request /_offdesk_check;" not in feeds
+    assert "proxy_pass http://127.0.0.1:8770;" in feeds
+    assert "access_log off;" in feeds
+    assert 'proxy_set_header Authorization "";' in feeds
+    for name in ("Email", "Name", "Teams", "Board"):
+        assert 'proxy_set_header X-Offdesk-%s "";' % name in feeds
+    assert 'location ~ "^/feeds/[0-9a-f]+\\.ics$"' in conf  # one regular path, anchored at both ends
+    assert conf.count("location ~") == 1 and "location /feeds" not in conf
+    assert "BINDER_FEED_SECRET" in read("binder.env.example")

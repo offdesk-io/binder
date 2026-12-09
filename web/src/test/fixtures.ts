@@ -81,7 +81,7 @@ export function trends(over: Partial<Trends> = {}): Trends {
     buckets: ['2026-11-23', '2026-11-30'],
     leads: { won: [0, 1], forward: [2, 3] },
     introducers: { partner: [1, 0], referrer: [0, 2] },
-    interactions: { total: [3, 1], call: [2, 0], email: [1, 1], meeting: [0, 0], note: [0, 0] },
+    interactions: { total: [3, 1], call: [2, 0], email: [1, 1], meeting: [0, 0], message: [0, 0], note: [0, 0] },
     ...over,
   }
 }

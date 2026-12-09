@@ -1,0 +1,223 @@
+"""The calendar feeds: what each holds, the iCalendar text, the secret addresses, and the links API."""
+
+import datetime
+
+import pytest
+
+from binder import ics
+from binder.repo import calfeeds
+from tests.conftest import TEAM, WRITE
+
+SECRET = "s" * 40
+BASE = "http://testserver"
+
+
+@pytest.fixture
+def fclient(tmp_path):
+    from fastapi.testclient import TestClient
+    from binder.app import create_app
+    from binder.config import load_settings
+    env = {"BINDER_DB": str(tmp_path / "t.db"), "BINDER_WEB": str(tmp_path / "no-web"), "BINDER_AUTH": "header",
+           "BINDER_OWNERS": "ana@example.com=Ana,rui@example.com=Rui", "BINDER_FEED_SECRET": SECRET}
+    c = TestClient(create_app(load_settings(env), ai=None, bench=None))
+    c.headers.update(WRITE)
+    return c
+
+
+def _org(c, name, kind="lead", owner="ana@example.com", status=None):
+    r = c.post("/api/orgs", json={"name": name, "kind": kind, "owner_email": owner})
+    assert r.status_code == 201, r.text
+    o = r.json()
+    if status:
+        r = c.patch("/api/orgs/%d" % o["id"], json={"status": status, "updated_at": o["updated_at"]})
+        assert r.status_code == 200, r.text
+        o = r.json()
+    return o
+
+
+def _step(c, org, text, type_="note", due=None, **extra):
+    body = dict({"text": text, "type": type_}, **extra)
+    if due:
+        body["due"] = due
+    r = c.post("/api/orgs/%d/steps" % org["id"], json=body)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _blank(c, step):
+    """A step with a date and no words, as the organisation's own Next step date makes."""
+    from binder.db import connect
+    db = connect(c.app.state.settings.db_path)
+    db.execute("UPDATE steps SET text = '' WHERE id = ?", (step["id"],))
+    db.commit()
+    db.close()
+
+
+def _get(c, feed_id, headers=None):
+    return c.get("/feeds/%s.ics" % calfeeds.token(SECRET, feed_id), headers=headers or {})
+
+
+def _unfold(text):
+    return text.replace("\r\n ", "")
+
+
+def _events(text):
+    return [dict(ln.split(":", 1) for ln in e.strip().split("\r\n") if ":" in ln) for e in
+            _unfold(text).split("BEGIN:VEVENT\r\n")[1:]]
+
+
+# --- the iCalendar text ---
+
+def test_text_is_escaped():
+    assert ics.escape("a, b; c\\d\ne") == "a\\, b\; c\\\\d\\ne"
+    assert ics.escape("one\r\ntwo\x07") == "one\\ntwo"
+
+
+def test_long_lines_fold_at_75_octets_without_splitting_a_character():
+    line = "SUMMARY:" + "é" * 100 + "x" * 10
+    parts = ics.fold(line)
+    assert len(parts) > 1
+    assert all(len(p.encode("utf-8")) <= 75 for p in parts)
+    assert all(p.startswith(" ") for p in parts[1:])
+    assert "".join([parts[0]] + [p[1:] for p in parts[1:]]) == line
+
+
+def test_a_calendar_uses_crlf_and_names_itself():
+    text = ics.calendar("Binder · Test", [ics.event("a@binder", "20261201T100000Z", "Hi", date="2026-12-31")])
+    assert text.endswith("END:VCALENDAR\r\n")
+    assert "\n" not in text.replace("\r\n", "")
+    assert text.startswith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")
+    assert "X-WR-CALNAME:Binder · Test\r\n" in text
+    assert "REFRESH-INTERVAL;VALUE=DURATION:PT15M\r\n" in text and "X-PUBLISHED-TTL:PT15M\r\n" in text
+    assert "DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101\r\n" in text
+
+
+# --- addresses ---
+
+def test_unset_secret_and_wrong_token_are_404_not_the_app(make_client, fclient):
+    c = make_client()
+    assert c.get("/feeds/%s.ics" % calfeeds.token(SECRET, "meetings")).status_code == 404
+    for name in ("nope", calfeeds.token("other" * 8, "meetings"), "0" * 32):
+        r = fclient.get("/feeds/%s.ics" % name)
+        assert r.status_code == 404 and "<html" not in r.text.lower()
+
+
+def test_a_feed_needs_no_sign_in_headers(fclient):
+    anon = type(fclient)(fclient.app)
+    r = anon.get("/feeds/%s.ics" % calfeeds.token(SECRET, "meetings"))
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/calendar")
+    assert anon.get("/api/orgs").status_code == 401  # everything else stays behind the guard
+
+
+def test_the_secret_must_be_long_enough(tmp_path):
+    from binder.config import ConfigError, load_settings
+    with pytest.raises(ConfigError):
+        load_settings({"BINDER_FEED_SECRET": "short"})
+
+
+# --- actions ---
+
+def test_actions_hold_a_persons_open_non_meeting_dated_steps_on_any_kind(fclient):
+    c = fclient
+    lead = _org(c, "Acme", "lead")
+    partner = _org(c, "Crate", "partner")
+    theirs = _org(c, "Rui Co", "client", owner="rui@example.com")
+    s1 = _step(c, lead, "Send the proposal", "email", "2026-12-10")
+    s2 = _step(c, partner, "x", "call", "2026-12-11")
+    _blank(c, s2)
+    _step(c, lead, "No date", "note")
+    _step(c, lead, "Workshop", "meeting", "2026-12-12")
+    _step(c, theirs, "Rui's own", "note", "2026-12-13")
+    r = _get(c, "actions:ana@example.com")
+    assert r.status_code == 200
+    ev = _events(r.text)
+    assert [e["UID"] for e in ev] == ["step-%d@binder" % s1["id"], "step-%d@binder" % s2["id"]]
+    assert ev[0]["SUMMARY"] == "Acme: Send the proposal"
+    assert ev[1]["SUMMARY"] == "Crate: call"  # no words: the type
+    assert ev[0]["DTSTART;VALUE=DATE"] == "20261210" and ev[0]["DTEND;VALUE=DATE"] == "20261211"
+    assert ev[0]["DESCRIPTION"] == "%s/o/%s" % (BASE, lead["slug"])
+    assert "DTSTAMP" in ev[0]
+    assert "X-WR-CALNAME:Binder · Actions · Ana\r\n" in r.text
+    rui = _events(_get(c, "actions:rui@example.com").text)
+    assert [e["SUMMARY"] for e in rui] == ["Rui Co: Rui's own"]
+
+
+# --- meetings ---
+
+def test_meetings_hold_lead_and_client_meetings_only_in_the_window(fclient):
+    c = fclient
+    lead = _org(c, "Acme", "lead")
+    client = _org(c, "Beta", "client")
+    partner = _org(c, "Crate", "partner")
+    today = datetime.date.today()
+    inside = (today + datetime.timedelta(days=3)).isoformat()
+    old = (today - datetime.timedelta(days=400)).isoformat()
+    timed = _step(c, lead, "Kick-off, round 1", "meeting", inside, start_time="14:30", duration_minutes=45)
+    untimed = _step(c, client, "x", "meeting", inside)
+    _blank(c, untimed)
+    _step(c, partner, "Partner lunch", "meeting", inside)
+    _step(c, lead, "Ancient", "meeting", old)
+    _step(c, lead, "A call", "call", inside)
+    _step(c, lead, "No date", "meeting")
+    logged = c.post("/api/orgs/%d/interactions" % client["id"],
+                    json={"type": "meeting", "summary": "Agreed a pilot\nSecond line", "happened_at": "2026-12-01T09:30:00+00:00"}).json()
+    c.post("/api/orgs/%d/interactions" % client["id"], json={"type": "call", "summary": "Not a meeting"})
+    c.post("/api/orgs/%d/interactions" % partner["id"], json={"type": "meeting", "summary": "Partner meeting"})
+    c.post("/api/orgs/%d/interactions" % lead["id"], json={"type": "meeting", "summary": "Too old",
+                                                          "happened_at": "2020-01-01T09:00:00+00:00"})
+    r = _get(c, "meetings")
+    ev = {e["UID"]: e for e in _events(r.text)}
+    assert set(ev) == {"step-%d@binder" % timed["id"], "step-%d@binder" % untimed["id"],
+                       "interaction-%d@binder" % logged["id"]}
+    t = ev["step-%d@binder" % timed["id"]]
+    assert t["SUMMARY"] == "Meeting: Acme: Kick-off\\, round 1"
+    zone = datetime.datetime.fromisoformat(inside + "T14:30:00").replace(tzinfo=__import__("zoneinfo").ZoneInfo("Europe/Lisbon"))
+    assert t["DTSTART"] == zone.astimezone(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    assert t["DTEND"] == (zone + datetime.timedelta(minutes=45)).astimezone(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    u = ev["step-%d@binder" % untimed["id"]]
+    assert u["SUMMARY"] == "Meeting: Beta" and u["DTSTART;VALUE=DATE"] == inside.replace("-", "")
+    lg = ev["interaction-%d@binder" % logged["id"]]
+    assert (lg["DTSTART"], lg["DTEND"]) == ("20261201T093000Z", "20261201T103000Z")
+    assert lg["SUMMARY"] == "Meeting: Beta: Agreed a pilot"
+    assert "Second line" in lg["DESCRIPTION"] and "/o/%s" % client["slug"] in lg["DESCRIPTION"]
+    assert "X-WR-CALNAME:Binder · Lead and client meetings\r\n" in r.text
+
+
+def test_a_timed_meeting_follows_daylight_saving(fclient):
+    c = fclient
+    lead = _org(c, "Acme")
+    far = datetime.date.today() + datetime.timedelta(days=20)
+    winter = _step(c, lead, "Winter", "meeting", far.isoformat(), start_time="12:00")
+    from binder.db import connect
+    db = connect(c.app.state.settings.db_path)
+    db.execute("UPDATE steps SET due = '2027-07-15' WHERE id = ?", (winter["id"],))
+    db.execute("INSERT INTO steps(org_id,type,text,due,start_time,duration_minutes,created_at,updated_at,updated_by)"
+               " VALUES (?,'meeting','Dec','2026-12-15','12:00',60,'2026-11-01T10:00:00.000000+00:00',"
+               "'2026-11-01T10:00:00.000000+00:00','u')", (lead["id"],))
+    db.commit()
+    text = calfeeds.meetings(db, BASE, "Europe/Lisbon", today=datetime.date(2026, 11, 1))
+    starts = sorted(e["DTSTART"] for e in _events(text))
+    assert starts == ["20261215T120000Z", "20270715T110000Z"]  # UTC+0 in winter, UTC+1 in summer
+
+
+# --- links ---
+
+def test_links_give_the_caller_their_own_actions_address_and_the_shared_meetings_one(fclient):
+    c = fclient
+    ana = c.get("/api/feeds/links").json()
+    rui_headers = dict(TEAM, **{"x-offdesk-email": "rui@example.com", "x-offdesk-name": "Rui"})
+    rui = c.get("/api/feeds/links", headers=rui_headers).json()
+    assert ana["enabled"] and ana["actions"] == "%s/feeds/%s.ics" % (BASE, calfeeds.token(SECRET, "actions:ana@example.com"))
+    assert ana["meetings"] == rui["meetings"] == "%s/feeds/%s.ics" % (BASE, calfeeds.token(SECRET, "meetings"))
+    assert rui["actions"] != ana["actions"]
+    assert calfeeds.token(SECRET, "actions:rui@example.com") not in str(ana)
+    for url in (ana["actions"], ana["meetings"]):
+        assert c.get(url.replace(BASE, "")).status_code == 200
+
+
+def test_links_need_the_sign_in_and_are_off_without_the_secret(fclient, make_client):
+    assert type(fclient)(fclient.app).get("/api/feeds/links").status_code == 401
+    off = make_client()
+    off.headers.update(WRITE)
+    assert off.get("/api/feeds/links").json() == {"enabled": False, "actions": None, "meetings": None}

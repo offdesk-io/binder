@@ -317,8 +317,12 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   `POST /api/steps/{id}/done`): something still to do for the record, several
   written ahead. `id`, `org_id`, `type` (one of meta's `interaction_types`; a
   POST without one makes a `note`), `text` (up to 1000 characters, never empty
-  on a POST or PATCH), `due` (a date, or null), `created_at`, `updated_at`,
-  `updated_by`. The steps run dated before undated, earliest due first, then
+  on a POST or PATCH), `due` (a date, or null), `start_time` (`HH:MM` on the due
+  day in BINDER_TZ, or null) and `duration_minutes` (1 to 1440, 60 when a time
+  is given without one, null without a time), `created_at`, `updated_at`,
+  `updated_by`. A time needs a due date (422 otherwise), a length needs a time,
+  and clearing the due date or the time clears what hangs on it. Ticking a step
+  with a time logs the interaction at that day and time, not now. The steps run dated before undated, earliest due first, then
   oldest, and the first is the record's next step: a write that changes which
   step that is, or its text or date, copies it into the organisation's
   `next_step` and `next_step_due` and moves the organisation's `updated_at`.
@@ -388,6 +392,24 @@ with the summary `Done: <next step>`, dated now and authored by the caller,
 and deletes it, so the step after it, if any, becomes `next_step` and
 `next_step_due`. Answers the organisation. A stale `updated_at` is 409 with
 `current`, and a record with no next step is 422.
+
+### Calendar feeds
+
+Two kinds of read-only iCalendar feed, to subscribe to in Apple Calendar or Infomaniak, which cannot sign in. Each
+is at `/feeds/<token>.ics`, outside the sign-in (nginx lets exactly that path through), and the token is an HMAC of
+the feed's id (`actions:<email>`, or `meetings`) under `BINDER_FEED_SECRET`, so nothing is stored. Unset, or a wrong
+token, is a plain 404. `GET /api/feeds/links` (signed in) gives `{enabled, actions, meetings}`: the caller's own
+Actions address, and the shared Meetings one. A person never receives anyone else's Actions address.
+
+- **Actions**, one per owner: every open step that is not a meeting on that person's records, all kinds, as an
+  all-day event on its due date; undated steps are left out. Title `<Org>: <step text>` (the type when it has no
+  words), description the record's address.
+- **Meetings**, shared: open meeting steps and logged meetings on leads and clients, from 180 days ago on. A step
+  with a `start_time` is timed for its `duration_minutes` in BINDER_TZ, one without is all-day, and a logged meeting
+  is one hour from when it happened. Title `Meeting: <Org>: <text>`.
+
+Events have stable UIDs (`step-<id>@binder`, `interaction-<id>@binder`) and the calendars ask to be refreshed every
+15 minutes. Changing the secret changes every address.
 
 ### Feed items
 

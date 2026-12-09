@@ -34,7 +34,7 @@ MAX_ROWS = 50       # lines in a list
 READ = types.ToolAnnotations(read_only_hint=True)
 WRITE = types.ToolAnnotations(read_only_hint=False, destructive_hint=False)
 KINDS = ["lead", "client", "partner", "referrer"]
-TYPES = ["call", "email", "meeting", "note"]
+TYPES = ["call", "email", "meeting", "message", "note"]
 DATE = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
 SLUG = {"type": "string", "minLength": 1, "description": "The organisation's slug, as binder.find shows it."}
 UPDATED_AT = {"type": "string", "minLength": 1,
@@ -123,7 +123,7 @@ TOOLS = [
         "contact_ids": {"type": "array", "items": {"type": "integer"},
                         "description": "The ids (#n in binder.org) of the contacts it was with."}},
         ["slug", "type", "summary"]),
-        description="Log an interaction (a call, an email, a meeting or a note) on an organisation."),
+        description="Log an interaction (a call, an email, a meeting, a message such as a WhatsApp or LinkedIn one, or a note) on an organisation."),
     types.Tool(name="next_step", annotations=WRITE, input_schema=_obj({
         "slug": SLUG,
         "next_step": {"type": ["string", "null"], "description": "The next step, or null to clear it."},

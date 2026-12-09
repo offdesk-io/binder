@@ -41,7 +41,7 @@ def test_calendar_holds_next_steps_and_interactions_of_every_kind_and_type(clien
     assert feed["items"][0] == {
         "kind": "next_step", "id": bolt["id"], "date": "2026-12-01", "text": None, "type": None, "at": None,
         "updated_at": bolt["updated_at"], "org_id": bolt["id"], "org_name": "Bolt", "org_slug": bolt["slug"],
-        "owner_email": None, "overdue": True}
+        "owner_email": None, "overdue": True, "start_time": None, "duration_minutes": None}
     call = feed["items"][3]
     assert call["text"] == "Talked" and call["at"] == "2026-12-10T10:00:00.000000+00:00"
     assert call["org_id"] == referrer["id"] and call["owner_email"] == "ana@example.com"

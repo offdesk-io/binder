@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional
 
 from ..db import now
 from ..errors import Conflict, Invalid, NotFound
-from ..statuses import INTERACTION_TYPES as TYPES
+from ..statuses import STEP_TYPES as TYPES
 from . import row
 
 VERBS = {"call": "Call", "email": "Email", "message": "Message", "meeting": "Meeting", "note": "Note"}

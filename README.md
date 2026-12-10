@@ -315,8 +315,8 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   `updated_by`.
 - **Planned step** (`POST /api/orgs/{id}/steps`, `PATCH` and `DELETE /api/steps/{id}`,
   `POST /api/steps/{id}/done`): something still to do for the record, several
-  written ahead. `id`, `org_id`, `type` (one of meta's `interaction_types`; a
-  POST without one makes a `note`), `text` (up to 1000 characters, never empty
+  written ahead. `id`, `org_id`, `type` (one of meta's `step_types`: call, email,
+  meeting or message, never a note; a POST without one makes a `message`), `text` (up to 1000 characters, never empty
   on a POST or PATCH), `due` (a date, or null), `start_time` (`HH:MM` on the due
   day in BINDER_TZ, or null) and `duration_minutes` (1 to 1440, 60 when a time
   is given without one, null without a time), `contact_ids` (the people it is
@@ -333,7 +333,7 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   (`{updated_at}`, the step's) logs it and deletes it in one write, as for Mark
   done below, and answers the organisation. The organisation's own
   `next_step` and `next_step_due`, on POST or PATCH, write its first step:
-  they change it, make one (a note) when there is none, and clearing both
+  they change it, make one (a message) when there is none, and clearing both
   deletes it, so the step after it becomes the next. A step made from a due
   date alone has an empty `text`, cannot be marked done, and reads as a null
   `next_step`.
@@ -389,7 +389,7 @@ the records it introduced lose their link, and their `updated_at` moves on.
 
 **Mark done** (`POST /api/orgs/{id}/next-step/done`, `{updated_at}`, the
 organisation's): in one write, logs the first planned step as an interaction
-of the step's type (a `note` for every step carried over by migration 014)
+of the step's type (a `message` for every step carried over by migration 014, since 018 turned the notes into messages)
 with the summary `Done: <next step>`, dated now and authored by the caller,
 and deletes it, so the step after it, if any, becomes `next_step` and
 `next_step_due`. Answers the organisation. A stale `updated_at` is 409 with
@@ -509,7 +509,7 @@ contact_ids}`. It saves nothing. Values the model got wrong are dropped:
 
 `GET /api/meta` returns `kinds`, `lead_statuses`, `open_lead_statuses`,
 `client_statuses`, `partner_statuses`, `referrer_statuses`,
-`interaction_types`, `relationships`, `channels` and `sectors`, from
+`interaction_types` (call, email, meeting, message, note: what a logged interaction can be), `step_types` (the same without note: what a planned step can be), `relationships`, `channels` and `sectors`, from
 `binder/statuses.py`, and `owners`, a list of `{email, name}` from
 `BINDER_OWNERS`. `ai` is true when the server can run research and summarise; when it is false, those routes answer 503. `bench` is true when Bench is connected; when it is false, the work route answers 404 and the Work section is hidden. Status moves are unordered within a kind: a lead can go
 to any lead status (`dropped` closes a lead we decided not to pursue), a client to any client status. Moving a lead to `won` makes

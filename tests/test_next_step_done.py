@@ -17,7 +17,7 @@ def _logged(client, org):
     return client.get("/api/orgs/%d/interactions" % org["id"]).json()
 
 
-def test_done_logs_a_note_and_clears_the_step(client, org):
+def test_done_logs_the_step_and_clears_it(client, org):
     before = _with_step(client, org)
     r = _done(client, before, before["updated_at"])
     assert r.status_code == 200, r.text
@@ -26,7 +26,7 @@ def test_done_logs_a_note_and_clears_the_step(client, org):
     assert after["updated_at"] > before["updated_at"]
     assert after["updated_by"] == "ana@example.com"
     (note,) = _logged(client, org)
-    assert note["type"] == "note" and note["summary"] == "Done: Send the proposal"
+    assert note["type"] == "message" and note["summary"] == "Done: Send the proposal"
     assert note["author_email"] == "ana@example.com"
     assert note["happened_at"] == after["updated_at"] == after["last_contact"]
     assert note["next_step"] is None and note["contact_ids"] == []

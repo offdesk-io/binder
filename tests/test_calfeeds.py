@@ -35,7 +35,7 @@ def _org(c, name, kind="lead", owner="ana@example.com", status=None):
     return o
 
 
-def _step(c, org, text, type_="note", due=None, **extra):
+def _step(c, org, text, type_="message", due=None, **extra):
     body = dict({"text": text, "type": type_}, **extra)
     if due:
         body["due"] = due
@@ -126,9 +126,9 @@ def test_actions_hold_a_persons_open_non_meeting_dated_steps_on_any_kind(fclient
     s1 = _step(c, lead, "Send the proposal", "email", "2026-12-10")
     s2 = _step(c, partner, "x", "call", "2026-12-11")
     _blank(c, s2)
-    _step(c, lead, "No date", "note")
+    _step(c, lead, "No date", "message")
     _step(c, lead, "Workshop", "meeting", "2026-12-12")
-    _step(c, theirs, "Rui's own", "note", "2026-12-13")
+    _step(c, theirs, "Rui's own", "message", "2026-12-13")
     r = _get(c, "actions:ana@example.com")
     assert r.status_code == 200
     ev = _events(r.text)
@@ -141,7 +141,7 @@ def test_actions_hold_a_persons_open_non_meeting_dated_steps_on_any_kind(fclient
     assert "DTSTAMP" in ev[0]
     assert "X-WR-CALNAME:Binder · Actions · Ana\r\n" in r.text
     rui = _events(_get(c, "actions:rui@example.com").text)
-    assert [e["SUMMARY"] for e in rui] == ["Note Rui Co"]
+    assert [e["SUMMARY"] for e in rui] == ["Message Rui Co"]
 
 
 def test_actions_leave_out_the_steps_of_a_dropped_organisation(fclient):

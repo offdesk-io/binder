@@ -244,3 +244,16 @@ test('a past step takes its date and time as two fields', async () => {
   await waitFor(() => expect(calls).toHaveLength(1))
   expect((calls[0].body as { happened_at: string }).happened_at).toBe(new Date('2026-11-03T16:45').toISOString())
 })
+
+test('a next step offers call, email, meeting and message, and a past step also offers note', async () => {
+  const user = userEvent.setup()
+  stubFetch({})
+  renderApp(<StepModal kind="next" open orgId={1} contacts={[]} onClose={() => {}} onSaved={() => {}} />)
+  for (const name of ['Call', 'Email', 'Meeting', 'Message']) expect(screen.getByRole('radio', { name })).toBeInTheDocument()
+  expect(screen.queryByRole('radio', { name: 'Note' })).toBeNull()
+  await user.click(screen.getByRole('radio', { name: 'Past step' }))
+  await user.click(screen.getByRole('radio', { name: 'Note' }))
+  await user.click(screen.getByRole('radio', { name: 'Next step' }))
+  expect(screen.queryByRole('radio', { name: 'Note' })).toBeNull()
+  expect(screen.getByRole('radio', { name: 'Message' })).toBeChecked()
+})

@@ -159,9 +159,9 @@ def minutes(v: Optional[int]) -> Optional[int]:
 
 
 class StepCreate(_Body):
-    """A planned step. Its type is one of the interaction types, a note unless given. `start_time` and
+    """A planned step. Its type is one of the step types (call, email, meeting, message), a message unless given. `start_time` and
     `duration_minutes` (60 when a time is given without one) only go with a `due` date."""
-    type: str = "note"
+    type: str = "message"
     text: str = Field(min_length=1, max_length=1000)
     due: Optional[str] = None
     start_time: Optional[str] = None

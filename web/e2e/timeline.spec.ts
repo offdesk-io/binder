@@ -11,7 +11,7 @@ test('next steps added on the record page are ticked into the history, and the n
   const dialog = page.getByRole('dialog')
 
   // A later dated step goes after it, an undated one last, and an earlier one first.
-  for (const [text, type, due] of [['Book the workshop', 'Meeting', '2030-01-20'], ['Ask for a referral', 'Note', ''],
+  for (const [text, type, due] of [['Book the workshop', 'Meeting', '2030-01-20'], ['Ask for a referral', 'Message', ''],
     ['Call Bo first', 'Call', '2030-01-05']]) {
     await section.getByRole('button', { name: 'Add next step' }).click()
     await expect(dialog.getByRole('radio', { name: 'Next step' })).toBeChecked()

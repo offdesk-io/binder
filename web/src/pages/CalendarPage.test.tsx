@@ -56,34 +56,36 @@ const entry = async (name: string) => (await screen.findByText(name)).closest('a
 test('only a logged event before today is faded', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
-  expect(await entry('Past Co')).toHaveClass('tn-custom-event-past')
-  for (const name of ['Today Co', 'Later Co', 'Late Co', 'Soon Co']) expect(await entry(name)).not.toHaveClass('tn-custom-event-past')
+  expect(await entry('Past Co')).toHaveClass('tn-custom-calrow--past')
+  for (const name of ['Today Co', 'Later Co', 'Late Co', 'Soon Co']) expect(await entry(name)).not.toHaveClass('tn-custom-calrow--past')
 })
 
-test('a logged item sits on the neutral card and a next step on the blue one', async () => {
+test('a row has no background card and no tag, only a dot, the time and the title', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
-  for (const name of ['Past Co', 'Today Co', 'Later Co']) expect(await entry(name)).toHaveClass('tn-custom-event-logged')
-  for (const name of ['Late Co', 'Soon Co']) expect(await entry(name)).not.toHaveClass('tn-custom-event-logged')
+  const row = await entry('Today Co')
+  expect(row).toHaveClass('tn-custom-calrow')
+  expect(row.querySelector('.tn-custom-dot')).not.toBeNull()
+  expect(row.querySelector('.tenon-tag')).toBeNull()
+  expect(row.querySelector('.tn-custom-calrow-time')).not.toBeNull()
+  // A faded logged item keeps its dot.
+  expect((await entry('Past Co')).querySelector('.tn-custom-dot')).not.toBeNull()
 })
 
-test('items say what they are, and only an overdue next step says Overdue', async () => {
+test('only an overdue next step says Overdue', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
-  const late = await entry('Late Co')
-  expect(within(late).getByText('Note')).toBeInTheDocument()
-  expect(within(late).getByText('Overdue')).toBeInTheDocument()
-  expect(within(await entry('Past Co')).getByText('Call')).toBeInTheDocument()
-  expect(within(await entry('Today Co')).getByText('Meeting')).toBeInTheDocument()
+  expect(within(await entry('Late Co')).getByText('Overdue')).toBeInTheDocument()
   expect(screen.getAllByText('Overdue')).toHaveLength(1)
+  expect(await entry('Late Co')).toHaveClass('tn-custom-calrow--overdue')
 })
 
-test('each card is one line: the time, the overdue marker, the type tag, the organisation and the text', async () => {
+test('each row is one line: the time when there is one, then the title', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
-  expect((await entry('Today Co')).textContent).toMatch(/^\d\d:\d\dMeetingToday CoTalked$/)
-  expect((await entry('Soon Co')).textContent).toBe('NoteSoon CoSend it')
-  expect((await entry('Late Co')).textContent).toBe('OverdueNoteLate CoSend it')
+  expect((await entry('Today Co')).textContent).toMatch(/^\d\d:\d\dToday Co$/)
+  expect((await entry('Soon Co')).textContent).toBe('Soon Co')
+  expect((await entry('Late Co')).textContent).toBe('Late CoOverdue')
 })
 
 test('a next step with a start time shows it first, as a logged item does', async () => {
@@ -92,19 +94,17 @@ test('a next step with a start time shows it first, as a logged item does', asyn
     'GET /api/orgs': () => [org()],
   })
   renderApp(<CalendarPage />, '/calendar')
-  expect((await entry('Timed Co')).textContent).toBe('14:30NoteTimed CoSend it')
+  expect((await entry('Timed Co')).textContent).toBe('14:30Timed Co')
 })
 
-test('a next step has a checkbox in its card, and a logged item has an empty slot of the same width', async () => {
+test('a next step has a checkbox in its row, and a logged item has none', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
   const card = await entry('Soon Co')
   const box = screen.getByRole('checkbox', { name: 'Mark done: Soon Co' })
   expect(card.contains(box)).toBe(true)
   expect(screen.getAllByRole('checkbox')).toHaveLength(3) // Late, Soon and the one with no date
-  const past = await entry('Past Co')
-  expect(past.querySelector('.tn-custom-step-lead')).toBeEmptyDOMElement()
-  expect(card.querySelector('.tn-custom-step-lead')).not.toBeEmptyDOMElement()
+  expect((await entry('Past Co')).querySelector('input')).toBeNull()
 })
 
 test('ticking a next step marks it done with the updated_at it came with, then reloads the calendar', async () => {
@@ -138,16 +138,16 @@ test('a past next step the API does not call overdue has no label and is not fad
   renderApp(<CalendarPage />, '/calendar')
   const parked = await entry('Parked Co')
   expect(within(parked).queryByText('Overdue')).toBeNull()
-  expect(parked).not.toHaveClass('tn-custom-event-past')
+  expect(parked).not.toHaveClass('tn-custom-calrow--past')
 })
 
-test('next steps with no date are counted and listed in a column beside the month, as compact cards', async () => {
+test('next steps with no date are counted and listed in a column beside the month, as rows', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
   const heading = await screen.findByRole('heading', { name: 'Next steps with no date (1)' })
   const column = heading.closest('section')!
-  expect(column).toHaveTextContent('NoteSomeday CoThink about it')
-  expect(column.querySelector('.tn-custom-step--compact')).not.toBeNull()
+  expect(column).toHaveTextContent('Someday Co')
+  expect(column.querySelector('.tn-custom-calrow')).not.toBeNull()
   expect(column.closest('.tn-custom-calbody')).toHaveClass('tn-custom-calbody--aside')
   expect(column.closest('.tn-custom-calbody')!.querySelector('.tn-custom-calgrid')).not.toBeNull()
 })
@@ -238,7 +238,7 @@ test('+ Add new picks an organisation, opens its next-step form, saves the step 
     'GET /api/orgs': () => [org(), org({ id: 2, slug: 'bolt', name: 'Bolt', owner_email: 'rui@example.com' })],
     'GET /api/orgs/2/contacts': () => [],
     'POST /api/orgs/2/steps': () => {
-      month = { ...FEED, items: [...FEED.items, step({ id: 20, org_id: 2, date: '2026-12-22', org_name: 'Bolt', org_slug: 'bolt', text: 'Send the deck' })] }
+      month = { ...FEED, items: [...FEED.items, step({ id: 20, org_id: 2, date: '2026-12-22', org_name: 'Bolt', org_slug: 'bolt', title: 'Call Bolt', text: 'Send the deck' })] }
       return { id: 20 }
     },
   })
@@ -259,7 +259,7 @@ test('+ Add new picks an organisation, opens its next-step form, saves the step 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(calls.find((c) => c.key === 'POST /api/orgs/2/steps')?.body).toEqual(
     { type: 'call', text: 'Send the deck', due: '2026-12-22', start_time: null, contact_ids: [] })
-  expect(await screen.findByText('Send the deck')).toBeInTheDocument()
+  expect(await screen.findByText('Call Bolt')).toBeInTheDocument()
   expect(calls.filter((c) => c.key === MONTH)).toHaveLength(2)
 })
 

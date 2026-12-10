@@ -35,7 +35,6 @@ def test_calendar_holds_next_steps_and_interactions_of_every_kind_and_type(clien
         ("2026-12-10", "interaction", "Dana Example", "call"),
         ("2026-12-10", "interaction", "Dana Example", "email"),
         ("2026-12-10", "interaction", "Dana Example", "meeting"),
-        ("2026-12-10", "interaction", "Dana Example", "note"),
         ("2026-12-31", "next_step", "Crate", "message"),
     ]
     bolt_step = client.get("/api/orgs/%d" % bolt["id"]).json()["steps"][0]
@@ -184,3 +183,11 @@ def test_calendar_leaves_out_the_next_steps_of_a_dropped_organisation_and_keeps_
     cal = feeds.calendar(db, "2026-12-01", "2026-12-31", today="2026-12-08")
     assert ([i["org_name"] for i in cal["items"]], [u["org_name"] for u in cal["undated"]]) == (
         ["Live"], ["Live undated"])
+
+
+def test_a_logged_note_stays_off_the_calendar_and_a_logged_call_on_the_same_day_does_not(client):
+    org = _new(client, "Acme Studio")
+    _log(client, org, "2026-12-10T10:00:00+00:00", kind="note", summary="Jotted")
+    _log(client, org, "2026-12-10T11:00:00+00:00", kind="call", summary="Talked")
+    items = feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["items"]
+    assert [(i["kind"], i["type"], i["text"]) for i in items] == [("interaction", "call", "Talked")]

@@ -271,7 +271,8 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
                           overdue=due < today and status not in NOT_CHASED))
     for r in conn.execute(
             "SELECT %s, i.id, i.type, i.summary, i.happened_at, i.updated_at FROM interactions i "
-            "JOIN organisations o ON o.id = i.org_id WHERE i.happened_at >= ? AND i.happened_at < ?" % org,
+            "JOIN organisations o ON o.id = i.org_id WHERE i.happened_at >= ? AND i.happened_at < ? "
+            "AND i.type <> 'note'" % org,
             (midnight(first), midnight(last + datetime.timedelta(days=1)))):
         d = dict(r)
         at, summary = d.pop("happened_at"), d.pop("summary")

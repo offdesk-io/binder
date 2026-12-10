@@ -315,8 +315,8 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   `updated_by`.
 - **Planned step** (`POST /api/orgs/{id}/steps`, `PATCH` and `DELETE /api/steps/{id}`,
   `POST /api/steps/{id}/done`): something still to do for the record, several
-  written ahead. `id`, `org_id`, `type` (one of meta's `interaction_types`; a
-  POST without one makes a `note`), `text` (up to 1000 characters, never empty
+  written ahead. `id`, `org_id`, `type` (one of meta's `step_types`: call, email,
+  meeting or message, never a note; a POST without one makes a `message`), `text` (up to 1000 characters, never empty
   on a POST or PATCH), `due` (a date, or null), `start_time` (`HH:MM` on the due
   day in BINDER_TZ, or null) and `duration_minutes` (1 to 1440, 60 when a time
   is given without one, null without a time), `contact_ids` (the people it is
@@ -333,7 +333,7 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   (`{updated_at}`, the step's) logs it and deletes it in one write, as for Mark
   done below, and answers the organisation. The organisation's own
   `next_step` and `next_step_due`, on POST or PATCH, write its first step:
-  they change it, make one (a note) when there is none, and clearing both
+  they change it, make one (a message) when there is none, and clearing both
   deletes it, so the step after it becomes the next. A step made from a due
   date alone has an empty `text`, cannot be marked done, and reads as a null
   `next_step`.
@@ -389,7 +389,7 @@ the records it introduced lose their link, and their `updated_at` moves on.
 
 **Mark done** (`POST /api/orgs/{id}/next-step/done`, `{updated_at}`, the
 organisation's): in one write, logs the first planned step as an interaction
-of the step's type (a `note` for every step carried over by migration 014)
+of the step's type (a `message` for every step carried over by migration 014, since 018 turned the notes into messages)
 with the summary `Done: <next step>`, dated now and authored by the caller,
 and deletes it, so the step after it, if any, becomes `next_step` and
 `next_step_due`. Answers the organisation. A stale `updated_at` is 409 with
@@ -404,11 +404,16 @@ token, is a plain 404. `GET /api/feeds/links` (signed in) gives `{enabled, actio
 Actions address, and the shared Meetings one. A person never receives anyone else's Actions address.
 
 - **Actions**, one per owner: every open step that is not a meeting on that person's records, all kinds, as an
-  all-day event on its due date; undated steps are left out. Title `<Org>: <step text>` (the type when it has no
-  words), description the record's address.
+  all-day event on its due date; undated steps are left out. Title `<Verb> <person>`, description the step's
+  text, then the record's address.
 - **Meetings**, shared: open meeting steps and logged meetings on leads and clients, from 180 days ago on. A step
   with a `start_time` is timed for its `duration_minutes` in BINDER_TZ, one without is all-day, and a logged meeting
-  is one hour from when it happened. Title `Meeting: <Org>: <text>`.
+  is one hour from when it happened. Title `Meeting <person>`, description the step's text (the logged
+  meeting's summary), then the record's address.
+
+Every title is `<Verb> <person>`, always in English, built by `title()` in `binder/repo/steps.py`: the verb is the
+type's (Call, Email, Message, Meeting), the person the step's first attached contact, else the organisation's primary
+contact, else the organisation's name. The Calendar page shows the same words (the `title` of each item below).
 
 Feed links and the record links inside the feeds are built from `BINDER_PUBLIC_URL` (for example
 `https://os.offdesk.io/binder`, so a feed is at `https://os.offdesk.io/binder/feeds/<token>.ics`). Without it they
@@ -456,14 +461,14 @@ a status change can share an `id`.
   step's, with its `type`, `text`, `start_time`, `duration_minutes` and
   `contact_ids`; `at` null) and every interaction that happened in it (`kind`
   `interaction`, `id` the interaction's, with its `type` and `at`), on records
-  of every kind. Each has `date` (its day), `text`, `org_id`, `org_name`,
+  of every kind. Each has `date` (its day), `text`, `title` (`<Verb> <person>`, as in the feeds), `org_id`, `org_name`,
   `org_slug`, `owner_email` (the organisation's) and `updated_at` (the step's
   own, or the interaction's own: what a change to it must send back) and
   `overdue` (bool: true for a step due before today, unless its record is
   a lead still in `lead`, or is `lost`, `parked` or `dropped`; the page labels
   those Overdue, and fades only interactions before today). `undated` lists
   every step with no due date, by organisation name A to Z, with the
-  organisation's fields and the step's `id`, `type`, `text`, `contact_ids` and
+  organisation's fields and the step's `id`, `type`, `text`, `title`, `contact_ids` and
   `updated_at`.
   On a desktop the page drags a card to another day, past days included: a next
   step does `PATCH /api/steps/{id}` with `due`, a logged interaction
@@ -504,7 +509,7 @@ contact_ids}`. It saves nothing. Values the model got wrong are dropped:
 
 `GET /api/meta` returns `kinds`, `lead_statuses`, `open_lead_statuses`,
 `client_statuses`, `partner_statuses`, `referrer_statuses`,
-`interaction_types`, `relationships`, `channels` and `sectors`, from
+`interaction_types` (call, email, meeting, message, note: what a logged interaction can be), `step_types` (the same without note: what a planned step can be), `relationships`, `channels` and `sectors`, from
 `binder/statuses.py`, and `owners`, a list of `{email, name}` from
 `BINDER_OWNERS`. `ai` is true when the server can run research and summarise; when it is false, those routes answer 503. `bench` is true when Bench is connected; when it is false, the work route answers 404 and the Work section is hidden. Status moves are unordered within a kind: a lead can go
 to any lead status (`dropped` closes a lead we decided not to pursue), a client to any client status. Moving a lead to `won` makes

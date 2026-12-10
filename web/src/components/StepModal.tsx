@@ -176,7 +176,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
     setFieldErrors({})
     setForm((f) =>
       next === 'next'
-        ? { ...f, date: f.date === d.date ? '' : f.date, time: f.time === d.time ? '' : f.time }
+        ? { ...f, type: f.type === 'note' ? 'message' : f.type, date: f.date === d.date ? '' : f.date, time: f.time === d.time ? '' : f.time }
         : { ...f, date: f.date || d.date, time: f.time || d.time },
     )
   }
@@ -333,7 +333,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
             aria-label="Type"
             value={form.type}
             onChange={(type) => setForm((f) => ({ ...f, type }))}
-            options={meta.interaction_types.map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
+            options={(kind === 'next' ? meta.step_types : meta.interaction_types).map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
           />
         </div>
         {people.length > 0 && (

@@ -49,9 +49,10 @@ def test_a_v13_database_keeps_every_row_and_gets_one_step_per_next_step(tmp_path
     steps = [tuple(r) for r in conn.execute(
         "SELECT o.slug, s.type, s.text, s.due, s.created_at, s.updated_by FROM steps s "
         "JOIN organisations o ON o.id = s.org_id ORDER BY s.id")]
-    assert steps == [("acme", "note", "Send the proposal", "2026-12-05", T, "bo@example.com"),
-                     ("beta", "note", "Ask for a referral", None, T, "bo@example.com"),
-                     ("gamma", "note", "", "2026-12-09", T, "bo@example.com")]
+    # 014 made them notes, and 018 (applied in the same run) turns every note step into a message.
+    assert steps == [("acme", "message", "Send the proposal", "2026-12-05", T, "bo@example.com"),
+                     ("beta", "message", "Ask for a referral", None, T, "bo@example.com"),
+                     ("gamma", "message", "", "2026-12-09", T, "bo@example.com")]
     # The record reads as before, with its step listed.
     acme = orgs.get_by_slug(conn, "acme")
     assert (acme["next_step"], acme["next_step_due"], acme["updated_at"]) == ("Send the proposal", "2026-12-05", T)
@@ -68,7 +69,7 @@ def test_mark_done_works_on_a_migrated_step(tmp_path, monkeypatch):
     o = interactions.next_step_done(conn, 1, T, "ana@example.com")
     assert (o["next_step"], o["next_step_due"], o["steps"]) == (None, None, [])
     assert conn.execute("SELECT type, summary FROM interactions ORDER BY id DESC LIMIT 1").fetchone()[:] == (
-        "note", "Done: Send the proposal")
+        "message", "Done: Send the proposal")
 
 
 def test_a_failed_014_leaves_the_v13_database_as_it_was(tmp_path, monkeypatch):

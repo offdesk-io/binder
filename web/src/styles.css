@@ -447,6 +447,26 @@ a.tenon-button:hover { text-decoration: none; }
   border-radius: var(--tenon-radius-full); background: var(--tenon-background-error); color: var(--tenon-text-on-error);
 }
 .tn-custom-event-org { font-weight: 700; }
+/* A calendar item is a bare row, as in Google Calendar's month view: a dot for the type, the time and the title in one
+ * font, size and weight, no background and no tags. The title is a button stretched over the row. */
+.tn-custom-calrow {
+  position: relative; display: flex; align-items: center; gap: var(--tenon-dimension-050); width: 100%; min-width: 0;
+  padding: var(--tenon-dimension-025) 0; font-size: var(--tenon-typography-size-sm); font-weight: 400;
+  white-space: nowrap; color: var(--tenon-text-default); cursor: pointer;
+}
+.tn-custom-calrow > * { flex: none; }
+.tn-custom-calrow-time { font: inherit; }
+.tn-custom-calrow-open {
+  flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.tn-custom-calrow-open::after { content: ''; position: absolute; inset: 0; border-radius: var(--tenon-radius-default); }
+.tn-custom-calrow-open:focus-visible { outline: none; }
+.tn-custom-calrow-open:focus-visible::after { outline: 2px solid var(--tenon-stroke-focus); outline-offset: 2px; }
+.tn-custom-calrow:hover .tn-custom-calrow-open { text-decoration: underline; }
+.tn-custom-calrow-check { position: relative; z-index: 1; margin: 0; cursor: pointer; }
+.tn-custom-calrow--past { color: var(--tenon-text-subtle); }
+.tn-custom-calrow--overdue { color: var(--tenon-text-error); }
 /* The calendar page: the month, and the steps with no date in a narrow column to its right (below it on a phone). */
 .tn-custom-calbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tenon-dimension-200); align-items: start; }
 .tn-custom-calmain { min-width: 0; }

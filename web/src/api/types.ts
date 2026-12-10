@@ -258,6 +258,9 @@ export interface CalendarItem extends CalendarOrg {
   date: string
   /** The step's words (empty for a step made from a date alone), or the interaction's summary. */
   text: string | null
+  /** What the calendar calls it: "<Verb> <person>" in English, such as "Call Ana Example". The person is the step's
+   * first contact, else the organisation's primary contact, else the organisation's name. */
+  title: string
   type: string | null
   at: string | null
   /** A step's `HH:MM` and length, null without one and on an interaction. */
@@ -277,6 +280,8 @@ export interface UndatedStep extends CalendarOrg {
   id: number
   type: string
   text: string
+  /** As on a calendar item. */
+  title: string
   contact_ids: number[]
   updated_at: string
 }
@@ -365,7 +370,10 @@ export interface Meta {
   client_statuses: string[]
   partner_statuses: string[]
   referrer_statuses: string[]
+  /** What a logged interaction can be. */
   interaction_types: string[]
+  /** What a planned step can be: the interaction types without `note`. */
+  step_types: string[]
   relationships: string[]
   /** How a contact can prefer to be reached. */
   channels: string[]
@@ -394,7 +402,7 @@ export interface NextStepDone {
   updated_at: string
 }
 
-/** A new planned step; its type is a note when left out. */
+/** A new planned step; its type is a message when left out. */
 export interface StepInput {
   type?: string
   text: string

@@ -5,12 +5,12 @@ import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { CalendarItem, Org, UndatedStep } from '../api/types'
 import { useSession } from '../app/session'
+import { CalendarRow } from '../components/CalendarRow'
 import { CalendarFeeds } from '../components/CalendarFeeds'
 import { FilterBar } from '../components/FilterBar'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
 import { OrgPicker } from '../components/OrgPicker'
-import { StepEntry } from '../components/StepEntry'
 import { StepModal } from '../components/StepModal'
 import { clock, onDay, todayIso } from '../lib/format'
 import { dayName, monthDays, monthName, monthOf, shiftMonth } from '../lib/months'
@@ -42,9 +42,9 @@ const NOTHING: Record<Show, string> = {
 const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
 
 /** True when the item's organisation or text contains `needle`, ignoring case. An empty needle matches all. */
-const matchesItem = (i: { org_name: string; text: string | null }, needle: string) => {
+const matchesItem = (i: { org_name: string; title: string; text: string | null }, needle: string) => {
   const n = needle.trim().toLowerCase()
-  return !n || [i.org_name, i.text].some((v) => v?.toLowerCase().includes(n))
+  return !n || [i.org_name, i.title, i.text].some((v) => v?.toLowerCase().includes(n))
 }
 
 type Open = (slug: string) => void
@@ -57,29 +57,24 @@ const STEP_MIME = 'application/x-binder-step'
 /** The time shown first on a card: when a logged interaction happened, or a next step's start time. */
 const itemTime = (i: CalendarItem) => i.start_time ?? clock(i.at)
 
-/** One thing on a day, drawn as the compact step card, one line: a tick on a next step (an empty slot on a logged
- * one), the time of day when there is one, the type tag, the organisation and the text, cut short with an ellipsis
- * (the full text is the card's tooltip). The day is the column it sits in. A next step the API marks overdue says so.
- * A next step is on the blue, a logged interaction on a neutral grey, faded when before today. A click anywhere on the
- * card opens the record. */
+/** One thing on a day, drawn as a bare row (CalendarRow): a dot for its type, the time of day when there is one, and its
+ * title, "<Verb> <person>". The day is the column it sits in. A next step the API marks overdue says so to a screen
+ * reader and is drawn in the error colour. A logged interaction before today is faded. A click on the row opens the
+ * record; the full text is the row's tooltip. */
 function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: string; onOpen: Open; onDone: Finish }) {
   const step = item.kind === 'next_step'
-  const past = !step && item.date < today
   return (
-    <StepEntry
-      kind={step ? 'next' : 'past'}
+    <CalendarRow
       type={item.type}
-      hideDate
       time={itemTime(item)}
-      overdue={item.overdue}
-      org={{ name: item.org_name, slug: item.org_slug }}
+      title={item.title}
       text={item.text}
-      compact
-      className={step ? 'tn-custom-event' : past ? 'tn-custom-event tn-custom-event-logged tn-custom-event-past' : 'tn-custom-event tn-custom-event-logged'}
+      overdue={item.overdue}
+      past={!step && item.date < today}
       openKey={item.org_slug}
-      onClick={() => onOpen(item.org_slug)}
+      onOpen={() => onOpen(item.org_slug)}
       onDone={step ? () => onDone(item.id, item.updated_at) : undefined}
-      doneLabel={`Mark done: ${item.org_name}`}
+      doneLabel={`Mark done: ${item.title}`}
     />
   )
 }
@@ -283,18 +278,14 @@ export function CalendarPage() {
                   {undated.map((u) => (
                     <li key={u.id} draggable={!phone}
                       onDragStart={(e) => { e.dataTransfer.setData(STEP_MIME, String(u.id)); e.dataTransfer.effectAllowed = 'move' }}>
-                      <StepEntry
-                        kind="next"
-                        compact
+                      <CalendarRow
                         type={u.type}
-                        hideDate
-                        org={{ name: u.org_name, slug: u.org_slug }}
+                        title={u.title}
                         text={u.text}
-                        className="tn-custom-event"
                         openKey={u.org_slug}
-                        onClick={() => drawer.open(u.org_slug)}
+                        onOpen={() => drawer.open(u.org_slug)}
                         onDone={() => void markDone(u.id, u.updated_at)}
-                        doneLabel={`Mark done: ${u.org_name}`}
+                        doneLabel={`Mark done: ${u.title}`}
                       />
                     </li>
                   ))}

@@ -35,7 +35,7 @@ def _org(c, name, kind="lead", owner="ana@example.com", status=None):
     return o
 
 
-def _step(c, org, text, type_="note", due=None, **extra):
+def _step(c, org, text, type_="message", due=None, **extra):
     body = dict({"text": text, "type": type_}, **extra)
     if due:
         body["due"] = due
@@ -126,21 +126,22 @@ def test_actions_hold_a_persons_open_non_meeting_dated_steps_on_any_kind(fclient
     s1 = _step(c, lead, "Send the proposal", "email", "2026-12-10")
     s2 = _step(c, partner, "x", "call", "2026-12-11")
     _blank(c, s2)
-    _step(c, lead, "No date", "note")
+    _step(c, lead, "No date", "message")
     _step(c, lead, "Workshop", "meeting", "2026-12-12")
-    _step(c, theirs, "Rui's own", "note", "2026-12-13")
+    _step(c, theirs, "Rui's own", "message", "2026-12-13")
     r = _get(c, "actions:ana@example.com")
     assert r.status_code == 200
     ev = _events(r.text)
     assert [e["UID"] for e in ev] == ["step-%d@binder" % s1["id"], "step-%d@binder" % s2["id"]]
-    assert ev[0]["SUMMARY"] == "Acme: Send the proposal"
-    assert ev[1]["SUMMARY"] == "Crate: call"  # no words: the type
+    assert ev[0]["SUMMARY"] == "Email Acme"
+    assert ev[1]["SUMMARY"] == "Call Crate"  # no contacts: the organisation's name
     assert ev[0]["DTSTART;VALUE=DATE"] == "20261210" and ev[0]["DTEND;VALUE=DATE"] == "20261211"
-    assert ev[0]["DESCRIPTION"] == "%s/o/%s" % (BASE, lead["slug"])
+    assert ev[0]["DESCRIPTION"] == "Send the proposal\\n%s/o/%s" % (BASE, lead["slug"])
+    assert ev[1]["DESCRIPTION"] == "%s/o/%s" % (BASE, partner["slug"])
     assert "DTSTAMP" in ev[0]
     assert "X-WR-CALNAME:Binder · Actions · Ana\r\n" in r.text
     rui = _events(_get(c, "actions:rui@example.com").text)
-    assert [e["SUMMARY"] for e in rui] == ["Rui Co: Rui's own"]
+    assert [e["SUMMARY"] for e in rui] == ["Message Rui Co"]
 
 
 def test_actions_leave_out_the_steps_of_a_dropped_organisation(fclient):
@@ -183,15 +184,15 @@ def test_meetings_hold_lead_and_client_meetings_only_in_the_window(fclient):
     assert set(ev) == {"step-%d@binder" % timed["id"], "step-%d@binder" % untimed["id"],
                        "interaction-%d@binder" % logged["id"]}
     t = ev["step-%d@binder" % timed["id"]]
-    assert t["SUMMARY"] == "Meeting: Acme: Kick-off\\, round 1"
+    assert t["SUMMARY"] == "Meeting Acme" and "Kick-off\\, round 1" in t["DESCRIPTION"]
     zone = datetime.datetime.fromisoformat(inside + "T14:30:00").replace(tzinfo=__import__("zoneinfo").ZoneInfo("Europe/Lisbon"))
     assert t["DTSTART"] == zone.astimezone(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     assert t["DTEND"] == (zone + datetime.timedelta(minutes=45)).astimezone(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     u = ev["step-%d@binder" % untimed["id"]]
-    assert u["SUMMARY"] == "Meeting: Beta" and u["DTSTART;VALUE=DATE"] == inside.replace("-", "")
+    assert u["SUMMARY"] == "Meeting Beta" and u["DTSTART;VALUE=DATE"] == inside.replace("-", "")
     lg = ev["interaction-%d@binder" % logged["id"]]
     assert (lg["DTSTART"], lg["DTEND"]) == ("20261201T093000Z", "20261201T103000Z")
-    assert lg["SUMMARY"] == "Meeting: Beta: Agreed a pilot"
+    assert lg["SUMMARY"] == "Meeting Beta"
     assert "Second line" in lg["DESCRIPTION"] and "/o/%s" % client["slug"] in lg["DESCRIPTION"]
     assert "X-WR-CALNAME:Binder · Lead and client meetings\r\n" in r.text
 
@@ -264,7 +265,7 @@ def test_links_and_record_urls_use_the_public_url_not_the_host(tmp_path):
     org = _org(c, "Acme")
     _step(c, org, "Send it", "email", "2026-12-10")
     r = _get(c, "actions:ana@example.com", headers=forged)
-    assert "DESCRIPTION:https://os.example.com/binder/o/%s\r\n" % org["slug"] in r.text
+    assert "\\nhttps://os.example.com/binder/o/%s\r\n" % org["slug"] in r.text
     assert "evil" not in r.text
 
 
@@ -276,3 +277,18 @@ def test_the_public_url_must_be_https_or_loopback():
     for bad in ("http://os.example.com", "os.example.com", "https://os.example.com/b?x=1"):
         with pytest.raises(ConfigError):
             load_settings({"BINDER_PUBLIC_URL": bad})
+
+
+def test_a_title_names_the_first_attached_contact_else_the_primary_one_else_the_organisation(fclient):
+    from binder.db import connect
+    from binder.repo import steps as step_rows
+    c = fclient
+    org = _org(c, "Acme", "lead")
+    step = _step(c, org, "Ring", "call", "2026-12-10")
+    db = connect(c.app.state.settings.db_path)
+    assert step_rows.title(db, "call", org["id"], step["id"]) == "Call Acme"
+    primary = c.post("/api/orgs/%d/contacts" % org["id"], json={"name": "Pat Primary", "is_primary": True}).json()
+    other = c.post("/api/orgs/%d/contacts" % org["id"], json={"name": "Sam Other"}).json()
+    assert step_rows.title(db, "call", org["id"], step["id"]) == "Call Pat Primary"
+    c.patch("/api/steps/%d" % step["id"], json={"updated_at": step["updated_at"], "contact_ids": [other["id"]]})
+    assert step_rows.title(db, "message", org["id"], step["id"]) == "Message Sam Other"

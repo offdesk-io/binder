@@ -15,6 +15,7 @@ export const SESSION: Session = {
     partner_statuses: ['identified', 'contacted', 'in_talks', 'terms_sent', 'active', 'paused', 'dropped'],
     referrer_statuses: ['identified', 'contacted', 'in_talks', 'active', 'paused'],
     interaction_types: ['call', 'email', 'meeting', 'message', 'note'],
+    step_types: ['call', 'email', 'meeting', 'message'],
     relationships: ['cold', 'warm', 'strong'],
     channels: ['whatsapp', 'email', 'linkedin', 'phone'],
     sectors: ['manufacturing', 'consulting', 'technology', 'retail_ecommerce', 'healthcare', 'construction_installations', 'finance'],

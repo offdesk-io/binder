@@ -23,9 +23,9 @@ def _logged(client, org):
     return client.get("/api/orgs/%d/interactions" % org["id"]).json()
 
 
-def test_a_new_step_is_a_note_and_becomes_the_next_step(client, org):
+def test_a_new_step_is_a_message_and_becomes_the_next_step(client, org):
     s = _add(client, org, "  Send the proposal ", due="2026-12-10")
-    assert (s["type"], s["text"], s["due"], s["org_id"]) == ("note", "Send the proposal", "2026-12-10", org["id"])
+    assert (s["type"], s["text"], s["due"], s["org_id"]) == ("message", "Send the proposal", "2026-12-10", org["id"])
     assert s["updated_by"] == "ana@example.com"
     o = _org(client, org)
     assert (o["next_step"], o["next_step_due"]) == ("Send the proposal", "2026-12-10")
@@ -166,7 +166,7 @@ def test_the_record_fields_make_a_step_when_there_is_none(client, org):
     o = client.patch("/api/orgs/%d" % org["id"], json={
         "updated_at": org["updated_at"], "next_step_due": "2026-12-05"}).json()
     assert (o["next_step"], o["next_step_due"]) == (None, "2026-12-05")
-    assert [(x["text"], x["due"], x["type"]) for x in o["steps"]] == [("", "2026-12-05", "note")]
+    assert [(x["text"], x["due"], x["type"]) for x in o["steps"]] == [("", "2026-12-05", "message")]
     o = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": o["updated_at"], "next_step": "Call Bo"}).json()
     assert (o["next_step"], o["next_step_due"]) == ("Call Bo", "2026-12-05")
     assert len(o["steps"]) == 1
@@ -364,8 +364,17 @@ def test_marking_the_next_step_done_gives_its_contacts_too(client, org):
 
 
 def test_a_time_goes_with_any_step_type(client, org):
-    for t in ("call", "email", "message", "note"):
+    for t in ("call", "email", "message"):
         r = client.post("/api/orgs/%d/steps" % org["id"],
                         json={"text": "Do %s" % t, "type": t, "due": "2026-12-20", "start_time": "10:00"})
         assert r.status_code == 201, r.text
         assert r.json()["start_time"] == "10:00" and r.json()["duration_minutes"] == 60
+
+
+def test_a_step_is_never_a_note(client, org):
+    r = client.post("/api/orgs/%d/steps" % org["id"], json={"text": "x", "type": "note"})
+    assert r.status_code == 422
+    s = _add(client, org, "Ring")
+    r = client.patch("/api/steps/%d" % s["id"], json={"updated_at": s["updated_at"], "type": "note"})
+    assert r.status_code == 422
+    assert client.get("/api/meta").json()["step_types"] == ["call", "email", "meeting", "message"]

@@ -7,7 +7,7 @@ test('ticking a next step in the drawer logs it, clears it and updates the calen
   // A month of its own, so the other tests' items are not on this day, and the entry the tick logs lands on today.
   await page.goto('/calendar?month=2031-05')
   await openBusyDays(page)
-  await page.locator('.tn-custom-event').filter({ hasText: name }).click()
+  await page.locator('.tn-custom-calrow').filter({ hasText: name }).click()
   const drawer = page.getByRole('dialog', { name })
   const steps = drawer.locator('#next-steps')
   const tick = steps.getByRole('checkbox', { name: 'Mark done: Send the proposal' })
@@ -18,6 +18,6 @@ test('ticking a next step in the drawer logs it, clears it and updates the calen
   await tick.click()
   await expect(drawer.getByText('Done: Send the proposal')).toBeVisible()
   await expect(steps.getByText('No next steps.')).toBeVisible()
-  await expect(page.locator('.tn-custom-event').filter({ hasText: name })).toHaveCount(0)
+  await expect(page.locator('.tn-custom-calrow').filter({ hasText: name })).toHaveCount(0)
   await expect.poll(async () => JSON.stringify(await (await request.get(`/api/orgs/${org.id}/timeline`)).json())).toContain('Done: Send the proposal')
 })

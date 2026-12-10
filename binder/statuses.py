@@ -1,4 +1,4 @@
-"""The vocabularies: kinds, statuses, interaction types and contact
+"""The vocabularies: kinds, statuses, interaction and step types and contact
 relationships. One record per organisation; Won flips a lead into a client.
 GET /api/meta serves these lists, so this file is the one source.
 
@@ -20,6 +20,7 @@ CLIENT_STATUSES = ("active", "paused", "past")
 PARTNER_STATUSES = ("identified", "contacted", "in_talks", "terms_sent", "active", "paused", "dropped")
 REFERRER_STATUSES = ("identified", "contacted", "in_talks", "active", "paused")
 INTERACTION_TYPES = ("call", "email", "meeting", "message", "note")
+STEP_TYPES = ("call", "email", "meeting", "message")  # a planned step is never a note; a logged interaction may be
 RELATIONSHIPS = ("cold", "warm", "strong")  # a contact's relationship may also be null
 CHANNELS = ("whatsapp", "email", "linkedin", "phone")  # how a contact wants to be reached, or null
 # An organisation's sector, or null. What they do in their own words goes in its `summary`.

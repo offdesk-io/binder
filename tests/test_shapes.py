@@ -46,6 +46,7 @@ def test_meta_lists_the_vocabularies(client):
         "partner_statuses": list(statuses.PARTNER_STATUSES),
         "referrer_statuses": list(statuses.REFERRER_STATUSES),
         "interaction_types": list(statuses.INTERACTION_TYPES),
+        "step_types": list(statuses.STEP_TYPES),
         "relationships": list(statuses.RELATIONSHIPS),
         "channels": list(statuses.CHANNELS),
         "sectors": list(statuses.SECTORS),

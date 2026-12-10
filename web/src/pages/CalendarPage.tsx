@@ -183,7 +183,9 @@ export function CalendarPage() {
   const today = feed.data?.today ?? todayIso()
 
   // From a large laptop up the month fills the window below the top bars. Its top edge is measured, since the bars'
-  // height is theirs to change; the stylesheet does the rest.
+  // height is theirs to change: again on a resize, and whenever the page's body changes size (the bars wrapping, a
+  // notice above the page). What sits inside the page (the filter bar wrapping, an alert) is the stylesheet's, since
+  // the grid takes whatever height is left.
   const wide = useIsWide()
   const page = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -192,7 +194,12 @@ export function CalendarPage() {
     const measure = () => el.style.setProperty('--tn-cal-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
     measure()
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    const watch = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    watch?.observe(document.body)
+    return () => {
+      window.removeEventListener('resize', measure)
+      watch?.disconnect()
+    }
   }, [])
 
   // A step dragged in from the no-date column lands on a day of the grid. Tenon's own drag only knows its own items, so

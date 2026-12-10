@@ -161,3 +161,20 @@ test('+ Add new picks an organisation, adds its next step there, and the month s
   const steps = (await (await request.get(`/api/orgs/${org.id}`)).json()).steps
   expect(steps.map((s: { text: string; due: string }) => [s.text, s.due])).toEqual([['Book the workshop', day]])
 })
+
+test('at 1440 by 900 the month fits the window without the page scrolling, and a long organisation name leaves room for the text', async ({ page, request }, info) => {
+  test.skip(info.project.name === 'phone', 'the phone lists days')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const name = unique('A Very Long Organisation Name Studio')
+  await newOrg(request, name, { next_step: 'Review the quote', next_step_due: '2031-11-12' })
+  await newOrg(request, unique('No Date Studio'), { next_step: 'Pick a day' }) // the column beside the grid narrows the days
+  await page.goto('/calendar?month=2031-11')
+  const text = page.locator('td[data-day="2031-11-12"] .tn-custom-line-text')
+  await expect(text).toHaveText('Review the quote')
+  await expect.poll(async () => (await text.boundingBox())!.width).toBeGreaterThanOrEqual(48)
+  await page.screenshot({ path: `test-results/shots/calendar-1440-${info.project.name}.png` })
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
+  // And a shorter, narrower window, where the bars above the grid take more of it.
+  await page.setViewportSize({ width: 1200, height: 700 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
+})

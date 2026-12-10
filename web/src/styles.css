@@ -458,7 +458,8 @@ a.tenon-button:hover { text-decoration: none; }
 /* From a large laptop up the month fills the window under the top bars (--tn-cal-top is measured by the page): the
    rows share the height equally, and a day with more items than fit scrolls inside itself. */
 @media (min-width: 1200px) {
-  .tn-custom-calpage { height: calc(100dvh - var(--tn-cal-top, 9rem) - var(--tenon-dimension-200)); min-height: 28rem; }
+  .tn-custom-calpage { /* Under it the page leaves .tn-custom-main's bottom padding, so the document is exactly one window tall. */
+  height: calc(100dvh - var(--tn-cal-top, 9rem) - var(--tenon-dimension-600)); min-height: 28rem; }
   .tn-custom-calbody { flex: 1 1 auto; min-height: 0; align-items: stretch; }
   .tn-custom-calmain, .tn-custom-calgrid, .tn-custom-calgrid .tenon-calendar-view, .tn-custom-calgrid .tenon-calendar-view__month {
     height: 100%; min-height: 0;

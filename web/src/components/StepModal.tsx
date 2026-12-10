@@ -1,5 +1,5 @@
 import { Alert, Button, Field, Modal, SegmentedControl, ToggleChip } from '@tiagopedras/tenon'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { Contact, Interaction, InteractionFields, Step, Summary } from '../api/types'
@@ -109,6 +109,8 @@ interface Props {
   initialStep?: Step
   /** People ticked on a new step, such as the contact whose page it was opened from. */
   preselect?: number[]
+  /** A line under the title, such as the organisation when the page does not say which one it is. */
+  subtitle?: ReactNode
   onClose: () => void
   onSaved: () => void
 }
@@ -119,7 +121,7 @@ type Problems = { date?: string; time?: string; summary?: string }
 const SHOW_SUMMARISE = false
 
 /** One form for a next step (planned) and a past step (logged): the same fields in the same order. */
-export function StepModal({ open, orgId, contacts, kind: startKind, initial, initialStep, preselect, onClose, onSaved }: Props) {
+export function StepModal({ open, orgId, contacts, kind: startKind, initial, initialStep, preselect, subtitle, onClose, onSaved }: Props) {
   const { meta } = useSession()
   const first = meta.interaction_types[0]
   const people = contacts ?? []
@@ -280,6 +282,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
       open={open}
       onClose={onClose}
       title={editing ? (kind === 'next' ? 'Edit next step' : 'Edit past step') : 'Add'}
+      subtitle={subtitle}
       size="md"
       onSubmit={() => void save()}
       footer={

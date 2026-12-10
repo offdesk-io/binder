@@ -230,15 +230,16 @@ def _step_contacts(conn: sqlite3.Connection, step_id: int) -> List[int]:
 def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[str] = None,
              tz: str = "Europe/Lisbon") -> Dict[str, Any]:
     """What sits on each day from `since` to `until` (YYYY-MM-DD, both included,
-    days in `tz`): every planned step due then, one item per step, and every
-    interaction that happened then, on records of every kind. `items` are oldest
-    day first, next steps before interactions on a day, then by time and name.
+    days in `tz`): every planned step due then, one item per step, except a
+    dropped organisation's, and every interaction that happened then, on records
+    of every kind. `items` are oldest day first, next steps before interactions
+    on a day, then by time and name.
     A next step (`kind` `next_step`) has the step's own `id`, `type`, `text`,
     `start_time`, `duration_minutes`, `contact_ids` and `updated_at` (what "done"
     or a new due date must send back), and `overdue`: true when it is due before
     today on a record not in NOT_CHASED. An interaction has its own `id`,
     `type`, `at` and `updated_at`, and is never overdue. `undated` lists every
-    step with no due date the same way (without `kind`, `date`, `at` and the
+    step with no due date the same way, a dropped organisation's left out (without `kind`, `date`, `at` and the
     time), by organisation name A to Z, whatever the range. `today` is the date
     now in `tz`, so the page and the server agree on what is past."""
     first, last = datetime.date.fromisoformat(since), datetime.date.fromisoformat(until)
@@ -260,7 +261,7 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
     step_cols = "s.id, s.type, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at"
     for r in conn.execute(
             "SELECT %s, %s, o.status FROM steps s JOIN organisations o ON o.id = s.org_id "
-            "WHERE s.due BETWEEN ? AND ?" % (org, step_cols), (since, until)):
+            "WHERE s.due BETWEEN ? AND ? AND o.status <> 'dropped'" % (org, step_cols), (since, until)):
         d = dict(r)
         due, status = d.pop("due"), d.pop("status")
         items.append(dict(d, kind="next_step", date=due, at=None, contact_ids=_step_contacts(conn, d["id"]),
@@ -279,7 +280,7 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
     undated = []
     for r in conn.execute(
             "SELECT %s, s.id, s.type, s.text, s.updated_at FROM steps s JOIN organisations o ON o.id = s.org_id "
-            "WHERE s.due IS NULL ORDER BY o.name COLLATE NOCASE, o.id, s.id" % org):
+            "WHERE s.due IS NULL AND o.status <> 'dropped' ORDER BY o.name COLLATE NOCASE, o.id, s.id" % org):
         d = dict(r)
         undated.append(dict(d, contact_ids=_step_contacts(conn, d["id"])))
     return {"today": today, "items": items, "undated": undated}

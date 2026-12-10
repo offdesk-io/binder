@@ -1,10 +1,11 @@
-import { Alert, Button, ColumnEmpty, Dropdown, Input, SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, ColumnEmpty, SegmentedControl } from '@tiagopedras/tenon'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { IntroducerKind, Org } from '../api/types'
 import { useNewOrg } from '../app/newOrg'
 import { useSession } from '../app/session'
+import { FilterBar } from '../components/FilterBar'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
 import { saveErrorText } from '../lib/forms'
@@ -114,18 +115,16 @@ export function PartnersPage() {
   return (
     <div className="tn-stack">
       <h1 className="tn-custom-sr-only">Partners &amp; referrers</h1>
-      <div className="tn-custom-filterbar">
-        <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
-          options={ownerOptions(g.orgs.data ?? [], me.email, owner, meta.owners)} />
-        <SegmentedControl aria-label="Kind" value={kind} onChange={(k) => chooseKind(k)}
-          options={[{ value: 'partner', label: 'Partners' }, { value: 'referrer', label: 'Referrers' }]} />
-        <SegmentedControl aria-label="View" value={view} onChange={chooseView}
-          options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} />
-        <div className="tn-custom-filterbar-end">
-          <Input type="search" className="tn-custom-find" aria-label="Filter partners and referrers" placeholder="Filter…"
-            value={find} onChange={(e) => setFind(e.target.value)} />
-        </div>
-      </div>
+      <FilterBar
+        left={<>
+          <SegmentedControl aria-label="Kind" value={kind} onChange={(k) => chooseKind(k)}
+            options={[{ value: 'partner', label: 'Partners' }, { value: 'referrer', label: 'Referrers' }]} />
+          <SegmentedControl aria-label="View" value={view} onChange={chooseView}
+            options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} />
+        </>}
+        find={find} onFind={setFind} noun={WORDS[kind].noun}
+        owner={{ value: owner, onChange: setOwner, options: ownerOptions(g.orgs.data ?? [], me.email, owner, meta.owners) }}
+        onAdd={() => add({ kind })} />
       {[g].map((g) => {
         const { title, noun, one } = WORDS[g.kind]
         const shown = byOwner(g.orgs.data ?? [], owner).filter((o) => matchesText(o, find))
@@ -135,7 +134,6 @@ export function PartnersPage() {
           <section key={g.kind} className="tn-stack" aria-labelledby={`group-${g.kind}`}>
             <div className="tn-custom-group-head">
               <h2 id={`group-${g.kind}`} className="tn-custom-group-title">{title}</h2>
-              <Button size="sm" variant="secondary" onClick={() => add({ kind: g.kind })}>+ Add {one}</Button>
             </div>
             {g.moveError && <Alert tone="error">{g.moveError}</Alert>}
             {byStage.every((s) => s.orgs.length === 0) ? (

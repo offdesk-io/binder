@@ -1,11 +1,12 @@
 import { Alert, Card, ColumnEmpty } from '@tiagopedras/tenon'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/endpoints'
-import type { KeyPerson } from '../../api/types'
+import type { KeyPerson, Org } from '../../api/types'
 import { KindTag } from '../../components/KindTag'
 import { Loading } from '../../components/Loading'
 import { Star } from '../../components/Star'
 import { ago } from '../../lib/format'
+import { byOwner, type OwnerValue } from '../../lib/ownerFilter'
 import { useApi } from '../../lib/useApi'
 import { useIsPhone } from '../../lib/useIsPhone'
 import { ReachButtons } from './ReachButtons'
@@ -30,21 +31,30 @@ function Where({ p }: { p: KeyPerson }) {
   return p.referrer ? <KindTag kind="referrer" /> : <Link to={`/o/${p.org_slug}`}>{p.org_name}</Link>
 }
 
+/** The people whose organisation has the owner `value` stands for. A person has no owner of their own. */
+export function peopleByOwner(people: KeyPerson[], orgs: Org[], value: OwnerValue): KeyPerson[] {
+  if (!value) return people
+  const ownerOf = new Map(orgs.map((o) => [o.id, o.owner_email]))
+  return byOwner(people.map((p) => ({ p, owner_email: ownerOf.get(p.org_id) ?? null })), value).map((x) => x.p)
+}
+
 const HEADS = ['Name', 'Role', 'Organisation', 'Last contact', 'Introduced', 'Reach']
 
 /** The People view of the pipeline: every key person, A to Z, with one tap to reach them. `find` is the page's
- * filter box. */
-export function PeopleView({ find }: { find: string }) {
+ * filter box, `owner` its Handled by choice, read against `orgs` (undefined while they load, or failed with `orgsError`). */
+export function PeopleView({ find, owner = '', orgs, orgsError }: { find: string; owner?: OwnerValue; orgs?: Org[]; orgsError?: Error }) {
   const phone = useIsPhone()
   const people = useApi(() => api.people(), [])
 
   if (people.error) return <Alert tone="error">{people.error.message}</Alert>
-  if (!people.data) return <Loading />
-  const rows = people.data.filter((p) => matchesPerson(p, find))
+  // A person is read against their organisation's owner, so with an owner chosen the organisations are waited for.
+  if (owner && orgsError) return <Alert tone="error">{orgsError.message}</Alert>
+  if (!people.data || (owner && !orgs)) return <Loading />
+  const rows = peopleByOwner(people.data, orgs ?? [], owner).filter((p) => matchesPerson(p, find))
   if (rows.length === 0) {
     return (
       <ColumnEmpty>
-        {find.trim() ? 'Nobody matches this filter.' : 'No key people yet. Star someone as a key connector on their page, or add a referrer.'}
+        {find.trim() || owner ? 'Nobody matches this filter.' : 'No key people yet. Star someone as a key connector on their page, or add a referrer.'}
       </ColumnEmpty>
     )
   }

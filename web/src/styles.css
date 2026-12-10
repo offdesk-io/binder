@@ -204,9 +204,12 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-step--compact .tn-custom-event-check { margin: 0; }
 .tn-custom-line { display: flex; align-items: center; gap: var(--tenon-dimension-050); flex: 1 1 auto; min-width: 0; white-space: nowrap; }
 .tn-custom-line > * { flex: none; }
-.tn-custom-line > .tn-custom-event-org { flex: 0 1 auto; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
-.tn-custom-line > .tn-custom-line-text { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tn-custom-line > .tn-custom-event-org { flex: 0 100 auto; min-width: 0; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
+.tn-custom-line > .tn-custom-line-text { flex: 1 1 0; min-width: 8ch; overflow: hidden; text-overflow: ellipsis; }
 .tn-custom-line-time { font-variant-numeric: tabular-nums; }
+/* In a narrow day every pixel counts: a snug card and a small tag leave the text more of the line. */
+.tn-custom-step--compact.tn-custom-event { padding: var(--tenon-dimension-050) var(--tenon-dimension-075); gap: var(--tenon-dimension-050); }
+.tn-custom-line .tenon-tag { padding-inline: var(--tenon-dimension-075); font-size: var(--tenon-typography-size-xs); }
 .tn-custom-step-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tenon-dimension-100); }
 
 /* A fixed action bar at the foot of the organisation page on a phone. */
@@ -328,17 +331,16 @@ a.tenon-button:hover { text-decoration: none; }
 }
 .tn-custom-pill-tab[aria-pressed="true"] .tn-custom-chip-count { background: var(--tenon-background-neutral); }
 
-/* The row the chips (or the Owner dropdown) sit in, with the page's own filter box at its right end. */
+/* The filter bar (components/FilterBar.tsx): the page's own controls, then the filter box, Handled by and Add new at its right end. */
 .tn-custom-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.tn-custom-filterbar > :last-child { margin-left: auto; }
-.tn-custom-filterbar > :only-child { margin-left: 0; }
-.tn-custom-filterbar-end { display: flex; align-items: center; gap: 6px 10px; }
-/* On a phone the filter box takes its own full-width line under the chips. */
+.tn-custom-filterbar-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tn-custom-filterbar-end { display: flex; align-items: center; gap: 6px 10px; margin-left: auto; }
+/* On a phone the right side goes under the chips: the filter box on a full-width line, then Handled by and Add new. */
 @media (max-width: 767px) {
   .tn-custom-find { width: 100%; }
-  .tn-custom-filterbar > :last-child { margin-left: 0; }
-  .tn-custom-filterbar-end { flex: 1 1 100%; }
-  .tn-custom-filterbar-end .tn-custom-find { flex: 1; width: auto; }
+  .tn-custom-filterbar-end { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0; }
+  .tn-custom-filterbar-end .tn-custom-find { flex: 1 1 100%; }
+  .tn-custom-filterbar-end .tn-custom-filter { flex: 1; }
 }
 
 /* Home's figures: one raised panel, three figures side by side. */
@@ -456,7 +458,8 @@ a.tenon-button:hover { text-decoration: none; }
 /* From a large laptop up the month fills the window under the top bars (--tn-cal-top is measured by the page): the
    rows share the height equally, and a day with more items than fit scrolls inside itself. */
 @media (min-width: 1200px) {
-  .tn-custom-calpage { height: calc(100dvh - var(--tn-cal-top, 9rem) - var(--tenon-dimension-200)); min-height: 28rem; }
+  .tn-custom-calpage { /* Under it the page leaves .tn-custom-main's bottom padding, so the document is exactly one window tall. */
+  height: calc(100dvh - var(--tn-cal-top, 9rem) - var(--tenon-dimension-600)); min-height: 28rem; }
   .tn-custom-calbody { flex: 1 1 auto; min-height: 0; align-items: stretch; }
   .tn-custom-calmain, .tn-custom-calgrid, .tn-custom-calgrid .tenon-calendar-view, .tn-custom-calgrid .tenon-calendar-view__month {
     height: 100%; min-height: 0;

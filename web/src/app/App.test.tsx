@@ -64,7 +64,7 @@ test('a pasted link opens the same view: page, view, filters and drawer', async 
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
   expect(screen.getByRole('radio', { name: 'Referrers' })).toBeChecked()
   expect(screen.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
-  expect(screen.getByRole('searchbox', { name: 'Filter partners and referrers' })).toHaveValue('rit')
+  expect(screen.getByRole('searchbox', { name: 'Filter referrers' })).toHaveValue('rit')
 })
 
 test('Back and Forward walk through the view and the drawer', async () => {

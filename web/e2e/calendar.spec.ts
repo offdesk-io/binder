@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import { newOrg, openBusyDays, ownDay, unique } from './helpers'
 
 // The tests share one database, and a step ticked off logs an entry on today, so each test works in a month of its
-// own: 2031-03 (busy day), 2031-04 (drag), 2031-07 (shows a step and a call), 2031-08 (tick). The phone and the
-// desktop run on one database, so each also takes its own day in the month.
+// own: 2031-03 (busy day), 2031-04 (drag), 2031-07 (shows a step and a call), 2031-08 (tick), 2031-11 (+ Add new).
+// The phone and the desktop run on one database, so each also takes its own day in the month.
 test('the calendar shows a next step and a logged call, and opens the organisation', async ({ page, request }, info) => {
   const name = unique('Calendar Studio')
   const org = await newOrg(request, name, { next_step: 'Send the proposal', next_step_due: ownDay('2031-07', info.project.name) })
@@ -139,4 +139,42 @@ test('on a large screen the month fills the window and a busy day scrolls inside
   const items = page.locator('td[data-day="2031-10-14"] .tenon-calendar-view__items')
   expect(await items.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
   await page.screenshot({ path: `test-results/shots/calendar-fill-${info.project.name}.png` })
+})
+
+test('+ Add new picks an organisation, adds its next step there, and the month shows it', async ({ page, request }, info) => {
+  const name = unique('Picked Studio')
+  const org = await newOrg(request, name)
+  const day = ownDay('2031-11', info.project.name)
+  await page.goto('/calendar?month=2031-11')
+  await page.getByRole('button', { name: '+ Add new' }).click()
+  const picker = page.getByRole('dialog', { name: 'Add a next step' })
+  await picker.getByRole('searchbox', { name: 'Find an organisation' }).fill(name.split(' ').pop()!)
+  await picker.getByRole('button', { name }).click()
+  const form = page.getByRole('dialog', { name: 'Add' })
+  await expect(form).toContainText(name)
+  await expect(picker).toHaveCount(0)
+  await form.getByLabel(/^Date/).fill(day)
+  await form.getByLabel(/What's next/).fill('Book the workshop')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.tn-custom-event').filter({ hasText: name })).toContainText('Book the workshop')
+  const steps = (await (await request.get(`/api/orgs/${org.id}`)).json()).steps
+  expect(steps.map((s: { text: string; due: string }) => [s.text, s.due])).toEqual([['Book the workshop', day]])
+})
+
+test('at 1440 by 900 the month fits the window without the page scrolling, and a long organisation name leaves room for the text', async ({ page, request }, info) => {
+  test.skip(info.project.name === 'phone', 'the phone lists days')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const name = unique('A Very Long Organisation Name Studio')
+  await newOrg(request, name, { next_step: 'Review the quote', next_step_due: '2031-11-12' })
+  await newOrg(request, unique('No Date Studio'), { next_step: 'Pick a day' }) // the column beside the grid narrows the days
+  await page.goto('/calendar?month=2031-11')
+  const text = page.locator('td[data-day="2031-11-12"] .tn-custom-line-text')
+  await expect(text).toHaveText('Review the quote')
+  await expect.poll(async () => (await text.boundingBox())!.width).toBeGreaterThanOrEqual(48)
+  await page.screenshot({ path: `test-results/shots/calendar-1440-${info.project.name}.png` })
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
+  // And a shorter, narrower window, where the bars above the grid take more of it.
+  await page.setViewportSize({ width: 1200, height: 700 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
 })

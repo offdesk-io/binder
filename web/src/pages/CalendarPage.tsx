@@ -1,14 +1,17 @@
-import { Alert, Button, CalendarView, ColumnEmpty, Dropdown, SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, Button, CalendarView, ColumnEmpty, SegmentedControl } from '@tiagopedras/tenon'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
-import type { CalendarItem, UndatedStep } from '../api/types'
+import type { CalendarItem, Org, UndatedStep } from '../api/types'
 import { useSession } from '../app/session'
 import { CalendarFeeds } from '../components/CalendarFeeds'
+import { FilterBar } from '../components/FilterBar'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
+import { OrgPicker } from '../components/OrgPicker'
 import { StepEntry } from '../components/StepEntry'
+import { StepModal } from '../components/StepModal'
 import { clock, onDay, todayIso } from '../lib/format'
 import { dayName, monthDays, monthName, monthOf, shiftMonth } from '../lib/months'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
@@ -16,6 +19,7 @@ import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useIsWide } from '../lib/useIsWide'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
+import { useUrlText } from '../lib/useUrlState'
 
 /** A busy day folds behind See all past this many. Tenon lists a day's untimed items first, and only a logged
  * interaction has a time, so the next steps are the ones that stay in view. */
@@ -36,6 +40,12 @@ const NOTHING: Record<Show, string> = {
   logged: 'Nothing logged this month.',
 }
 const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
+
+/** True when the item's organisation or text contains `needle`, ignoring case. An empty needle matches all. */
+const matchesItem = (i: { org_name: string; text: string | null }, needle: string) => {
+  const n = needle.trim().toLowerCase()
+  return !n || [i.org_name, i.text].some((v) => v?.toLowerCase().includes(n))
+}
 
 type Open = (slug: string) => void
 /** Marks a step done, by its id and the `updated_at` it came with; the page reloads after, whatever the answer. */
@@ -106,6 +116,7 @@ export function CalendarPage() {
   const feed = useApi(() => api.calendar(from, to), [from, to])
   const orgs = useApi(() => api.orgs(), [])
   const [owner, setOwner] = useOwnerFilter()
+  const [find, setFind] = useUrlText()
   const drawer = useOrgDrawer()
   const askedShow = params.get('show')
   const showing: Show = askedShow === 'steps' || askedShow === 'logged' ? askedShow : 'all'
@@ -121,6 +132,11 @@ export function CalendarPage() {
   const show = (next: string) => keep('month', next, thisMonth)
 
   const reload = () => { feed.reload(); orgs.reload() }
+  // "+ Add new": a next step belongs to an organisation, so one is picked first, then the record's own step form opens
+  // for it. Its people load once it is picked.
+  const [picking, setPicking] = useState(false)
+  const [adding, setAdding] = useState<Org>()
+  const people = useApi(() => (adding ? api.contacts(adding.id) : Promise.resolve(undefined)), [adding?.id])
   // A next step's checkbox ticks that step done, as in the record's Next steps. No undo: the log entry can be edited in
   // the timeline. A 409 means the step changed since the page loaded, so the reload shows what it is now.
   const [failed, setFailed] = useState<string>()
@@ -161,13 +177,15 @@ export function CalendarPage() {
       reload()
     }
   }
-  const items = byOwner(feed.data?.items ?? [], owner).filter((i) => shows(showing, i))
+  const items = byOwner(feed.data?.items ?? [], owner).filter((i) => shows(showing, i) && matchesItem(i, find))
   // Only next steps can be without a date.
-  const undated = showing === 'logged' ? [] : byOwner(feed.data?.undated ?? [], owner)
+  const undated = showing === 'logged' ? [] : byOwner(feed.data?.undated ?? [], owner).filter((u) => matchesItem(u, find))
   const today = feed.data?.today ?? todayIso()
 
   // From a large laptop up the month fills the window below the top bars. Its top edge is measured, since the bars'
-  // height is theirs to change; the stylesheet does the rest.
+  // height is theirs to change: again on a resize, and whenever the page's body changes size (the bars wrapping, a
+  // notice above the page). What sits inside the page (the filter bar wrapping, an alert) is the stylesheet's, since
+  // the grid takes whatever height is left.
   const wide = useIsWide()
   const page = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -176,7 +194,12 @@ export function CalendarPage() {
     const measure = () => el.style.setProperty('--tn-cal-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
     measure()
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    const watch = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    watch?.observe(document.body)
+    return () => {
+      window.removeEventListener('resize', measure)
+      watch?.disconnect()
+    }
   }, [])
 
   // A step dragged in from the no-date column lands on a day of the grid. Tenon's own drag only knows its own items, so
@@ -208,16 +231,18 @@ export function CalendarPage() {
     <div className="tn-stack">
       <h1 className="tn-custom-sr-only">Calendar</h1>
       <div ref={page} className="tn-stack tn-custom-calpage">
-        <div className="tn-custom-filterbar">
-          <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
-          <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner} onChange={setOwner}
-            options={ownerOptions(orgs.data ?? [], me.email, owner, meta.owners)} />
-          <div className="tn-custom-month" role="group" aria-label="Month">
-            <Button size="sm" variant="secondary" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
-            <Button size="sm" variant="secondary" onClick={() => show(thisMonth)}>Today</Button>
-            <Button size="sm" variant="secondary" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
-          </div>
-        </div>
+        <FilterBar
+          left={<>
+            <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
+            <div className="tn-custom-month" role="group" aria-label="Month">
+              <Button size="sm" variant="secondary" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
+              <Button size="sm" variant="secondary" onClick={() => show(thisMonth)}>Today</Button>
+              <Button size="sm" variant="secondary" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
+            </div>
+          </>}
+          find={find} onFind={setFind} noun="calendar"
+          owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data ?? [], me.email, owner, meta.owners) }}
+          onAdd={() => setPicking(true)} />
         {failed && <Alert tone="error">{failed}</Alert>}
         {feed.error ? (
           <Alert tone="error">{feed.error.message}</Alert>
@@ -247,7 +272,7 @@ export function CalendarPage() {
                 <Loading />
               ) : (
                 items.length === 0 && (
-                  <ColumnEmpty>{owner ? 'Nothing matches these filters this month.' : NOTHING[showing]}</ColumnEmpty>
+                  <ColumnEmpty>{owner || find.trim() ? 'Nothing matches these filters this month.' : NOTHING[showing]}</ColumnEmpty>
                 )
               )}
             </div>
@@ -280,6 +305,19 @@ export function CalendarPage() {
         )}
       </div>
       <CalendarFeeds />
+      <OrgPicker open={picking} orgs={orgs.data} onClose={() => setPicking(false)}
+        onPick={(o) => { setPicking(false); setAdding(o) }} />
+      {adding && (
+        <StepModal
+          open
+          kind="next"
+          orgId={adding.id}
+          contacts={people.data}
+          subtitle={adding.name}
+          onClose={() => setAdding(undefined)}
+          onSaved={() => { setAdding(undefined); reload() }}
+        />
+      )}
       <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={reload} onDeleted={reload} />
     </div>
   )

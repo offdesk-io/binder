@@ -3,9 +3,12 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { writeChoice } from './remembered'
 
 /** A remembered choice, with the values an older version kept mapped to today's (a board view once kept as 'columns'). */
-export function readRemembered<T extends string>(key: string, values: readonly T[], fallback: T, was: Record<string, T> = {}): T {
+export function readRemembered<T extends string>(key: string, values: readonly T[] | undefined, fallback: T, was: Record<string, T> = {}): T {
   try {
-    const kept = localStorage.getItem(key) ?? ''
+    const stored = localStorage.getItem(key)
+    // Without a fixed list of values the choice is dynamic, such as an owner's email, and any kept text stands.
+    if (!values) return stored === null ? fallback : (stored as T)
+    const kept = stored ?? ''
     return values.find((v) => v === kept) ?? was[kept] ?? fallback
   } catch {
     return fallback
@@ -18,7 +21,9 @@ export interface UrlStateOptions<T extends string> {
   /** A change is a new history entry, as a change of view is. Otherwise it replaces the entry, as a filter does. */
   push?: boolean
   /** Where the choice is kept per device. A missing param takes the remembered choice and writes it into the address in
-   * place; a param in the address wins and becomes the remembered choice. */
+   * place; a param in the address wins and becomes the remembered choice. Without `values` any text can be kept, and
+   * the fallback is left out of the address as it is without `remember`, and the remembered choice is taken only when
+   * the page opens: a param removed after that reads as the fallback and becomes the remembered choice. */
   remember?: string
   /** Values an older version kept under `remember`, mapped to today's. */
   was?: Record<string, T>
@@ -31,11 +36,19 @@ export function useUrlState<T extends string>(key: string, fallback: T, opts: Ur
   const [params, setParams] = useSearchParams()
   const raw = params.get(key)
   const valid = raw !== null && (!values || values.includes(raw as T))
-  const value: T = valid ? (raw as T) : remember ? readRemembered(remember, values ?? [fallback], fallback, was) : fallback
+  const opening = useRef(true)
+  const dynamic = !!remember && !values
+  const value: T = valid ? (raw as T) : remember && (!dynamic || opening.current) ? readRemembered(remember, values, fallback, was) : fallback
 
   useEffect(() => {
+    opening.current = false
     if (!remember) return
     if (valid) {
+      writeChoice(remember, value)
+      return
+    }
+    // A dynamic choice that is the fallback has nothing to show in the address, and is the one to remember.
+    if (dynamic && value === fallback) {
       writeChoice(remember, value)
       return
     }
@@ -47,7 +60,7 @@ export function useUrlState<T extends string>(key: string, fallback: T, opts: Ur
   const set = (v: T) => {
     if (remember) writeChoice(remember, v)
     const p = new URLSearchParams(params)
-    if (v === fallback && !remember) p.delete(key)
+    if (v === fallback && (!remember || !values)) p.delete(key)
     else p.set(key, v)
     // The same choice again changes nothing, and adds no entry.
     if (p.toString() === params.toString()) return

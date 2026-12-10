@@ -293,7 +293,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
                   moreHref={`/o/${org.slug}`}
                   onAdd={() => setForm({ kind: 'past' })}
                 />
-                <ResearchSection subject={researched} orgId={org.id} people={contacts} />
                 {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
               </>
             )}
@@ -302,6 +301,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             {overview}
             <IntroducedSection org={org} />
             {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
+            <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </DrawerFields>
         </div>
         {forms}

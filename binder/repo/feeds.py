@@ -22,6 +22,7 @@ from ..errors import Invalid
 from ..statuses import (INTERACTION_TYPES, INTRODUCER_KINDS, KINDS, LEAD_STATUSES, OPEN_LEAD_STATUSES,
                         PIPELINE_KINDS, statuses_for)
 from . import orgs, people, row
+from . import steps as step_rows
 
 QUIET_DAYS = 14
 STUCK_DAYS = 30
@@ -234,6 +235,7 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
     dropped organisation's, and every interaction that happened then, on records
     of every kind. `items` are oldest day first, next steps before interactions
     on a day, then by time and name.
+    Every item has a `title`, "<Verb> <person>" in English (repo/steps.py `title`).
     A next step (`kind` `next_step`) has the step's own `id`, `type`, `text`,
     `start_time`, `duration_minutes`, `contact_ids` and `updated_at` (what "done"
     or a new due date must send back), and `overdue`: true when it is due before
@@ -265,6 +267,7 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
         d = dict(r)
         due, status = d.pop("due"), d.pop("status")
         items.append(dict(d, kind="next_step", date=due, at=None, contact_ids=_step_contacts(conn, d["id"]),
+                          title=step_rows.title(conn, d["type"], d["org_id"], d["id"]),
                           overdue=due < today and status not in NOT_CHASED))
     for r in conn.execute(
             "SELECT %s, i.id, i.type, i.summary, i.happened_at, i.updated_at FROM interactions i "
@@ -274,7 +277,7 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
         at, summary = d.pop("happened_at"), d.pop("summary")
         day = datetime.datetime.fromisoformat(at).astimezone(zone).date().isoformat()
         items.append(dict(d, kind="interaction", date=day, text=summary, at=at, start_time=None,
-                          duration_minutes=None, overdue=False))
+                          duration_minutes=None, overdue=False, title=step_rows.title(conn, d["type"], d["org_id"])))
     items.sort(key=lambda x: (x["date"], x["kind"] != "next_step", x["start_time"] or "", x["at"] or "",
                               x["org_name"].lower(), x["id"]))
     undated = []
@@ -282,7 +285,8 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
             "SELECT %s, s.id, s.type, s.text, s.updated_at FROM steps s JOIN organisations o ON o.id = s.org_id "
             "WHERE s.due IS NULL AND o.status <> 'dropped' ORDER BY o.name COLLATE NOCASE, o.id, s.id" % org):
         d = dict(r)
-        undated.append(dict(d, contact_ids=_step_contacts(conn, d["id"])))
+        undated.append(dict(d, contact_ids=_step_contacts(conn, d["id"]),
+                            title=step_rows.title(conn, d["type"], d["org_id"], d["id"])))
     return {"today": today, "items": items, "undated": undated}
 
 

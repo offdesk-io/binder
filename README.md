@@ -404,11 +404,16 @@ token, is a plain 404. `GET /api/feeds/links` (signed in) gives `{enabled, actio
 Actions address, and the shared Meetings one. A person never receives anyone else's Actions address.
 
 - **Actions**, one per owner: every open step that is not a meeting on that person's records, all kinds, as an
-  all-day event on its due date; undated steps are left out. Title `<Org>: <step text>` (the type when it has no
-  words), description the record's address.
+  all-day event on its due date; undated steps are left out. Title `<Verb> <person>`, description the step's
+  text, then the record's address.
 - **Meetings**, shared: open meeting steps and logged meetings on leads and clients, from 180 days ago on. A step
   with a `start_time` is timed for its `duration_minutes` in BINDER_TZ, one without is all-day, and a logged meeting
-  is one hour from when it happened. Title `Meeting: <Org>: <text>`.
+  is one hour from when it happened. Title `Meeting <person>`, description the step's text (the logged
+  meeting's summary), then the record's address.
+
+Every title is `<Verb> <person>`, always in English, built by `title()` in `binder/repo/steps.py`: the verb is the
+type's (Call, Email, Message, Meeting), the person the step's first attached contact, else the organisation's primary
+contact, else the organisation's name. The Calendar page shows the same words (the `title` of each item below).
 
 Feed links and the record links inside the feeds are built from `BINDER_PUBLIC_URL` (for example
 `https://os.offdesk.io/binder`, so a feed is at `https://os.offdesk.io/binder/feeds/<token>.ics`). Without it they
@@ -456,14 +461,14 @@ a status change can share an `id`.
   step's, with its `type`, `text`, `start_time`, `duration_minutes` and
   `contact_ids`; `at` null) and every interaction that happened in it (`kind`
   `interaction`, `id` the interaction's, with its `type` and `at`), on records
-  of every kind. Each has `date` (its day), `text`, `org_id`, `org_name`,
+  of every kind. Each has `date` (its day), `text`, `title` (`<Verb> <person>`, as in the feeds), `org_id`, `org_name`,
   `org_slug`, `owner_email` (the organisation's) and `updated_at` (the step's
   own, or the interaction's own: what a change to it must send back) and
   `overdue` (bool: true for a step due before today, unless its record is
   a lead still in `lead`, or is `lost`, `parked` or `dropped`; the page labels
   those Overdue, and fades only interactions before today). `undated` lists
   every step with no due date, by organisation name A to Z, with the
-  organisation's fields and the step's `id`, `type`, `text`, `contact_ids` and
+  organisation's fields and the step's `id`, `type`, `text`, `title`, `contact_ids` and
   `updated_at`.
   On a desktop the page drags a card to another day, past days included: a next
   step does `PATCH /api/steps/{id}` with `due`, a logged interaction

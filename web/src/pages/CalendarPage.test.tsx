@@ -18,6 +18,7 @@ afterEach(() => {
 
 function item(o: Partial<CalendarItem>): CalendarItem {
   return {
+    title: o.org_name ?? 'Acme',
     kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', at: '2026-12-01T10:00:00.000000+00:00', updated_at: '2026-12-01T10:00:01.000000+00:00',
     org_id: 1, org_name: 'Acme', org_slug: 'acme', owner_email: 'ana@example.com', overdue: false, start_time: null, duration_minutes: null, ...o,
   }
@@ -35,7 +36,7 @@ const FEED: CalendarFeed = {
     item({ id: 3, date: '2026-12-20', org_name: 'Later Co', type: 'email' }),
   ],
   undated: [
-    { id: 9, type: 'note', contact_ids: [], updated_at: '2026-11-30T09:00:00.000000+00:00', org_id: 8, org_name: 'Someday Co', org_slug: 'someday', owner_email: 'ana@example.com', text: 'Think about it' },
+    { id: 9, title: 'Someday Co', type: 'note', contact_ids: [], updated_at: '2026-11-30T09:00:00.000000+00:00', org_id: 8, org_name: 'Someday Co', org_slug: 'someday', owner_email: 'ana@example.com', text: 'Think about it' },
   ],
 }
 
@@ -462,4 +463,13 @@ test('a conflict on a drag just reloads, and any other error is shown', async ()
   answer = () => new Response(JSON.stringify({ detail: 'Nope' }), { status: 500 })
   await dragByKeyboard(user, 'Soon Co', 1)
   expect(await screen.findByRole('alert')).toHaveTextContent('Nope')
+})
+
+test('a card is named by the server title, "<Verb> <person>"', async () => {
+  stubFetch({
+    [MONTH]: () => ({ ...EMPTY, items: [step({ id: 30, org_name: 'Acme', title: 'Call Ana Example', type: 'call', date: '2026-12-10' })] }),
+    'GET /api/orgs': () => [org()],
+  })
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await screen.findByText('Call Ana Example')).toBeInTheDocument()
 })

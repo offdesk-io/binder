@@ -42,9 +42,9 @@ const NOTHING: Record<Show, string> = {
 const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
 
 /** True when the item's organisation or text contains `needle`, ignoring case. An empty needle matches all. */
-const matchesItem = (i: { org_name: string; text: string | null }, needle: string) => {
+const matchesItem = (i: { org_name: string; title: string; text: string | null }, needle: string) => {
   const n = needle.trim().toLowerCase()
-  return !n || [i.org_name, i.text].some((v) => v?.toLowerCase().includes(n))
+  return !n || [i.org_name, i.title, i.text].some((v) => v?.toLowerCase().includes(n))
 }
 
 type Open = (slug: string) => void
@@ -72,14 +72,14 @@ function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: str
       hideDate
       time={itemTime(item)}
       overdue={item.overdue}
-      org={{ name: item.org_name, slug: item.org_slug }}
+      org={{ name: item.title, slug: item.org_slug }}
       text={item.text}
       compact
       className={step ? 'tn-custom-event' : past ? 'tn-custom-event tn-custom-event-logged tn-custom-event-past' : 'tn-custom-event tn-custom-event-logged'}
       openKey={item.org_slug}
       onClick={() => onOpen(item.org_slug)}
       onDone={step ? () => onDone(item.id, item.updated_at) : undefined}
-      doneLabel={`Mark done: ${item.org_name}`}
+      doneLabel={`Mark done: ${item.title}`}
     />
   )
 }
@@ -288,13 +288,13 @@ export function CalendarPage() {
                         compact
                         type={u.type}
                         hideDate
-                        org={{ name: u.org_name, slug: u.org_slug }}
+                        org={{ name: u.title, slug: u.org_slug }}
                         text={u.text}
                         className="tn-custom-event"
                         openKey={u.org_slug}
                         onClick={() => drawer.open(u.org_slug)}
                         onDone={() => void markDone(u.id, u.updated_at)}
-                        doneLabel={`Mark done: ${u.org_name}`}
+                        doneLabel={`Mark done: ${u.title}`}
                       />
                     </li>
                   ))}

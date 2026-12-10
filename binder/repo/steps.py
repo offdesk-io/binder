@@ -16,6 +16,7 @@ from ..errors import Conflict, Invalid, NotFound
 from ..statuses import INTERACTION_TYPES as TYPES
 from . import row
 
+VERBS = {"call": "Call", "email": "Email", "message": "Message", "meeting": "Meeting", "note": "Note"}
 FIELDS = ("type", "text", "due", "start_time", "duration_minutes")
 DEFAULT_MINUTES = 60
 ORDER = "due IS NULL, due, id"
@@ -26,6 +27,22 @@ def _with_contacts(conn, d: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]
         d["contact_ids"] = [r[0] for r in conn.execute(
             "SELECT contact_id FROM step_contacts WHERE step_id = ? ORDER BY contact_id", (d["id"],))]
     return d
+
+
+def title(conn, kind: Optional[str], org_id: int, step_id: Optional[int] = None) -> str:
+    """The calendar title of a step or logged interaction, "<Verb> <person>", always in English: the verb is the type's
+    (Call, Email, Message, Meeting), the person the step's first attached contact (a step given by `step_id`), else the
+    organisation's primary contact, else the organisation's name. The same words on the calendar page and in the feeds."""
+    who = None
+    if step_id is not None:
+        who = conn.execute(
+            "SELECT c.name FROM step_contacts sc JOIN contacts c ON c.id = sc.contact_id WHERE sc.step_id = ? "
+            "ORDER BY sc.contact_id LIMIT 1", (step_id,)).fetchone()
+    if who is None:
+        who = conn.execute("SELECT name FROM contacts WHERE org_id = ? AND is_primary = 1", (org_id,)).fetchone()
+    if who is None:
+        who = conn.execute("SELECT name FROM organisations WHERE id = ?", (org_id,)).fetchone()
+    return ("%s %s" % (VERBS.get(kind or "", "Note"), who[0] if who else "")).strip()
 
 
 def _check(conn, org_id: int, data: Dict[str, Any]) -> None:

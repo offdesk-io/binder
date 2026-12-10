@@ -52,11 +52,6 @@ def _url(base: str, slug: str) -> str:
     return "%s/o/%s" % (base.rstrip("/"), slug)
 
 
-def _first_line(text: str, limit: int = 120) -> str:
-    line = (text or "").strip().split("\n")[0].strip()
-    return line if len(line) <= limit else line[:limit - 1].rstrip() + "…"
-
-
 def _stamp(value: str) -> str:
     return ics.utc(value)
 
@@ -64,13 +59,14 @@ def _stamp(value: str) -> str:
 def actions(conn: sqlite3.Connection, email: str, name: str, base_url: str) -> str:
     events = []
     for r in conn.execute(
-            "SELECT s.id, s.type, s.text, s.due, s.updated_at, o.name AS org_name, o.slug FROM steps s "
+            "SELECT s.id, s.type, s.text, s.due, s.updated_at, o.id AS org_id, o.slug FROM steps s "
             "JOIN organisations o ON o.id = s.org_id WHERE o.owner_email = ? AND s.type <> 'meeting' "
             "AND s.due IS NOT NULL AND o.status <> 'dropped' ORDER BY s.due, s.id", (email.lower(),)):
-        what = r["text"].strip() or r["type"]
+        text = r["text"].strip()
         url = _url(base_url, r["slug"])
-        events.append(ics.event("step-%d@binder" % r["id"], _stamp(r["updated_at"]), "%s: %s" % (r["org_name"], what),
-                                description=url, url=url, date=r["due"]))
+        events.append(ics.event("step-%d@binder" % r["id"], _stamp(r["updated_at"]),
+                                step_rows.title(conn, r["type"], r["org_id"], r["id"]),
+                                description="%s\n%s" % (text, url) if text else url, url=url, date=r["due"]))
     return ics.calendar("Binder · Actions · %s" % name, events)
 
 
@@ -81,11 +77,11 @@ def meetings(conn: sqlite3.Connection, base_url: str, tz: str, today: Optional[d
     since = today - datetime.timedelta(days=WINDOW_DAYS)
     events = []  # type: List[Dict[str, str]]
     for r in conn.execute(
-            "SELECT s.id, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at, o.name AS org_name, o.slug "
+            "SELECT s.id, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at, o.id AS org_id, o.slug "
             "FROM steps s JOIN organisations o ON o.id = s.org_id WHERE s.type = 'meeting' AND s.due IS NOT NULL "
             "AND s.due >= ? AND o.kind IN ('lead', 'client') AND o.status <> 'dropped' ORDER BY s.due, s.id", (since.isoformat(),)):
         text = r["text"].strip()
-        title = "Meeting: %s%s" % (r["org_name"], ": " + text if text else "")
+        title = step_rows.title(conn, "meeting", r["org_id"], r["id"])
         url = _url(base_url, r["slug"])
         desc = "%s\n%s" % (text, url) if text else url
         uid, stamp = "step-%d@binder" % r["id"], _stamp(r["updated_at"])
@@ -98,15 +94,14 @@ def meetings(conn: sqlite3.Connection, base_url: str, tz: str, today: Optional[d
             events.append(ics.event(uid, stamp, title, desc, url, date=r["due"]))
     oldest = datetime.datetime.combine(since, datetime.time(), tzinfo=zone).astimezone(datetime.timezone.utc)
     for r in conn.execute(
-            "SELECT i.id, i.summary, i.happened_at, i.updated_at, o.name AS org_name, o.slug FROM interactions i "
+            "SELECT i.id, i.summary, i.happened_at, i.updated_at, o.id AS org_id, o.slug FROM interactions i "
             "JOIN organisations o ON o.id = i.org_id WHERE i.type = 'meeting' AND i.happened_at >= ? "
             "AND o.kind IN ('lead', 'client') ORDER BY i.happened_at, i.id",
             (oldest.isoformat(timespec="microseconds"),)):
         begin = datetime.datetime.fromisoformat(r["happened_at"])
-        text = _first_line(r["summary"])
         url = _url(base_url, r["slug"])
         events.append(ics.event("interaction-%d@binder" % r["id"], _stamp(r["updated_at"]),
-                                "Meeting: %s%s" % (r["org_name"], ": " + text if text else ""),
+                                step_rows.title(conn, "meeting", r["org_id"]),
                                 "%s\n%s" % (r["summary"].strip(), url), url, start=ics.stamp(begin),
                                 end=ics.stamp(begin + datetime.timedelta(minutes=LOGGED_MINUTES))))
     return ics.calendar("Binder · Lead and client meetings", events)

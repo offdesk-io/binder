@@ -258,6 +258,9 @@ export interface CalendarItem extends CalendarOrg {
   date: string
   /** The step's words (empty for a step made from a date alone), or the interaction's summary. */
   text: string | null
+  /** What the calendar calls it: "<Verb> <person>" in English, such as "Call Ana Example". The person is the step's
+   * first contact, else the organisation's primary contact, else the organisation's name. */
+  title: string
   type: string | null
   at: string | null
   /** A step's `HH:MM` and length, null without one and on an interaction. */
@@ -277,6 +280,8 @@ export interface UndatedStep extends CalendarOrg {
   id: number
   type: string
   text: string
+  /** As on a calendar item. */
+  title: string
   contact_ids: number[]
   updated_at: string
 }

@@ -64,10 +64,10 @@ test('a next step is ticked off from its card, and the card reads as one line', 
   await page.goto('/calendar?month=2031-08')
   await openBusyDays(page)
   const card = page.locator('.tn-custom-event').filter({ hasText: name })
-  await expect(card).toHaveText(`Note${name}Send the quote`)
+  await expect(card).toHaveText(`NoteNote ${name}Send the quote`)
   await page.screenshot({ path: `test-results/shots/calendar-line-${info.project.name}.png`, fullPage: true })
-  await page.getByRole('checkbox', { name: `Mark done: ${name}` }).click()
-  await expect(page.getByRole('checkbox', { name: `Mark done: ${name}` })).toHaveCount(0)
+  await page.getByRole('checkbox', { name: `Mark done: Note ${name}` }).click()
+  await expect(page.getByRole('checkbox', { name: `Mark done: Note ${name}` })).toHaveCount(0)
   // The step is gone from its day, and its log entry, "Done: ...", is in the record's history.
   await expect(card).toHaveCount(0)
   await expect.poll(async () => JSON.stringify(await (await request.get(`/api/orgs/${org.id}/timeline`)).json())).toContain('Done: Send the quote')

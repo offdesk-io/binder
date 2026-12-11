@@ -1,7 +1,8 @@
 """What the two kinds of calendar feed hold (binder/ics.py writes them, binder/api/calfeeds.py serves them).
 
 Actions, one feed per person: every open planned step that is not a meeting, on the records that person owns, all
-kinds, as an all-day event on its due date. Undated steps are left out.
+kinds. A step with a start time is a timed event of its length, one without a time is all-day on its due date.
+Undated steps are left out.
 
 Meetings, one shared feed: open meeting steps and logged meetings, on leads and clients only, from WINDOW_DAYS ago
 onward. A step with a start time is a timed event of its length (`start_time` and `duration_minutes`, in the team's
@@ -56,17 +57,30 @@ def _stamp(value: str) -> str:
     return ics.utc(value)
 
 
-def actions(conn: sqlite3.Connection, email: str, name: str, base_url: str) -> str:
+def _step_event(r: sqlite3.Row, title: str, desc: str, url: str, zone: zoneinfo.ZoneInfo) -> str:
+    """One step as an event: timed in `zone` when it has a start time (lasting its duration, or the default), else
+    all-day on its due date."""
+    uid, stamp = "step-%d@binder" % r["id"], _stamp(r["updated_at"])
+    if not r["start_time"]:
+        return ics.event(uid, stamp, title, desc, url, date=r["due"])
+    begin = datetime.datetime.combine(datetime.date.fromisoformat(r["due"]),
+                                      datetime.time.fromisoformat(r["start_time"]), tzinfo=zone)
+    finish = begin + datetime.timedelta(minutes=r["duration_minutes"] or step_rows.DEFAULT_MINUTES)
+    return ics.event(uid, stamp, title, desc, url, start=ics.stamp(begin), end=ics.stamp(finish))
+
+
+def actions(conn: sqlite3.Connection, email: str, name: str, base_url: str, tz: str) -> str:
+    zone = zoneinfo.ZoneInfo(tz)
     events = []
     for r in conn.execute(
-            "SELECT s.id, s.type, s.text, s.due, s.updated_at, o.id AS org_id, o.slug FROM steps s "
+            "SELECT s.id, s.type, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at, "
+            "o.id AS org_id, o.slug FROM steps s "
             "JOIN organisations o ON o.id = s.org_id WHERE o.owner_email = ? AND s.type <> 'meeting' "
             "AND s.due IS NOT NULL AND o.status <> 'dropped' ORDER BY s.due, s.id", (email.lower(),)):
         text = r["text"].strip()
         url = _url(base_url, r["slug"])
-        events.append(ics.event("step-%d@binder" % r["id"], _stamp(r["updated_at"]),
-                                step_rows.title(conn, r["type"], r["org_id"], r["id"]),
-                                description="%s\n%s" % (text, url) if text else url, url=url, date=r["due"]))
+        events.append(_step_event(r, step_rows.title(conn, r["type"], r["org_id"], r["id"]),
+                                  "%s\n%s" % (text, url) if text else url, url, zone))
     return ics.calendar("Binder · Actions · %s" % name, events)
 
 
@@ -83,15 +97,7 @@ def meetings(conn: sqlite3.Connection, base_url: str, tz: str, today: Optional[d
         text = r["text"].strip()
         title = step_rows.title(conn, "meeting", r["org_id"], r["id"])
         url = _url(base_url, r["slug"])
-        desc = "%s\n%s" % (text, url) if text else url
-        uid, stamp = "step-%d@binder" % r["id"], _stamp(r["updated_at"])
-        if r["start_time"]:
-            begin = datetime.datetime.combine(datetime.date.fromisoformat(r["due"]),
-                                              datetime.time.fromisoformat(r["start_time"]), tzinfo=zone)
-            finish = begin + datetime.timedelta(minutes=r["duration_minutes"] or step_rows.DEFAULT_MINUTES)
-            events.append(ics.event(uid, stamp, title, desc, url, start=ics.stamp(begin), end=ics.stamp(finish)))
-        else:
-            events.append(ics.event(uid, stamp, title, desc, url, date=r["due"]))
+        events.append(_step_event(r, title, "%s\n%s" % (text, url) if text else url, url, zone))
     oldest = datetime.datetime.combine(since, datetime.time(), tzinfo=zone).astimezone(datetime.timezone.utc)
     for r in conn.execute(
             "SELECT i.id, i.summary, i.happened_at, i.updated_at, o.id AS org_id, o.slug FROM interactions i "

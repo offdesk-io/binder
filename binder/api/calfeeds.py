@@ -41,7 +41,8 @@ def feed(name: str, request: Request, db: sqlite3.Connection = Depends(get_db)):
         body = calfeeds.meetings(db, base_url(request), settings.tz)
     else:
         email = feed_id.split(":", 1)[1]
-        body = calfeeds.actions(db, email, dict(settings.owners).get(email, email), base_url(request))
+        body = calfeeds.actions(db, email, dict(settings.owners).get(email, email), base_url(request),
+                              settings.tz)
     return Response(body, media_type="text/calendar; charset=utf-8", headers=HEADERS)
 
 

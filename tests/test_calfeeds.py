@@ -156,6 +156,22 @@ def test_actions_leave_out_the_steps_of_a_dropped_organisation(fclient):
     assert [e["UID"] for e in ev] == ["step-%d@binder" % kept["id"]]
 
 
+def test_an_action_with_a_start_time_is_timed_and_one_without_stays_all_day(fclient):
+    c = fclient
+    lead = _org(c, "Acme", "lead")
+    timed = _step(c, lead, "Ring", "call", "2026-07-10", start_time="14:30", duration_minutes=45)
+    default = _step(c, lead, "Ring again", "call", "2026-12-10", start_time="09:00")
+    plain = _step(c, lead, "Send", "email", "2026-12-11")
+    ev = {e["UID"]: e for e in _events(_get(c, "actions:ana@example.com").text)}
+    t = ev["step-%d@binder" % timed["id"]]
+    assert (t["DTSTART"], t["DTEND"]) == ("20260710T133000Z", "20260710T141500Z")  # Lisbon summer time is UTC+1
+    d = ev["step-%d@binder" % default["id"]]
+    assert d["DTSTART"] == "20261210T090000Z" and "DTSTART;VALUE=DATE" not in d
+    assert d["DTEND"] == (datetime.datetime(2026, 12, 10, 9) + datetime.timedelta(minutes=calfeeds.step_rows.DEFAULT_MINUTES)).strftime("%Y%m%dT%H%M%SZ")
+    p = ev["step-%d@binder" % plain["id"]]
+    assert p["DTSTART;VALUE=DATE"] == "20261211" and "DTSTART" not in p
+
+
 # --- meetings ---
 
 def test_meetings_hold_lead_and_client_meetings_only_in_the_window(fclient):

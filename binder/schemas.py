@@ -160,7 +160,7 @@ def minutes(v: Optional[int]) -> Optional[int]:
 
 class StepCreate(_Body):
     """A planned step. Its type is one of the step types (call, email, meeting, message), a message unless given. `start_time` and
-    `duration_minutes` (60 when a time is given without one) only go with a `due` date."""
+    `duration_minutes` (30 when a time is given without one) only go with a `due` date."""
     type: str = "message"
     text: str = Field(min_length=1, max_length=1000)
     due: Optional[str] = None

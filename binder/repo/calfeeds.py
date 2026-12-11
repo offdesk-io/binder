@@ -19,7 +19,7 @@ from .. import ics
 from . import steps as step_rows
 
 WINDOW_DAYS = 180
-LOGGED_MINUTES = 60
+LOGGED_MINUTES = 30
 TOKEN_LENGTH = 32  # hex digits, 128 bits
 
 

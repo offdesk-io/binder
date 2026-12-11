@@ -65,7 +65,7 @@ export interface Org {
   updated_by: string
 }
 
-/** A planned step. Ticking it logs it in the timeline as an interaction of its type, "Done: <text>", and deletes
+/** A planned step. Ticking it logs it in the timeline as an interaction of its type, "<text>", and deletes
  * it. `text` is '' only for a step made from a due date alone. */
 export interface Step {
   id: number
@@ -75,7 +75,7 @@ export interface Step {
   due: string | null
   /** `HH:MM` on the due day in the team's time zone, or null. Only with a due date. */
   start_time: string | null
-  /** The length in minutes; 60 when a time is set without one, null without a time. */
+  /** The length in minutes; 30 when a time is set without one, null without a time. */
   duration_minutes: number | null
   /** People of the organisation the step is with, sorted. */
   contact_ids: number[]

@@ -92,7 +92,7 @@ def test_ticking_a_step_logs_it_with_its_type_and_brings_up_the_next(client, org
     assert (o["next_step"], o["next_step_due"]) == ("Send the proposal", "2026-12-10")
     assert [x["text"] for x in o["steps"]] == ["Send the proposal"]
     (logged,) = _logged(client, org)
-    assert (logged["type"], logged["summary"], logged["author_email"]) == ("call", "Done: Call Bo", "rui@example.com")
+    assert (logged["type"], logged["summary"], logged["author_email"]) == ("call", "Call Bo", "rui@example.com")
     assert logged["happened_at"] == o["last_contact"]
 
 
@@ -101,7 +101,7 @@ def test_ticking_a_later_step_keeps_the_next_step(client, org):
     later = _add(client, org, "Send the proposal", due="2026-12-10")
     o = client.post("/api/steps/%d/done" % later["id"], json={"updated_at": later["updated_at"]}).json()
     assert o["next_step"] == "Call Bo"
-    assert _logged(client, org)[0]["summary"] == "Done: Send the proposal"
+    assert _logged(client, org)[0]["summary"] == "Send the proposal"
 
 
 def test_a_stale_tick_is_409_and_logs_nothing(client, org):
@@ -226,7 +226,7 @@ def test_a_step_has_no_time_unless_given_one(client, org):
 def test_a_time_gets_an_hour_unless_a_length_is_given(client, org):
     s = _timed(client, org, start_time="14:30")
     assert s.status_code == 201, s.text
-    assert (s.json()["start_time"], s.json()["duration_minutes"]) == ("14:30", 60)
+    assert (s.json()["start_time"], s.json()["duration_minutes"]) == ("14:30", 30)
     s = _timed(client, org, start_time="09:00", duration_minutes=45)
     assert (s.json()["start_time"], s.json()["duration_minutes"]) == ("09:00", 45)
 
@@ -266,9 +266,9 @@ def test_ticking_a_timed_meeting_logs_it_at_that_day_and_time_in_lisbon(client, 
     for s in (winter, summer):
         assert client.post("/api/steps/%d/done" % s["id"], json={"updated_at": s["updated_at"]}).status_code == 200
     logged = {i["summary"]: i for i in _logged(client, org)}
-    assert logged["Done: Workshop"]["happened_at"] == "2026-12-20T14:30:00.000000+00:00"
-    assert logged["Done: Workshop"]["type"] == "meeting"
-    assert logged["Done: Summer workshop"]["happened_at"] == "2026-07-20T13:30:00.000000+00:00"
+    assert logged["Workshop"]["happened_at"] == "2026-12-20T14:30:00.000000+00:00"
+    assert logged["Workshop"]["type"] == "meeting"
+    assert logged["Summer workshop"]["happened_at"] == "2026-07-20T13:30:00.000000+00:00"
 
 
 def test_ticking_a_step_without_a_time_logs_it_now(client, org):
@@ -352,7 +352,7 @@ def test_ticking_a_step_gives_its_contacts_to_the_logged_interaction(client, org
                     json={"text": "Call Bo", "type": "call", "contact_ids": [bo["id"]]}).json()
     assert client.post("/api/steps/%d/done" % s["id"], json={"updated_at": s["updated_at"]}).status_code == 200
     (i,) = _logged(client, org)
-    assert i["type"] == "call" and i["summary"] == "Done: Call Bo" and i["contact_ids"] == [bo["id"]]
+    assert i["type"] == "call" and i["summary"] == "Call Bo" and i["contact_ids"] == [bo["id"]]
 
 
 def test_marking_the_next_step_done_gives_its_contacts_too(client, org):
@@ -368,7 +368,7 @@ def test_a_time_goes_with_any_step_type(client, org):
         r = client.post("/api/orgs/%d/steps" % org["id"],
                         json={"text": "Do %s" % t, "type": t, "due": "2026-12-20", "start_time": "10:00"})
         assert r.status_code == 201, r.text
-        assert r.json()["start_time"] == "10:00" and r.json()["duration_minutes"] == 60
+        assert r.json()["start_time"] == "10:00" and r.json()["duration_minutes"] == 30
 
 
 def test_a_step_is_never_a_note(client, org):

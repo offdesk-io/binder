@@ -68,7 +68,7 @@ export function logBody(f: LogFormState, base?: Loggable): InteractionFields {
   }
 }
 
-/** What a next step sends. The length is left to the API, which gives a timed step 60 minutes. */
+/** What a next step sends. The length is left to the API, which gives a timed step 30 minutes. */
 export function stepBody(f: LogFormState) {
   return {
     type: f.type,

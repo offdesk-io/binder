@@ -404,7 +404,8 @@ token, is a plain 404. `GET /api/feeds/links` (signed in) gives `{enabled, actio
 Actions address, and the shared Meetings one. A person never receives anyone else's Actions address.
 
 - **Actions**, one per owner: every open step that is not a meeting on that person's records, all kinds, as an
-  all-day event on its due date; undated steps are left out. Title `<Verb> <person>`, description the step's
+  event on its due date, timed for its `duration_minutes` in BINDER_TZ when it has a `start_time` and all-day when
+  it has none; undated steps are left out. Title `<Verb> <person>`, description the step's
   text, then the record's address.
 - **Meetings**, shared: open meeting steps and logged meetings on leads and clients, from 180 days ago on. A step
   with a `start_time` is timed for its `duration_minutes` in BINDER_TZ, one without is all-day, and a logged meeting

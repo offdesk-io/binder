@@ -3,6 +3,9 @@
  * Every value here reads a semantic --tenon-* token. Page classes are tn-custom-*. */
 
 /* Links underline on hover only: dense lists would otherwise be all rule. */
+/* No double-tap zoom on a phone; the viewport tag in index.html blocks pinch. */
+body { touch-action: manipulation; }
+
 a { text-decoration: none; }
 a:hover { text-decoration: underline; }
 a.tenon-button:hover { text-decoration: none; }

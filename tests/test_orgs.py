@@ -138,7 +138,7 @@ def test_create_failure_leaves_no_open_transaction(tmp_path):
     conn = connect(path)
     migrate(conn, path)
     with pytest.raises(KeyError):
-        repo.create(conn, {"tags": []}, "ana@example.com")  # no name
+        repo.create(conn, {"tags": []}, "ana@example.com", [])  # no name
     assert not conn.in_transaction
 
 
@@ -270,3 +270,32 @@ def test_migration_012_adds_phone_to_a_populated_database(tmp_path, monkeypatch)
     assert conn.execute("SELECT ref_id FROM search WHERE search MATCH '210999'").fetchone()[0] == 2
     triggers = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='organisations'")}
     assert triggers == {"org_ai", "org_au", "org_ad"}
+
+
+def _repo_conn(tmp_path):
+    from binder.db import connect, migrate
+    path = str(tmp_path / "x.db")
+    conn = connect(path)
+    migrate(conn, path)
+    return conn
+
+
+def test_repo_refuses_a_handler_off_the_team_on_create_and_update(tmp_path):
+    import pytest
+    from binder.errors import Invalid
+    from binder.repo import orgs as repo
+    conn = _repo_conn(tmp_path)
+    team = ["ana@example.com"]
+    with pytest.raises(Invalid):
+        repo.create(conn, {"name": "A", "owner_email": "joao.martins@example.com"}, "ana@example.com", team)
+    o = repo.create(conn, {"name": "A"}, "ana@example.com", team)
+    assert o["owner_email"] == "ana@example.com"
+    with pytest.raises(Invalid):
+        repo.update(conn, o["id"], {"owner_email": "joao.martins@example.com", "updated_at": o["updated_at"]},
+                    "ana@example.com", team)
+
+
+def test_repo_defaults_to_nobody_when_the_creator_is_off_the_team(tmp_path):
+    from binder.repo import orgs as repo
+    conn = _repo_conn(tmp_path)
+    assert repo.create(conn, {"name": "B"}, "import@local", ["ana@example.com"])["owner_email"] is None

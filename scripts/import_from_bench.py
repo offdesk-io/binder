@@ -18,7 +18,7 @@ import os
 import re
 import sqlite3
 import sys
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from binder import bench, statuses
 from binder.config import load_settings
@@ -81,7 +81,8 @@ def _owner_of(value: str, task_key: str) -> Optional[str]:
     return _email(value, "Owner of %s" % task_key) if (value or "").strip() else None
 
 
-def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str) -> Dict[str, str]:
+def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str,
+               team: Sequence[str]) -> Dict[str, str]:
     """Creates the organisations and their notes. Returns task key -> slug for the rows applied.
 
     Each row is checked before anything is written. A note is skipped when one from the same task
@@ -106,9 +107,9 @@ def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str) ->
             data = {"name": r["name"] or r["title"], "slug": slug}
             if owners[r["task_key"]]:  # left out when unknown, so the importer is the owner; null would mean nobody
                 data["owner_email"] = owners[r["task_key"]]
-            org = orgs.create(conn, data, by)
+            org = orgs.create(conn, data, by, team)
             if r["status"] != org["status"]:
-                org = orgs.update(conn, org["id"], {"status": r["status"], "updated_at": org["updated_at"]}, by)
+                org = orgs.update(conn, org["id"], {"status": r["status"], "updated_at": org["updated_at"]}, by, team)
         key = "(%s)" % r["task_key"]
         if not any(key in i["summary"] for i in interactions.list_for_org(conn, org["id"])):
             body = _marker(r) + (":\n\n" + r["note"] if r["note"] else ".")
@@ -160,7 +161,7 @@ def main(argv: List[str]) -> int:
         rows = read_plan(args.plan_file)
         conn = connect(settings.db_path)
         migrate(conn, settings.db_path)
-        links = apply_rows(conn, rows, by)
+        links = apply_rows(conn, rows, by, [e for e, _ in settings.owners])
     except PlanError as e:
         print(e)
         return 2

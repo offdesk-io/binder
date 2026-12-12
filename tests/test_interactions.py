@@ -104,7 +104,7 @@ def test_contact_ownership_is_checked_inside_the_write_transaction(tmp_path, mon
     path = str(tmp_path / "x.db")
     conn = connect(path)
     migrate(conn, path)
-    org = orgs.create(conn, {"name": "A", "tags": []}, "ana@example.com")
+    org = orgs.create(conn, {"name": "A", "tags": []}, "ana@example.com", ["ana@example.com"])
     seen = []
     real = interactions._check
     monkeypatch.setattr(interactions, "_check", lambda c, *a: (seen.append(c.in_transaction), real(c, *a))[1])

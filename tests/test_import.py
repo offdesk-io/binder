@@ -6,7 +6,7 @@ import pytest
 from binder.db import connect, migrate
 from binder.repo import interactions, orgs
 from scripts import import_from_bench as imp
-from tests.conftest import FIXTURE_BOARD
+from tests.conftest import FIXTURE_BOARD, TEAM_EMAILS
 
 
 def tasks(bench_core):
@@ -34,7 +34,7 @@ def test_plan_file_round_trips(tmp_path, bench_core):
 def apply(tmp_path, rows):
     conn = connect(str(tmp_path / "t.db"))
     migrate(conn)
-    links = imp.apply_rows(conn, rows, by="ana@example.com")
+    links = imp.apply_rows(conn, rows, by="ana@example.com", team=TEAM_EMAILS)
     return conn, links
 
 
@@ -60,7 +60,7 @@ def test_apply_creates_orgs_merges_same_slug_and_skips_blank(tmp_path, bench_cor
 def test_apply_twice_adds_nothing_twice(tmp_path, bench_core):
     rows = imp.plan_rows(tasks(bench_core))
     conn, _ = apply(tmp_path, rows)
-    imp.apply_rows(conn, rows, by="ana@example.com")
+    imp.apply_rows(conn, rows, by="ana@example.com", team=TEAM_EMAILS)
     acme = orgs.get_by_slug(conn, "acme-studio")
     assert len(interactions.list_for_org(conn, acme["id"])) == 2
     assert conn.execute("SELECT count(*) FROM organisations").fetchone()[0] == 4
@@ -85,7 +85,7 @@ def test_a_non_email_owner_is_refused_before_anything_is_written(tmp_path, bench
     conn = connect(str(tmp_path / "t.db"))
     migrate(conn)
     with pytest.raises(imp.PlanError, match="Ben"):
-        imp.apply_rows(conn, rows, by="ana@example.com")
+        imp.apply_rows(conn, rows, by="ana@example.com", team=TEAM_EMAILS)
     assert conn.execute("SELECT count(*) FROM organisations").fetchone()[0] == 0
 
 
@@ -104,7 +104,7 @@ def test_a_note_from_the_same_task_is_not_added_again_under_a_new_title(tmp_path
     for n in interactions.list_for_org(conn, acme["id"]):
         interactions.update(conn, n["id"], {"summary": n["summary"].replace('"Acme Studio follow-up"', '"Renamed"'),
                                             "updated_at": n["updated_at"]}, "ana@example.com")
-    imp.apply_rows(conn, [dict(r, title="Renamed") for r in rows], by="ana@example.com")
+    imp.apply_rows(conn, [dict(r, title="Renamed") for r in rows], by="ana@example.com", team=TEAM_EMAILS)
     assert len(interactions.list_for_org(conn, acme["id"])) == 2
 
 

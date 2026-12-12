@@ -473,3 +473,26 @@ test('a card is named by the server title, "<Verb> <person>"', async () => {
   renderApp(<CalendarPage />, '/calendar')
   expect(await screen.findByText('Call Ana Example')).toBeInTheDocument()
 })
+
+test('the wheel over the month grid steps the month, once per swipe, and leaves a clipped day list to scroll', async () => {
+  routes({
+    'GET /api/calendar?from=2026-11-01&to=2026-11-30': () => EMPTY,
+    'GET /api/calendar?from=2027-01-01&to=2027-01-31': () => EMPTY,
+  })
+  const { container } = renderApp(<CalendarPage />, '/calendar')
+  expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+  const grid = container.querySelector('.tn-custom-calgrid')!
+  const list = grid.querySelector('.tenon-calendar-view__items')!
+  Object.defineProperty(list, 'scrollHeight', { value: 200, configurable: true })
+  Object.defineProperty(list, 'clientHeight', { value: 100, configurable: true })
+  fireEvent.wheel(list, { deltaY: 100 })
+  expect(screen.getByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+  Object.defineProperty(list, 'scrollHeight', { value: 100, configurable: true })
+  fireEvent.wheel(list, { deltaY: 100 })
+  fireEvent.wheel(list, { deltaY: 100 })
+  expect(await screen.findByRole('heading', { name: 'January 2027' })).toBeInTheDocument()
+  vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 5))
+  fireEvent.wheel(grid, { deltaY: -100 })
+  fireEvent.wheel(grid, { deltaY: -100 })
+  expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+})

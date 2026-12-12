@@ -39,6 +39,9 @@ const NOTHING: Record<Show, string> = {
   steps: 'No next steps due this month.',
   logged: 'Nothing logged this month.',
 }
+/** How long the wheel is ignored after it changes the month, in ms. */
+const WHEEL_LOCK_MS = 500
+
 const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
 
 /** True when the item's organisation or text contains `needle`, ignoring case. An empty needle matches all. */
@@ -125,6 +128,29 @@ export function CalendarPage() {
     setParams(p, { replace: true })
   }
   const show = (next: string) => keep('month', next, thisMonth)
+
+  // Wheel over the month grid steps the month, down for the next. A day's list that is taller than its cell scrolls
+  // itself, and a trackpad fires many events per swipe, so one step locks the wheel for a moment.
+  const grid = useRef<HTMLDivElement>(null)
+  const wheeled = useRef(0)
+  const onWheel = useRef((_e: WheelEvent) => {})
+  onWheel.current = (e) => {
+    if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+    const list = e.target instanceof Element ? e.target.closest('.tenon-calendar-view__items') : null
+    if (list && list.scrollHeight > list.clientHeight) return
+    e.preventDefault()
+    const now = Date.now()
+    if (now - wheeled.current < WHEEL_LOCK_MS) return
+    wheeled.current = now
+    show(shiftMonth(month, e.deltaY > 0 ? 1 : -1))
+  }
+  useEffect(() => {
+    const el = grid.current
+    if (!el) return
+    const on = (e: WheelEvent) => onWheel.current(e)
+    el.addEventListener('wheel', on, { passive: false })
+    return () => el.removeEventListener('wheel', on)
+  }, [phone])
 
   const reload = () => { feed.reload(); orgs.reload() }
   // "+ Add new": a next step belongs to an organisation, so one is picked first, then the record's own step form opens
@@ -248,7 +274,7 @@ export function CalendarPage() {
               {phone ? (
                 <DayList month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
               ) : (
-                <div className="tn-custom-calgrid" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
+                <div ref={grid} className="tn-custom-calgrid" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
                   <CalendarView
                     items={items}
                     months={[month]}

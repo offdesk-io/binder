@@ -137,10 +137,16 @@ def run(conn, ai_factory: Callable[[], Any], picks: List[Dict[str, Any]], day: d
                 usage.output_tokens += used.output_tokens
             if error:
                 break  # the same failure would repeat for every record, and cost
-    conn.execute(
-        "INSERT INTO suggest_runs(run_at, by_email, org_id, picked, written, model, input_tokens, output_tokens, error) "
-        "VALUES (?,?,?,?,?,?,?,?,?)",
-        (now(), by, org_id, len(picks), written, usage.model or None, usage.input_tokens, usage.output_tokens, error))
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute(
+            "INSERT INTO suggest_runs(run_at, by_email, org_id, picked, written, model, input_tokens, output_tokens, error) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (now(), by, org_id, len(picks), written, usage.model or None, usage.input_tokens, usage.output_tokens, error))
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
     log.info("suggest: %d picked, %d written on %s: %d in, %d out%s", len(picks), written, usage.model or "no model",
              usage.input_tokens, usage.output_tokens, ", stopped: %s" % error if error else "")
     return {"picked": len(picks), "written": written, "error": error,

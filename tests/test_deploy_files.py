@@ -145,7 +145,11 @@ def test_setup_server_installs_verifies_and_enables_the_suggestion_units():
                  '"$APP/deploy/binder-suggest.timer" "$UNITS/binder-suggest.timer" 644',
                  "binder-suggest.service", "binder-suggest.timer"]:
         assert want in script
-    assert "systemctl enable --quiet binder.service binder-backup.timer binder-suggest.timer" in script
+    # the timer makes AI calls, so the script never enables or starts it, and says how to
+    assert "systemctl enable --quiet binder.service binder-backup.timer\n" in script
+    assert not [ln for ln in script.splitlines() if re.search(r"act systemctl (enable|start|restart)\b", ln)
+                and "binder-suggest.timer" in ln and "is-active" not in ln]
+    assert "systemctl enable --now binder-suggest.timer" in script
 
 
 def test_the_deploy_script_defaults_match_the_server_layout():

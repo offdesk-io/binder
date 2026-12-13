@@ -175,9 +175,11 @@ main() {
   put "$APP/deploy/binder-suggest.timer" "$UNITS/binder-suggest.timer" 644
   local SUGGEST_CHANGED=$CHANGED
   if [ "$APP_CHANGED" = 1 ] || [ "$BACKUP_CHANGED" = 1 ] || [ "$SUGGEST_CHANGED" = 1 ] || need_reload; then act systemctl daemon-reload; fi
-  act systemctl enable --quiet binder.service binder-backup.timer binder-suggest.timer
+  act systemctl enable --quiet binder.service binder-backup.timer
   if [ "$BACKUP_CHANGED" = 1 ]; then act systemctl restart binder-backup.timer; else act systemctl start binder-backup.timer; fi
-  if [ "$SUGGEST_CHANGED" = 1 ]; then act systemctl restart binder-suggest.timer; else act systemctl start binder-suggest.timer; fi
+  # The suggestions timer is installed and checked but left off: it makes AI calls, so it is switched on by hand.
+  if [ "$SUGGEST_CHANGED" = 1 ] && systemctl is-active --quiet binder-suggest.timer; then act systemctl restart binder-suggest.timer; fi
+  say "  binder-suggest.timer is installed and not enabled; to start it: systemctl enable --now binder-suggest.timer"
   if [ "$APP_CHANGED" = 1 ]; then act systemctl restart binder.service; else act systemctl start binder.service; fi
   if [ "$APPLY" = 1 ]; then
     local ok=0 _i

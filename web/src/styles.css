@@ -177,6 +177,14 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-rows > li:last-child { padding-bottom: 0; }
 .tn-custom-mark { background: var(--tenon-background-warning-subtle); color: inherit; border-radius: var(--tenon-radius-default); }
 
+/* A suggested message: who it is for on a line, then its text set apart as a quotation. */
+.tn-custom-message-head { display: flex; flex-wrap: wrap; gap: 0 var(--tenon-dimension-100); margin: 0; }
+.tn-custom-message-head > * + *::before { content: "\00b7"; margin-right: var(--tenon-dimension-100); }
+.tn-custom-message-text {
+  margin: 0; padding-left: var(--tenon-dimension-150); white-space: pre-wrap; overflow-wrap: anywhere;
+  border-left: var(--tenon-dimension-025) solid var(--tenon-stroke-subtle);
+}
+
 /* People on an organisation: name and detail on the left, Edit spanning both lines on the right. */
 .tn-custom-people > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--tenon-dimension-100); }
 .tn-custom-person-edit { grid-row: 1 / span 2; grid-column: 2; align-self: center; }

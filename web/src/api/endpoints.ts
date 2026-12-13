@@ -2,7 +2,7 @@ import { request } from './client'
 import type {
   ActivityItem, AttentionItem, CalendarFeed, Contact, FeedLinks, ContactInput, ContactPatch, Interaction, InteractionInput,
   InteractionPatch, KeyPerson, Kind, Meta, NextStepDone, Org, OrgInput, OrgPatch, Research, SearchHit, Step, StepDone, StepInput,
-  StepPatch, Summary, Thanks, ThanksItem, ThanksPut, TimelineItem, TrendBy, Trends, UpcomingStep, Who, Work,
+  StepPatch, Suggestion, SuggestionClose, Summary, Thanks, ThanksItem, ThanksPut, TimelineItem, TrendBy, Trends, UpcomingStep, Who, Work,
 } from './types'
 
 export type OrgSort = 'updated' | 'name' | 'last_contact' | 'value' | 'won'
@@ -52,6 +52,13 @@ export const api = {
   /** Logs the step and deletes it; gives back the organisation. */
   stepDone: (id: number, body: StepDone) => request<Org>('POST', `/api/steps/${id}/done`, body),
   deleteStep: (id: number) => request<void>('DELETE', `/api/steps/${id}`),
+
+  /** Open messages only, newest first. */
+  suggestions: (limit = 100) => request<Suggestion[]>('GET', `/api/suggestions${query({ limit: String(limit) })}`),
+  orgSuggestions: (orgId: number) => request<Suggestion[]>('GET', `/api/orgs/${orgId}/suggestions`),
+  dismissSuggestion: (id: number, body: SuggestionClose) => request<Suggestion>('POST', `/api/suggestions/${id}/dismiss`, body),
+  /** Logs the message in the timeline and closes it. */
+  suggestionSent: (id: number, body: SuggestionClose) => request<Suggestion>('POST', `/api/suggestions/${id}/sent`, body),
 
   contacts: (orgId: number) => request<Contact[]>('GET', `/api/orgs/${orgId}/contacts`),
   contact: (id: number) => request<Contact>('GET', `/api/contacts/${id}`),

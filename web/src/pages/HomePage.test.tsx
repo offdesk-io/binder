@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { reportWindowStart } from '../lib/periods'
-import { activity, keyPerson, org, trends } from '../test/fixtures'
+import { activity, keyPerson, org, suggestion, trends } from '../test/fixtures'
 import type { UpcomingStep } from '../api/types'
 import { renderApp, stubFetch } from '../test/render'
 import { HomePage } from './HomePage'
@@ -215,4 +215,28 @@ test('a row under Next steps opens the drawer, and an empty list says so', async
   stubFetch({ ...base, 'GET /api/steps/upcoming?limit=10': () => [] })
   renderApp(<HomePage />)
   expect(await screen.findByText('No steps planned.')).toBeInTheDocument()
+})
+
+test('the open suggested messages are listed with their organisation, and Mark sent reloads them', async () => {
+  const user = userEvent.setup()
+  let open = true
+  stubFetch({
+    ...NO_TRENDS,
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => [],
+    'GET /api/suggestions?limit=100': () => (open ? [suggestion({ org_name: 'Bolt', org_slug: 'bolt' })] : []),
+    'POST /api/suggestions/9/sent': () => { open = false; return suggestion({ state: 'sent' }) },
+  })
+  renderApp(<HomePage />)
+  expect(await screen.findByRole('heading', { name: /Costs one message, already written/ })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Bolt' })).toHaveAttribute('href', '/o/bolt')
+  await user.click(screen.getByRole('button', { name: 'Mark sent for Bolt' }))
+  await waitFor(() => expect(screen.queryByRole('heading', { name: /Costs one message/ })).toBeNull())
+})
+
+test('with no suggested messages the group is not drawn', async () => {
+  stubFetch({ ...NO_TRENDS, 'GET /api/attention': () => [], 'GET /api/activity?limit=30': () => [], 'GET /api/suggestions?limit=100': () => [] })
+  renderApp(<HomePage />)
+  expect(await screen.findByText('Nothing needs you today.')).toBeInTheDocument()
+  expect(screen.queryByText(/Costs one message/)).toBeNull()
 })

@@ -337,6 +337,19 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   deletes it, so the step after it becomes the next. A step made from a due
   date alone has an empty `text`, cannot be marked done, and reads as a null
   `next_step`.
+- **Suggested message** (`GET /api/suggestions?limit=`, `GET` and `POST /api/orgs/{id}/suggestions`,
+  `POST /api/suggestions/{id}/dismiss` and `/sent`): text written for a record, waiting to
+  be read and sent. Nothing sends it. `id`, `org_id`, `org_name`, `org_slug`, `contact_id` (a person
+  of the organisation, or null; null again if they are deleted), `contact_name`, `text`, `channel`
+  (one of meta's `channels`, or null), `reason` (a line on why it is suggested now, or null), `draft`
+  (true until the text is read), `state` (`open`, `sent` or `dismissed`), `created_at`, `updated_at`,
+  `updated_by`. POST takes `text` (1 to 5000 characters, never empty) and optionally `contact_id`,
+  `channel`, `reason` and `draft` (true unless given), answers 201 with the message, and is how an agent
+  or a runner writes one (`suggestions.add()` in `binder/repo/suggestions.py` is the same write for
+  code). The two lists give open messages only, newest first, the Overview's at most `limit` (default
+  and most 100). **Dismiss** and **Sent** take `{updated_at}`, the message's (409 with `current` when
+  stale, or when it is no longer open), answer the message as it is now and leave its row. Sent also
+  logs a `message` interaction, "Sent: <text>", with the contact, in the same write.
 - **Status change** (`/api/orgs/{id}/status-history`): `id`, `org_id`,
   `from_status`, `to_status`, `at`, `by_email`.
 - **Bench task** (`GET /api/orgs/{id}/work`, answering a **Work** record):

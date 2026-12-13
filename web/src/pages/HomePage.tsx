@@ -10,6 +10,7 @@ import { Loading } from '../components/Loading'
 import { OrgCard } from '../components/OrgCard'
 import { OrgDrawer } from '../components/OrgDrawer'
 import { Star } from '../components/Star'
+import { SuggestedMessage } from '../components/SuggestedMessage'
 import { Trends } from '../components/Trends'
 import { REASON_TONE, stageColour, typeColour } from '../lib/colour'
 import { ago, label, money, REASON_TEXT, statusLine } from '../lib/format'
@@ -66,6 +67,7 @@ export function HomePage() {
   const activity = useApi(() => api.activity(30), [])
   const orgs = useApi(() => api.orgs(), [])
   const steps = useApi(() => api.upcomingSteps(10), [])
+  const messages = useApi(() => api.suggestions(), [])
   const [period, setPeriod] = useState<ReportWindow>(readReportWindow)
   const trends = useApi(() => api.trends(reportWindowBucket(period), reportWindowStart(period)), [period], { keep: true })
   const choosePeriod = (p: ReportWindow) => { writeReportWindow(p); setPeriod(p) }
@@ -93,6 +95,17 @@ export function HomePage() {
         </section>
       )}
       <Trends trends={trends} period={period} onPeriod={choosePeriod} />
+      {messages.error ? (
+        <Alert tone="error">{messages.error.message}</Alert>
+      ) : messages.data && messages.data.length > 0 && (
+        <Column titleAs="h2" title="Costs one message, already written" count={messages.data.length}>
+          <ul className="tn-custom-rows" aria-label="Suggested messages">
+            {messages.data.map((m) => (
+              <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
+            ))}
+          </ul>
+        </Column>
+      )}
       <div className="tn-grid tn-custom-split">
         <Column className="tn-col-4" titleAs="h2" title="Needs attention" count={attention.data?.length}>
           {attention.error ? (

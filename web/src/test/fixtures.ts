@@ -1,4 +1,4 @@
-import type { ActivityItem, Brief, BenchTask, Contact, Interaction, KeyPerson, Org, Research, Step, Thanks, Trends } from '../api/types'
+import type { ActivityItem, Brief, BenchTask, Contact, Interaction, KeyPerson, Org, Research, Step, Suggestion, Thanks, Trends } from '../api/types'
 
 export const AT = '2026-11-10T12:00:00.000000+00:00'
 
@@ -90,5 +90,13 @@ export function trends(over: Partial<Trends> = {}): Trends {
     introducers: { partner: [1, 0], referrer: [0, 2] },
     interactions: { total: [3, 1], call: [2, 0], email: [1, 1], meeting: [0, 0], message: [0, 0], note: [0, 0] },
     ...over,
+  }
+}
+
+export function suggestion(o: Partial<Suggestion> = {}): Suggestion {
+  return {
+    id: 9, org_id: 1, org_name: 'Acme', org_slug: 'acme', contact_id: null, contact_name: null,
+    text: 'Hi Bo, any news on the proposal?', channel: null, reason: null, draft: true, state: 'open',
+    created_at: AT, updated_at: AT, updated_by: 'ana@example.com', ...o,
   }
 }

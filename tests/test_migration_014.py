@@ -69,7 +69,7 @@ def test_mark_done_works_on_a_migrated_step(tmp_path, monkeypatch):
     o = interactions.next_step_done(conn, 1, T, "ana@example.com")
     assert (o["next_step"], o["next_step_due"], o["steps"]) == (None, None, [])
     assert conn.execute("SELECT type, summary FROM interactions ORDER BY id DESC LIMIT 1").fetchone()[:] == (
-        "message", "Done: Send the proposal")
+        "message", "Send the proposal")
 
 
 def test_a_failed_014_leaves_the_v13_database_as_it_was(tmp_path, monkeypatch):

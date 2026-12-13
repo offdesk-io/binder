@@ -318,7 +318,7 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   written ahead. `id`, `org_id`, `type` (one of meta's `step_types`: call, email,
   meeting or message, never a note; a POST without one makes a `message`), `text` (up to 1000 characters, never empty
   on a POST or PATCH), `due` (a date, or null), `start_time` (`HH:MM` on the due
-  day in BINDER_TZ, or null) and `duration_minutes` (1 to 1440, 60 when a time
+  day in BINDER_TZ, or null) and `duration_minutes` (1 to 1440, 30 when a time
   is given without one, null without a time), `contact_ids` (the people it is
   with, sorted; optional on POST and PATCH, a PATCH replaces the list, and every
   contact must belong to the organisation, 422 otherwise), `created_at`,
@@ -390,7 +390,7 @@ the records it introduced lose their link, and their `updated_at` moves on.
 **Mark done** (`POST /api/orgs/{id}/next-step/done`, `{updated_at}`, the
 organisation's): in one write, logs the first planned step as an interaction
 of the step's type (a `message` for every step carried over by migration 014, since 018 turned the notes into messages)
-with the summary `Done: <next step>`, dated now and authored by the caller,
+with the summary `<next step>` (its text, with no prefix), dated now and authored by the caller,
 and deletes it, so the step after it, if any, becomes `next_step` and
 `next_step_due`. Answers the organisation. A stale `updated_at` is 409 with
 `current`, and a record with no next step is 422.
@@ -409,7 +409,7 @@ Actions address, and the shared Meetings one. A person never receives anyone els
   text, then the record's address.
 - **Meetings**, shared: open meeting steps and logged meetings on leads and clients, from 180 days ago on. A step
   with a `start_time` is timed for its `duration_minutes` in BINDER_TZ, one without is all-day, and a logged meeting
-  is one hour from when it happened. Title `Meeting <person>`, description the step's text (the logged
+  is 30 minutes from when it happened. Title `Meeting <person>`, description the step's text (the logged
   meeting's summary), then the record's address.
 
 Every title is `<Verb> <person>`, always in English, built by `title()` in `binder/repo/steps.py`: the verb is the

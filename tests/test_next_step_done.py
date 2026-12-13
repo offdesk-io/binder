@@ -26,7 +26,7 @@ def test_done_logs_the_step_and_clears_it(client, org):
     assert after["updated_at"] > before["updated_at"]
     assert after["updated_by"] == "ana@example.com"
     (note,) = _logged(client, org)
-    assert note["type"] == "message" and note["summary"] == "Done: Send the proposal"
+    assert note["type"] == "message" and note["summary"] == "Send the proposal"
     assert note["author_email"] == "ana@example.com"
     assert note["happened_at"] == after["updated_at"] == after["last_contact"]
     assert note["next_step"] is None and note["contact_ids"] == []

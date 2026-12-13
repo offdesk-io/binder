@@ -16,8 +16,8 @@ test('ticking a next step in the drawer logs it, clears it and updates the calen
   await page.screenshot({ path: `test-results/shots/mark-done-${info.project.name}.png` })
 
   await tick.click()
-  await expect(drawer.getByText('Done: Send the proposal')).toBeVisible()
+  await expect(drawer.getByText('Send the proposal')).toBeVisible()
   await expect(steps.getByText('No next steps.')).toBeVisible()
   await expect(page.locator('.tn-custom-calrow').filter({ hasText: name })).toHaveCount(0)
-  await expect.poll(async () => JSON.stringify(await (await request.get(`/api/orgs/${org.id}/timeline`)).json())).toContain('Done: Send the proposal')
+  await expect.poll(async () => JSON.stringify(await (await request.get(`/api/orgs/${org.id}/timeline`)).json())).toContain('Send the proposal')
 })

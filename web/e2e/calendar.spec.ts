@@ -70,7 +70,7 @@ test('a next step is ticked off from its card, and the card reads as one line', 
   await expect(page.getByRole('checkbox', { name: `Mark done: Message ${name}` })).toHaveCount(0)
   // The step is gone from its day, and its log entry, "Done: ...", is in the record's history.
   await expect(card).toHaveCount(0)
-  await expect.poll(async () => JSON.stringify(await (await request.get(`/api/orgs/${org.id}/timeline`)).json())).toContain('Done: Send the quote')
+  await expect.poll(async () => JSON.stringify(await (await request.get(`/api/orgs/${org.id}/timeline`)).json())).toContain('Send the quote')
 })
 
 test('a busy day folds behind See all and opens in place', async ({ page, request }, info) => {

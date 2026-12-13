@@ -6,7 +6,7 @@ Undated steps are left out.
 
 Meetings, one shared feed: open meeting steps and logged meetings, on leads and clients only, from WINDOW_DAYS ago
 onward. A step with a start time is a timed event of its length (`start_time` and `duration_minutes`, in the team's
-zone), one without a time is all-day; a logged meeting runs one hour from when it happened."""
+zone), one without a time is all-day; a logged meeting runs 30 minutes from when it happened."""
 
 import datetime
 import hashlib

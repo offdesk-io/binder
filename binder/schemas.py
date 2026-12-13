@@ -210,6 +210,11 @@ class SuggestionClose(_Body):
     updated_at: str
 
 
+class SuggestionRun(_Body):
+    """`org_id` writes for that lead or client; left out, for every record the runner would pick."""
+    org_id: Optional[int] = None
+
+
 class ContactCreate(_Body):
     name: str = Field(min_length=1, max_length=200)
     role: Optional[str] = None

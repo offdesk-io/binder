@@ -1,6 +1,6 @@
 """The one place Binder calls the Anthropic API: on the server only, with
 ANTHROPIC_API_KEY, so the browser never sees the key. The rest of the app
-calls `research()` and `summarise()` on whatever `from_settings()` returns,
+calls `research()`, `summarise()` and `suggest()` on whatever `from_settings()` returns,
 which is FakeAI in tests and local development.
 
 Both calls use claude-opus-5-5 with adaptive thinking, stream the answer and
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .config import Settings
-from .statuses import INTERACTION_TYPES
+from .statuses import CHANNELS, INTERACTION_TYPES
 
 log = logging.getLogger("binder.ai")
 
@@ -94,6 +94,13 @@ SUMMARY_SCHEMA = _object({
     "contact_ids": {"type": "array", "items": {"type": "integer"}},
 })
 
+SUGGEST_SCHEMA = _object({
+    "message": _TEXT,
+    "channel": {"anyOf": [{"type": "string", "enum": list(CHANNELS)}, {"type": "null"}]},
+    "reason": _TEXT,
+    "contact_id": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+})
+
 WEB_TOOLS = [
     {"type": "web_search_20260209", "name": "web_search", "max_uses": 10},
     {"type": "web_fetch_20260209", "name": "web_fetch"},
@@ -112,6 +119,21 @@ SUMMARY_SYSTEM = """You turn a pasted email, notes or a transcript into one log 
 - `happened_at`: when it happened, as ISO 8601 with a time zone, or null if the text does not say.
 - `next_step` and `next_step_due` (YYYY-MM-DD): the next action and its date, if the text states or clearly implies them. Otherwise null.
 - `contact_ids`: the ids of the known people who took part. Never invent people or dates."""
+
+
+SUGGEST_SYSTEM = """You write the next message Offdesk's owner could send to a lead or client, from Offdesk's record of them. %s
+
+The owner reads, edits and sends it by hand, so write it as they would: short, warm and specific, with no pitch, no flattery and no sign-off block. Refer to what was actually said or agreed, and ask for one thing. Write in the language the earlier messages with this person used, English when unsure. Never invent facts, dates or prices that are not in the record, and do not repeat a message already suggested.
+
+- `message`: the text, ready to send.
+- `channel`: how to send it (whatsapp, email, linkedin or phone), the person's preferred channel when they have one, otherwise null.
+- `reason`: one plain line on why now, for the owner.
+- `contact_id`: the id of the known person it is for, or null.""" % ABOUT_OFFDESK
+
+
+def suggest_prompt(context: Dict[str, Any]) -> str:
+    return "Write the next message for this record.\n\n<record>\n%s\n</record>" % json.dumps(
+        context, indent=1, ensure_ascii=False, sort_keys=True)
 
 
 def research_prompt(subject: Dict[str, Any]) -> str:
@@ -208,6 +230,9 @@ class AnthropicAI:
         return self._ask(SUMMARY_SYSTEM, summary_prompt(text, org_name, contacts, now_local), SUMMARY_SCHEMA,
                          "low", max_tokens=16000)
 
+    def suggest(self, context: Dict[str, Any]) -> Tuple[Dict[str, Any], Usage]:
+        return self._ask(SUGGEST_SYSTEM, suggest_prompt(context), SUGGEST_SCHEMA, "low", max_tokens=4000)
+
 
 class FakeAI:
     """Stands in for the API in tests and local development (BINDER_AI=fake).
@@ -249,6 +274,18 @@ class FakeAI:
         found = [c["id"] for c in contacts if c["name"].lower() in text.lower()]
         return {"summary": lines[0][:300] if lines else "", "type": "note", "happened_at": None,
                 "next_step": None, "next_step_due": None, "contact_ids": found}, Usage("fake")
+
+    def suggest(self, context: Dict[str, Any]) -> Tuple[Dict[str, Any], Usage]:
+        self.calls.append(("suggest", context))
+        if self.fail:
+            raise AIError(self.fail, Usage("fake"))
+        people = context.get("contacts") or []
+        who = people[0] if people else None
+        name = who["name"].split()[0] if who else "there"
+        return {"message": "Hi %s, any news on %s?" % (name, context["organisation"]["name"]),
+                "channel": (who or {}).get("preferred_channel"),
+                "reason": context.get("why", "Worth a message."),
+                "contact_id": who["id"] if who else None}, Usage("fake", 100, 20)
 
 
 def from_settings(settings: Settings) -> Any:

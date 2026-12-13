@@ -1,0 +1,27 @@
+# Writes draft messages for leads and clients worth one, run by binder-suggest.timer. Sends nothing. The runner
+# works only inside its own window (weekdays, every two hours from 08:00 to 18:00 in BINDER_TZ) and does nothing
+# outside it, and never calls the AI when nobody qualifies.
+[Unit]
+Description=Binder suggested messages
+
+[Service]
+Type=oneshot
+User=binder
+Group=binder
+WorkingDirectory=/opt/binder/app
+EnvironmentFile=/etc/binder/binder.env
+ExecStart=/opt/binder/app/.venv/bin/python -m binder.suggest
+NoNewPrivileges=true
+UMask=0077
+PrivateTmp=true
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectSystem=strict
+ReadWritePaths=/var/lib/binder

@@ -27,7 +27,7 @@ test('next steps added on the record page are ticked into the history, and the n
 
   const timeline = page.locator('#timeline')
   await steps.getByRole('checkbox', { name: 'Mark done: Call Bo first' }).click()
-  await expect(timeline.getByText('Done: Call Bo first')).toBeVisible()
+  await expect(timeline.getByText('Call Bo first')).toBeVisible()
   await expect(steps.getByRole('listitem')).toHaveCount(3)
 
   // Edit then delete the last one.

@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../app/session'
 import type { Org } from '../api/types'
+import { stripeColour } from '../lib/colour'
 import { ago, firstLine, moneyShort } from '../lib/format'
 import { ownerInitials, ownerName } from '../lib/owners'
 import { openInPlace } from '../lib/openInPlace'
@@ -33,7 +34,7 @@ interface OrgCardProps extends Omit<CardProps, 'title'> {
 
 /**
  * One organisation as a card: sector as the eyebrow in muted text, the name, the summary's first line, and a
- * row of chips (value, the initials of whoever handles it). The left stripe is one neutral grey on every card. A referrer
+ * row of chips (value, the initials of whoever handles it). The left stripe takes its colour from the stage. A referrer
  * is a person, so its card has no eyebrow, counts who they introduced and says when we were last
  * in touch, with no value. Any other Card prop passes through. The name link carries data-org-open, so the drawer can hand focus back to this card when it closes.
  */
@@ -56,7 +57,7 @@ export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, ..
         </Link>
       }
       titleAs="h3"
-      accent="var(--tenon-text-faint)"
+      accent={stripeColour(org.status)}
       tags={showStatus ? <StatusTag status={org.status} /> : undefined}
       interactive={openOnCard || undefined}
       onClick={openOnCard ? open : undefined}

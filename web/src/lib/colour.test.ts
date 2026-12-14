@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { SESSION } from '../test/render'
 import {
-  dueTone, relationshipTone, REASON_TONE, STAGE, stageColour, taskTone, TYPE, typeColour,
+  dueTone, relationshipTone, REASON_TONE, STAGE, stageColour, stripeColour, taskTone, TYPE, typeColour,
 } from './colour'
 
 const { meta } = SESSION
@@ -79,5 +79,19 @@ describe('Bench task state', () => {
     expect(taskTone('Done')).toBe('success')
     expect(taskTone('Cancelled')).toBe('neutral')
     expect(taskTone('Somewhere else')).toBe('neutral')
+  })
+})
+
+describe('stripe colour', () => {
+  test('every status the session knows has a stripe step, and stages map as agreed', () => {
+    for (const s of statuses) expect(stripeColour(s)).toMatch(/^var\(--binder-stripe-[1-8]\)$/)
+    expect(stripeColour('lead')).toBe('var(--binder-stripe-1)')
+    expect(stripeColour('in_talks')).toBe('var(--binder-stripe-3)')
+    expect(stripeColour('active')).toBe('var(--binder-stripe-5)')
+    expect(stripeColour('dropped')).toBe('var(--binder-stripe-8)')
+    expect(stripeColour('past')).toBe('var(--binder-stripe-8)')
+  })
+  test('an unknown status is step 1', () => {
+    expect(stripeColour('mystery')).toBe('var(--binder-stripe-1)')
   })
 })

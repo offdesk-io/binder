@@ -22,7 +22,7 @@ test('a client picks from client statuses', async () => {
   expect(screen.getAllByRole('menuitemradio').map((b) => b.textContent)).toEqual(['Active', 'Paused', 'Past'])
 })
 
-test('a partner picks from partner statuses, a referrer from its own shorter list', async () => {
+test('a partner picks from partner statuses, a referrer from the same list', async () => {
   const user = userEvent.setup()
   const first = renderApp(<StatusPicker org={org({ kind: 'partner', status: 'identified' })} aria="Status" onChange={() => {}} />)
   await user.click(screen.getByRole('button', { name: 'Status' }))
@@ -30,5 +30,5 @@ test('a partner picks from partner statuses, a referrer from its own shorter lis
   first.unmount()
   renderApp(<StatusPicker org={org({ kind: 'referrer', status: 'identified' })} aria="Status" onChange={() => {}} />)
   await user.click(screen.getByRole('button', { name: 'Status' }))
-  expect(screen.getAllByRole('menuitemradio').map((b) => b.textContent)).toEqual(['Identified', 'Contacted', 'In talks', 'Active', 'Paused'])
+  expect(screen.getAllByRole('menuitemradio').map((b) => b.textContent)).toEqual(['Identified', 'Contacted', 'In talks', 'Terms sent', 'Active', 'Paused', 'Dropped'])
 })

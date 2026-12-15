@@ -39,8 +39,8 @@ const NOTHING: Record<Show, string> = {
   steps: 'No next steps due this month.',
   logged: 'Nothing logged this month.',
 }
-/** How long the wheel is ignored after it changes the month, in ms. */
-const WHEEL_LOCK_MS = 500
+/** A burst of wheel events (one flick, momentum included) ends after this many ms with none. */
+const WHEEL_PAUSE_MS = 180
 
 const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
 
@@ -130,18 +130,22 @@ export function CalendarPage() {
   const show = (next: string) => keep('month', next, thisMonth)
 
   // Wheel over the month grid steps the month, down for the next. A day's list that is taller than its cell scrolls
-  // itself, and a trackpad fires many events per swipe, so one step locks the wheel for a moment.
+  // itself. A trackpad flick fires events for a second or more as its momentum dies away, so one burst, which ends
+  // after a short pause with no events, steps one month. The step is the only event that is prevented.
   const grid = useRef<HTMLDivElement>(null)
-  const wheeled = useRef(0)
+  const lastWheel = useRef(0)
+  const stepped = useRef(false)
   const onWheel = useRef((_e: WheelEvent) => {})
   onWheel.current = (e) => {
     if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
     const list = e.target instanceof Element ? e.target.closest('.tenon-calendar-view__items') : null
     if (list && list.scrollHeight > list.clientHeight) return
-    e.preventDefault()
     const now = Date.now()
-    if (now - wheeled.current < WHEEL_LOCK_MS) return
-    wheeled.current = now
+    if (now - lastWheel.current > WHEEL_PAUSE_MS) stepped.current = false
+    lastWheel.current = now
+    if (stepped.current) return
+    stepped.current = true
+    e.preventDefault()
     show(shiftMonth(month, e.deltaY > 0 ? 1 : -1))
   }
   useEffect(() => {

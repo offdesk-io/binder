@@ -10,7 +10,7 @@ from conftest import meta, token
 pytestmark = pytest.mark.anyio
 
 READS = {"find", "org", "pipeline", "people", "ref"}
-WRITES = {"log", "next_step", "move", "add_org", "edit_org", "add_contact", "edit_contact"}
+WRITES = {"log", "next_step", "edit_step", "move", "add_org", "edit_org", "add_contact", "edit_contact"}
 
 
 @pytest.fixture
@@ -86,7 +86,7 @@ async def test_org_shows_the_record_contacts_and_last_five(server, acme):
     out = text(await call(server, "org", {"slug": "acme-studio"}))
     assert "Acme Studio (acme-studio)" in out
     assert "Stage: lead" in out
-    assert "Send the deck" in out and "2026-12-01" in out
+    assert "Next step (step " in out and "Send the deck, due 2026-12-01 (message)" in out
     assert acme["org"]["updated_at"] in out
     assert "#%d Bo Example" % acme["bo"]["id"] in out and "key person" in out and "bo@example.com" in out
     assert "Call number 6" in out and "Call number 2" in out and "Call number 1" not in out
@@ -339,8 +339,10 @@ async def test_org_lists_the_steps_planned_after_the_next(server, direct, acme):
     direct.post("/api/orgs/%d/steps" % oid, json={"text": "Book the workshop", "due": "2026-12-20"})
     direct.post("/api/orgs/%d/steps" % oid, json={"text": "Ask for a referral"})
     out = text(await call(server, "org", {"slug": "acme-studio"}))
-    assert "Next step: Send the deck, due 2026-12-01" in out
-    assert "Planned after it: Book the workshop, due 2026-12-20; Ask for a referral" in out
+    ids = {st["text"]: st["id"] for st in direct.get("/api/orgs/%d" % oid).json()["steps"]}
+    assert "Next step (step %d): Send the deck, due 2026-12-01 (message)" % ids["Send the deck"] in out
+    assert "Planned after it:\n- step %d: Book the workshop, due 2026-12-20 (message)" % ids["Book the workshop"] in out
+    assert "- step %d: Ask for a referral (message)" % ids["Ask for a referral"] in out
 
 
 async def test_clearing_the_next_step_brings_up_the_planned_one_after_it(server, direct, acme):
@@ -351,3 +353,128 @@ async def test_clearing_the_next_step_brings_up_the_planned_one_after_it(server,
                                          "updated_at": o["updated_at"]})
     assert not r.is_error, text(r)
     assert "next: Book the workshop, due 2026-12-20" in text(r)
+
+
+def _first_step(direct, oid):
+    return direct.get("/api/orgs/%d" % oid).json()["steps"][0]
+
+
+async def test_next_step_takes_a_time_and_a_type(server, direct, acme):
+    oid = acme["org"]["id"]
+    r = await call(server, "next_step", {"slug": "acme-studio", "next_step": "Call Bo", "due": "2026-12-10",
+                                         "time": "16:00", "type": "call", "updated_at": acme["org"]["updated_at"]})
+    assert not r.is_error, text(r)
+    st = _first_step(direct, oid)
+    assert (st["text"], st["due"], st["start_time"], st["type"]) == ("Call Bo", "2026-12-10", "16:00", "call")
+    assert "Call Bo, due 2026-12-10 16:00 (call)" in text(r)
+    # omitted, both stay as they are when the words change
+    o = direct.get("/api/orgs/%d" % oid).json()
+    r = await call(server, "next_step", {"slug": "acme-studio", "next_step": "Call Bo again", "due": "2026-12-10",
+                                         "updated_at": o["updated_at"]})
+    assert not r.is_error, text(r)
+    st = _first_step(direct, oid)
+    assert (st["text"], st["start_time"], st["type"]) == ("Call Bo again", "16:00", "call")
+    # time alone moves the call; null clears it
+    o = direct.get("/api/orgs/%d" % oid).json()
+    r = await call(server, "next_step", {"slug": "acme-studio", "next_step": "Call Bo again", "time": "17:30",
+                                         "updated_at": o["updated_at"]})
+    assert not r.is_error, text(r)
+    assert _first_step(direct, oid)["start_time"] == "17:30"
+    o = direct.get("/api/orgs/%d" % oid).json()
+    r = await call(server, "next_step", {"slug": "acme-studio", "next_step": "Call Bo again", "time": None,
+                                         "updated_at": o["updated_at"]})
+    assert not r.is_error, text(r)
+    assert _first_step(direct, oid)["start_time"] is None
+
+
+async def test_next_step_refuses_a_bad_time_or_type_before_binder(server, seen, acme):
+    for extra, word in (({"time": "4pm"}, "time"), ({"type": "note"}, "type"), ({"type": "fax"}, "type")):
+        r = await call(server, "next_step", dict({"slug": "acme-studio", "next_step": "x",
+                                                  "updated_at": acme["org"]["updated_at"]}, **extra))
+        assert r.is_error and word in text(r)
+    assert seen == []
+
+
+async def test_next_step_time_without_a_due_date_is_refused(server, direct):
+    o = direct.post("/api/orgs", json={"name": "Dateless Lda"}).json()
+    r = await call(server, "next_step", {"slug": "dateless-lda", "next_step": "Call", "time": "10:00",
+                                         "updated_at": o["updated_at"]})
+    assert r.is_error and "due date" in text(r)
+
+
+async def test_add_org_takes_a_time_and_a_type_for_its_next_step(server, direct):
+    r = await call(server, "add_org", {"name": "Timed Lda", "next_step": "Call them", "next_step_due": "2026-12-04",
+                                       "next_step_time": "09:30", "next_step_type": "call"})
+    assert not r.is_error, text(r)
+    o = direct.get("/api/orgs/by-slug/timed-lda").json()
+    [st] = o["steps"]
+    assert (st["text"], st["due"], st["start_time"], st["type"]) == ("Call them", "2026-12-04", "09:30", "call")
+    r = await call(server, "add_org", {"name": "Plain Lda", "next_step": "Call them", "next_step_due": "2026-12-04"})
+    assert not r.is_error, text(r)
+    [st] = direct.get("/api/orgs/by-slug/plain-lda").json()["steps"]
+    assert (st["start_time"], st["type"]) == (None, "message")
+
+
+async def test_the_description_field_is_gone_from_every_tool(server):
+    async with Client(server) as c:
+        tools = (await c.list_tools()).tools
+    assert not [t.name for t in tools if "description" in t.input_schema["properties"]]
+    r = await call(server, "add_org", {"name": "Described Lda", "description": "x"})
+    assert r.is_error and "Unknown argument description" in text(r)
+
+
+async def test_log_next_step_text_still_goes_on_the_interaction_only(server, direct, acme):
+    r = await call(server, "log", {"slug": "acme-studio", "type": "call", "summary": "Spoke", "next_step": "Price it"})
+    assert not r.is_error, text(r)
+    assert [st["text"] for st in direct.get("/api/orgs/%d" % acme["org"]["id"]).json()["steps"]] == ["Send the deck"]
+
+
+async def test_org_and_pipeline_show_time_and_type_and_org_the_full_text(server, direct, acme):
+    oid = acme["org"]["id"]
+    long = "Send the full revised proposal with the updated pricing and the new timeline " * 4
+    direct.post("/api/orgs/%d/steps" % oid, json={"text": long, "due": "2026-12-20", "type": "email",
+                                                  "start_time": "11:15"})
+    first = _first_step(direct, oid)
+    o = direct.get("/api/orgs/%d" % oid).json()
+    r = await call(server, "next_step", {"slug": "acme-studio", "next_step": long.strip(), "due": "2026-11-30",
+                                         "time": "08:05", "type": "meeting", "updated_at": o["updated_at"]})
+    assert not r.is_error, text(r)
+    out = text(await call(server, "org", {"slug": "acme-studio"}))
+    steps = direct.get("/api/orgs/%d" % oid).json()["steps"]
+    assert "Next step (step %d): %s, due 2026-11-30 08:05 (meeting)" % (steps[0]["id"], long.strip()) in out
+    assert "…" not in out
+    assert "- step %d: %s, due 2026-12-20 11:15 (email)" % (steps[1]["id"], long.strip()) in out
+    assert first["id"] in (steps[0]["id"], steps[1]["id"])
+    pipe = text(await call(server, "pipeline", {}))
+    assert "due 2026-11-30 08:05 (meeting)" in pipe
+
+
+async def test_edit_step_changes_a_later_step_by_its_id(server, direct, acme):
+    oid = acme["org"]["id"]
+    later = direct.post("/api/orgs/%d/steps" % oid, json={"text": "Book the workshop", "due": "2026-12-20"}).json()
+    before = direct.get("/api/orgs/%d" % oid).json()
+    r = await call(server, "edit_step", {"id": later["id"], "text": "Book the big workshop", "time": "14:00",
+                                         "type": "meeting", "due": "2026-12-21"})
+    assert not r.is_error, text(r)
+    assert "Changed text, time, type, due on step %d: Book the big workshop, due 2026-12-21 14:00 (meeting)" % later["id"] \
+        in text(r)
+    st = direct.get("/api/steps/%d" % later["id"]).json()
+    assert (st["text"], st["due"], st["start_time"], st["type"]) == ("Book the big workshop", "2026-12-21", "14:00",
+                                                                     "meeting")
+    now = direct.get("/api/orgs/%d" % oid).json()
+    assert now["next_step"] == "Send the deck" and now["updated_at"] == before["updated_at"]
+    r = await call(server, "edit_step", {"id": later["id"], "time": None})
+    assert not r.is_error, text(r)
+    assert direct.get("/api/steps/%d" % later["id"]).json()["start_time"] is None
+
+
+async def test_edit_step_errors(server, direct, acme):
+    st = _first_step(direct, acme["org"]["id"])
+    r = await call(server, "edit_step", {"id": st["id"]})
+    assert r.is_error and "Nothing to change" in text(r)
+    r = await call(server, "edit_step", {"id": 99999, "text": "x"})
+    assert r.is_error and "99999" in text(r)
+    r = await call(server, "edit_step", {"id": st["id"], "time": "25:00"})
+    assert r.is_error and "time" in text(r)
+    r = await call(server, "edit_step", {"id": st["id"], "due": None, "time": "10:00"})
+    assert r.is_error

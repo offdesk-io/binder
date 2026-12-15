@@ -68,6 +68,15 @@ def not_null(v):
     return v
 
 
+def clock_time(v: Optional[str]) -> Optional[str]:
+    """HH:MM, 24 hours, in the team's time zone."""
+    if v is None:
+        return v
+    if not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", v):
+        raise ValueError("must be a time like 14:30")
+    return v
+
+
 class PersonFields(_Body):
     """A referrer's own contact details, kept on its primary contact."""
     email: Optional[str] = None
@@ -95,11 +104,15 @@ class OrgCreate(_Body):
     summary: Optional[str] = None
     next_step: Optional[str] = None
     next_step_due: Optional[str] = None
+    next_step_time: Optional[str] = None   # HH:MM, the first step's start time
+    next_step_type: Optional[str] = None   # the first step's type (call, email, meeting, message)
     introduced_by_id: Optional[int] = None
     works_at: Optional[str] = None
     person: Optional[PersonFields] = None
 
     _due = field_validator("next_step_due")(iso_date)
+    _step_time = field_validator("next_step_time")(clock_time)
+    _step_type = field_validator("next_step_type")(not_null)
     _owner = field_validator("owner_email")(lower_email)
     _site = field_validator("website")(web_url)
     _phone = field_validator("phone", "works_at")(blank_to_none)
@@ -122,12 +135,16 @@ class OrgPatch(_Body):
     summary: Optional[str] = None
     next_step: Optional[str] = None
     next_step_due: Optional[str] = None
+    next_step_time: Optional[str] = None   # HH:MM, the first step's start time; null clears it
+    next_step_type: Optional[str] = None   # the first step's type (call, email, meeting, message)
     introduced_by_id: Optional[int] = None
     works_at: Optional[str] = None
     person: Optional[PersonFields] = None
 
     _name = field_validator("name", "kind")(not_null)
     _due = field_validator("next_step_due")(iso_date)
+    _step_time = field_validator("next_step_time")(clock_time)
+    _step_type = field_validator("next_step_type")(not_null)
     _owner = field_validator("owner_email")(lower_email)
     _site = field_validator("website")(web_url)
     _phone = field_validator("phone", "works_at")(blank_to_none)
@@ -140,15 +157,6 @@ class NextStepDone(_Body):
 def has_words(v: Optional[str]) -> Optional[str]:
     if v is not None and not v.strip():
         raise ValueError("cannot be empty")
-    return v
-
-
-def clock_time(v: Optional[str]) -> Optional[str]:
-    """HH:MM, 24 hours, in the team's time zone."""
-    if v is None:
-        return v
-    if not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", v):
-        raise ValueError("must be a time like 14:30")
     return v
 
 

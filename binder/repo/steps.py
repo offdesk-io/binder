@@ -138,22 +138,43 @@ def _org_exists(conn, org_id: int) -> None:
 def set_first(conn: sqlite3.Connection, org_id: int, values: Dict[str, Any], by: str, at: str) -> None:
     """The organisation's own Next step fields, `next_step` and `next_step_due` in `values`, write its first step:
     they change it, make it when there is none, and delete it when both end up empty, which brings up the step after
-    it. A step can have a due date and no words, as the two fields could. Runs inside the caller's transaction;
-    sync() after it."""
+    it. A step can have a due date and no words, as the two fields could. `next_step_time` (HH:MM) and
+    `next_step_type` write its start time and type; left out, they stay as they are. Runs inside the caller's
+    transaction; sync() after it."""
     step = first(conn, org_id)
     text = values["next_step"] if "next_step" in values else (step["text"] if step else None)
     due = values["next_step_due"] if "next_step_due" in values else (step["due"] if step else None)
     text = text or ""
+    extra: Dict[str, Any] = {}
+    if "next_step_time" in values:
+        extra["start_time"] = values["next_step_time"]
+    if values.get("next_step_type") is not None:
+        extra["type"] = values["next_step_type"]
     if step is None:
         if text.strip() or due:
-            _insert(conn, org_id, {"text": text, "due": due}, by, at)
+            data = dict(extra, text=text, due=due)
+            _check(conn, org_id, data)
+            _timing(data)
+            _insert(conn, org_id, data, by, at)
+        elif extra.get("start_time"):
+            raise Invalid("start_time needs a due date")
     elif not text.strip() and due is None:
         conn.execute("DELETE FROM steps WHERE id = ?", (step["id"],))
-    elif (text, due) != (step["text"], step["due"]):
-        # no due date, no time: the time and length go with it
-        clock = (step["start_time"], step["duration_minutes"]) if due is not None else (None, None)
-        conn.execute("UPDATE steps SET text = ?, due = ?, start_time = ?, duration_minutes = ?, updated_at = ?, "
-                     "updated_by = ? WHERE id = ?", (text, due) + clock + (at, by, step["id"]))
+    else:
+        data = dict(extra)
+        if text != step["text"]:
+            data["text"] = text
+        if due != step["due"]:
+            data["due"] = due
+        _check(conn, org_id, data)
+        _timing(data, step)  # no due date, no time: the time and length go with it
+        if "type" in data and data["type"] == step["type"]:
+            del data["type"]
+        data = {k: v for k, v in data.items() if v != step.get(k)}
+        if data:
+            data["updated_at"], data["updated_by"] = at, by
+            conn.execute("UPDATE steps SET %s WHERE id = ?" % ", ".join("%s = ?" % k for k in data),
+                         list(data.values()) + [step["id"]])
 
 
 def create(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str) -> Dict[str, Any]:

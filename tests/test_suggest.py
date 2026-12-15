@@ -251,10 +251,15 @@ def test_the_api_runs_it_for_all_and_for_one_and_says_so_when_there_is_nobody(ma
     assert (r.status_code, r.json()) == (202, {"picked": 1})
     assert [m["org_id"] for m in c.get("/api/suggestions").json()] == [o["id"]]
     assert c.get("/api/suggestions").json()[0]["updated_by"] == "ana@example.com"
-    # for one record the triggers and the "already suggested" rule are skipped
+    # for one record the triggers and the "already suggested" rule are skipped, but not an open suggestion
+    r = c.post("/api/suggestions/run", json={"org_id": o["id"]})
+    assert r.status_code == 409 and "already has" in r.json()["detail"]
+    assert len(ai.calls) == 1
+    first = c.get("/api/suggestions").json()[0]
+    c.post("/api/suggestions/%d/dismiss" % first["id"], json={"updated_at": first["updated_at"]})
     r = c.post("/api/suggestions/run", json={"org_id": o["id"]})
     assert (r.status_code, r.json()) == (202, {"picked": 1})
-    assert len(c.get("/api/suggestions").json()) == 2
+    assert len(c.get("/api/suggestions").json()) == 1
     assert [tuple(x) for x in conn.execute("SELECT org_id, picked, written FROM suggest_runs ORDER BY id")] == [(None, 0, 0), (None, 1, 1), (o["id"], 1, 1)]
 
 
@@ -282,3 +287,139 @@ def test_the_fake_ai_suggest_records_its_call_and_fails_on_request():
     with pytest.raises(AIError):
         f.suggest({"organisation": {"name": "A"}})
     assert f.calls[0][0] == "suggest"
+
+
+def test_a_record_deleted_mid_run_stops_the_run_and_still_records_it(client):
+    conn = _conn(client)
+    ids = [_lead(client, "Lead %d" % n)["id"] for n in range(2)]
+    for i in ids:
+        _age(conn, i)
+    picks = suggest.pick(conn, DAY)
+    conn.execute("DELETE FROM organisations WHERE id = ?", (picks[1]["org_id"],))  # gone after the first is written
+    out = suggest.run(conn, lambda: FakeAI(), picks, DAY)
+    assert (out["written"], out["input_tokens"]) == (1, 100) and "No organisation" in out["error"]
+    assert tuple(conn.execute("SELECT picked, written, input_tokens, error FROM suggest_runs").fetchone()) == (2, 1, 100, out["error"])
+    assert not conn.in_transaction
+
+
+def test_a_failed_write_after_the_ai_answered_still_counts_its_tokens(client):
+    o = _lead(client, "Quiet")
+    conn = _conn(client)
+    _age(conn, o["id"])
+
+    class Answers:
+        def suggest(self, context):
+            return {"message": "Hello", "channel": None, "reason": None, "contact_id": None}, Usage("fake", 40, 5)
+
+    def broken_add(*a, **k):
+        conn.execute("BEGIN IMMEDIATE")  # left open, as a failing write would leave it
+        raise RuntimeError("disk")
+
+    orig = suggestions.add
+    suggestions.add = broken_add
+    try:
+        out = suggest.run(conn, lambda: Answers(), suggest.pick(conn, DAY), DAY)
+    finally:
+        suggestions.add = orig
+    assert (out["written"], out["input_tokens"], out["output_tokens"]) == (0, 40, 5)
+    assert "see the server log" in out["error"]
+    assert tuple(conn.execute("SELECT picked, written, input_tokens, output_tokens, error FROM suggest_runs").fetchone())[:4] == (1, 0, 40, 5)
+
+
+def test_a_record_with_an_open_suggestion_is_not_picked_even_after_it_changes(client):
+    o = _lead(client, "Quiet")
+    conn = _conn(client)
+    _age(conn, o["id"])
+    s = suggestions.add(conn, o["id"], {"text": "Hi"}, "x")
+    client.post("/api/orgs/%d/interactions" % o["id"], json={"type": "call", "summary": "Rang", "happened_at": OLD})
+    conn.execute("UPDATE organisations SET next_step_due = '2026-12-01' WHERE id = ?", (o["id"],))
+    assert suggest.pick(conn, DAY) == []
+    suggestions.dismiss(conn, s["id"], s["updated_at"], "x")
+    assert _ids(suggest.pick(conn, DAY)) == [o["id"]]
+
+
+def test_the_run_lock_is_shared_with_other_processes_and_released_from_another_thread(tmp_path):
+    import fcntl
+    import threading
+    db = str(tmp_path / "t.db")
+    lock = suggest.RunLock(db)
+    assert lock.acquire()
+    assert not suggest.RunLock(db).acquire()  # the process lock is held
+    t = threading.Thread(target=lock.release)
+    t.start()
+    t.join()
+    lock.release()  # twice is harmless
+    other = open(db + ".suggest.lock", "a")  # another process holds the file lock
+    fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        assert not suggest.RunLock(db).acquire()
+        assert not suggest.LOCK.locked()  # a failed take leaves nothing held
+    finally:
+        other.close()
+    again = suggest.RunLock(db)
+    assert again.acquire()
+    again.release()
+
+
+def test_the_api_answers_409_while_another_process_holds_the_file_lock_and_gives_the_lock_back(make_client):
+    import fcntl
+    ai = FakeAI()
+    c = make_client(ai=ai, run_job=run_now)
+    c.headers.update({"x-offdesk-email": "ana@example.com", "x-offdesk-name": "Ana", "x-offdesk-teams": "offdesk", "x-binder": "1"})
+    o = _lead(c, "Quiet")
+    path = c.app.state.settings.db_path + ".suggest.lock"
+    other = open(path, "a")
+    fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        assert c.post("/api/suggestions/run", json={"org_id": o["id"]}).status_code == 409
+        assert c.post("/api/suggestions/run", json={}).status_code == 409
+    finally:
+        other.close()
+    assert ai.calls == [] and not suggest.LOCK.locked()
+    assert c.post("/api/suggestions/run", json={"org_id": o["id"]}).status_code == 202
+    assert not suggest.LOCK.locked()
+
+
+def test_the_lock_is_released_on_every_api_path(make_client):
+    c = make_client(ai=FakeAI(), run_job=run_now)
+    c.headers.update({"x-offdesk-email": "ana@example.com", "x-offdesk-name": "Ana", "x-offdesk-teams": "offdesk", "x-binder": "1"})
+    partner = c.post("/api/orgs", json={"name": "P", "kind": "partner"}).json()
+    assert c.post("/api/suggestions/run", json={"org_id": partner["id"]}).status_code == 422
+    assert not suggest.LOCK.locked()
+    assert c.post("/api/suggestions/run", json={}).status_code == 200  # nobody to write for
+    assert not suggest.LOCK.locked()
+    o = _lead(c, "Quiet")
+    off = make_client(ai=None, run_job=run_now)
+    off.headers.update(c.headers)
+    assert off.post("/api/suggestions/run", json={"org_id": _lead(off, "Q2")["id"]}).status_code == 503
+    assert not suggest.LOCK.locked()
+
+    def refuses(job):
+        raise RuntimeError("no thread")
+
+    failing = make_client(ai=FakeAI(), run_job=refuses)
+    failing.headers.update(c.headers)
+    f = _lead(failing, "Q3")
+    with pytest.raises(RuntimeError):
+        failing.post("/api/suggestions/run", json={"org_id": f["id"]})
+    assert not suggest.LOCK.locked()
+    assert c.post("/api/suggestions/run", json={"org_id": o["id"]}).status_code == 202
+
+
+def test_the_timer_skips_and_exits_0_while_the_file_lock_is_held(tmp_path, make_client, capsys):
+    import fcntl
+    c = make_client(ai=FakeAI())
+    c.headers.update({"x-offdesk-email": "ana@example.com", "x-offdesk-name": "Ana", "x-offdesk-teams": "offdesk", "x-binder": "1"})
+    o = _lead(c, "Quiet")
+    conn = connect(str(tmp_path / "t.db"))
+    _age(conn, o["id"])
+    conn.close()
+    other = open(str(tmp_path / "t.db") + ".suggest.lock", "a")
+    fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        assert suggest.main(["--force"], _env(tmp_path)) == 0
+        assert "Skipped" in capsys.readouterr().err
+    finally:
+        other.close()
+    assert connect(str(tmp_path / "t.db")).execute("SELECT count(*) FROM suggested_messages").fetchone()[0] == 0
+    assert not suggest.LOCK.locked()

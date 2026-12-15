@@ -10,7 +10,8 @@ from typing import Any, Dict, List, Optional
 
 from ..db import now
 from ..errors import Conflict, Invalid, NotFound
-from ..statuses import CHANNELS
+from ..statuses import (CHANNELS, INTRODUCER_KINDS, OPEN_CLIENT_STATUSES, OPEN_INTRODUCER_STATUSES,
+                        OPEN_LEAD_STATUSES)
 from . import interactions, orgs, row
 
 LIMIT = 100  # the most open messages one list gives back
@@ -43,10 +44,21 @@ def list_for_org(conn: sqlite3.Connection, org_id: int) -> List[Dict[str, Any]]:
         "LIMIT ?", (org_id, LIMIT))]
 
 
+def _marks(values) -> str:
+    return ",".join("?" * len(values))
+
+
 def list_open(conn: sqlite3.Connection, limit: int = LIMIT) -> List[Dict[str, Any]]:
-    """Every open message, newest first, for the Overview."""
-    return [_out(conn, row(r)) for r in conn.execute(
-        "SELECT * FROM suggested_messages WHERE state = 'open' ORDER BY created_at DESC, id DESC LIMIT ?", (limit,))]
+    """Every open message, newest first, for the Overview. A record that is lost, parked, dropped, paused or past has
+    its messages left off here, and they stay in the table: reopen the record and its draft is back."""
+    sql = (
+        "SELECT m.* FROM suggested_messages m JOIN organisations o ON o.id = m.org_id WHERE m.state = 'open' AND ("
+        "(o.kind = 'lead' AND o.status IN (%s)) OR (o.kind = 'client' AND o.status IN (%s)) "
+        "OR (o.kind IN (%s) AND o.status IN (%s))) ORDER BY m.created_at DESC, m.id DESC LIMIT ?"
+        % (_marks(OPEN_LEAD_STATUSES), _marks(OPEN_CLIENT_STATUSES), _marks(INTRODUCER_KINDS),
+           _marks(OPEN_INTRODUCER_STATUSES)))
+    args = OPEN_LEAD_STATUSES + OPEN_CLIENT_STATUSES + INTRODUCER_KINDS + OPEN_INTRODUCER_STATUSES + (limit,)
+    return [_out(conn, row(r)) for r in conn.execute(sql, args)]
 
 
 def _check(conn, org_id: int, data: Dict[str, Any]) -> None:

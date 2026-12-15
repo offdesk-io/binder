@@ -50,31 +50,40 @@ def run_suggestions(body: SuggestionRun, request: Request, db: sqlite3.Connectio
                     who: Identity = Depends(guard)):
     """Writes suggestions for one record, or for every record the runner would pick, in the background. 202 with how many
     records it will write for, 200 when there are none and nothing was called, 503 when there are some and no AI, 409
-    while another run is going."""
+    while another run is going (the timer's too) or when the record asked for already has an open suggestion. The run lock
+    is taken before the 202 and the job gives it back."""
     settings = request.app.state.settings
-    day = suggest.today(settings.tz)
-    picks = suggest.pick_one(db, body.org_id, day) if body.org_id is not None else suggest.pick(db, day)
-    if not picks:
-        suggest.run(db, lambda: None, picks, day, who.by, body.org_id)  # records the empty run; touches no AI
-        return JSONResponse({"picked": 0}, status_code=200)
-    ai = request.app.state.ai
-    if ai is None:
-        raise HTTPException(503, "AI is not set up on this server")
-    if suggest.LOCK.locked():
+    lock = suggest.RunLock(settings.db_path)
+    if not lock.acquire():  # also when the timer's run holds the file lock
         raise HTTPException(409, "Suggestions are already being written")
-    db_path = settings.db_path
+    handed = False
+    try:
+        day = suggest.today(settings.tz)
+        picks = suggest.pick_one(db, body.org_id, day) if body.org_id is not None else suggest.pick(db, day)
+        if not picks:
+            suggest.run(db, lambda: None, picks, day, who.by, body.org_id)  # records the empty run; touches no AI
+            return JSONResponse({"picked": 0}, status_code=200)
+        ai = request.app.state.ai
+        if ai is None:
+            raise HTTPException(503, "AI is not set up on this server")
+        db_path = settings.db_path
 
-    def job() -> None:
-        if not suggest.LOCK.acquire(blocking=False):
-            return
-        conn = connect(db_path)
-        try:
-            suggest.run(conn, lambda: ai, picks, day, who.by, body.org_id)
-        except Exception:
-            log.exception("suggestion run failed")
-        finally:
-            conn.close()
-            suggest.LOCK.release()
+        def job() -> None:
+            # Runs on its own thread and gives the lock back, whatever happens.
+            try:
+                conn = connect(db_path)
+                try:
+                    suggest.run(conn, lambda: ai, picks, day, who.by, body.org_id)
+                finally:
+                    conn.close()
+            except Exception:
+                log.exception("suggestion run failed")
+            finally:
+                lock.release()
 
-    request.app.state.run_job(job)
-    return {"picked": len(picks)}
+        request.app.state.run_job(job)
+        handed = True
+        return {"picked": len(picks)}
+    finally:
+        if not handed:
+            lock.release()

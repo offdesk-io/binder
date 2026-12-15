@@ -146,3 +146,32 @@ def test_migration_020_adds_the_table_to_a_v19_database_and_keeps_every_row(tmp_
     assert conn.execute("SELECT contact_id FROM suggested_messages").fetchone()[0] is None
     conn.execute("DELETE FROM organisations")
     assert conn.execute("SELECT count(*) FROM suggested_messages").fetchone()[0] == 0
+
+
+def test_a_very_long_message_can_be_marked_sent(client, org):
+    text = "x" * 5000  # the longest a suggestion can be; an interaction summary has no limit of its own
+    s = _add(client, org, text)
+    assert client.post("/api/suggestions/%d/sent" % s["id"], json={"updated_at": s["updated_at"]}).status_code == 200
+    [logged] = client.get("/api/orgs/%d/interactions" % org["id"]).json()
+    assert logged["summary"] == "Sent: " + text
+
+
+def test_the_overview_leaves_out_messages_of_records_that_are_closed_and_brings_them_back_on_reopen(client, org):
+    s = _add(client, org)
+    other = client.post("/api/orgs", json={"name": "Bolt"}).json()
+    keep = _add(client, other, "stays")
+    assert {x["id"] for x in client.get("/api/suggestions").json()} == {s["id"], keep["id"]}
+    for status in ("lost", "parked", "dropped"):
+        cur = client.get("/api/orgs/%d" % org["id"]).json()
+        assert client.patch("/api/orgs/%d" % org["id"], json={"status": status, "updated_at": cur["updated_at"]}).status_code == 200
+        assert [x["id"] for x in client.get("/api/suggestions").json()] == [keep["id"]]
+        assert [x["id"] for x in client.get("/api/orgs/%d/suggestions" % org["id"]).json()] == [s["id"]]  # per record: as it was
+    cur = client.get("/api/orgs/%d" % org["id"]).json()
+    client.patch("/api/orgs/%d" % org["id"], json={"status": "contacted", "updated_at": cur["updated_at"]})
+    assert {x["id"] for x in client.get("/api/suggestions").json()} == {s["id"], keep["id"]}
+    # a client that is paused or past is closed too
+    cur = client.get("/api/orgs/%d" % other["id"]).json()
+    won = client.patch("/api/orgs/%d" % other["id"], json={"status": "won", "updated_at": cur["updated_at"]}).json()
+    assert won["kind"] == "client" and keep["id"] in [x["id"] for x in client.get("/api/suggestions").json()]
+    client.patch("/api/orgs/%d" % other["id"], json={"status": "paused", "updated_at": won["updated_at"]})
+    assert [x["id"] for x in client.get("/api/suggestions").json()] == [s["id"]]

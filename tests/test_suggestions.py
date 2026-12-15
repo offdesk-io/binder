@@ -115,23 +115,24 @@ def _conn(client):
     return connect(client.app.state.settings.db_path)
 
 
-def test_migration_019_adds_the_table_to_a_v18_database_and_keeps_every_row(tmp_path, monkeypatch):
-    mig = tmp_path / "migs18"
+def test_migration_020_adds_the_table_to_a_v19_database_and_keeps_every_row(tmp_path, monkeypatch):
+    mig = tmp_path / "migs19"
     mig.mkdir()
     for f in REAL_MIGRATIONS.glob("*.sql"):
-        if int(f.name[:3]) <= 18:
+        if int(f.name[:3]) <= 19:
             (mig / f.name).write_text(f.read_text())
     monkeypatch.setattr("binder.db.MIGRATIONS", mig)
-    path = str(tmp_path / "v18.db")
+    path = str(tmp_path / "v19.db")
     conn = connect(path)
     migrate(conn, path)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 19
     conn.execute("INSERT INTO organisations(slug,name,kind,status,tags,created_at,updated_at,updated_by) "
                  "VALUES ('acme','Acme','lead','lead','[]',?,?,'u')", (T, T))
     conn.execute("INSERT INTO contacts(org_id,name,created_at,updated_at,updated_by) VALUES (1,'Bo',?,?,'u')", (T, T))
     conn.commit()
     monkeypatch.undo()
     migrate(conn, path)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] >= 19
+    assert conn.execute("PRAGMA user_version").fetchone()[0] >= 20
     assert conn.execute("SELECT count(*) FROM organisations").fetchone()[0] == 1
     assert conn.execute("SELECT count(*) FROM suggested_messages").fetchone()[0] == 0
     conn.execute("INSERT INTO suggested_messages(org_id,contact_id,text,created_at,updated_at,updated_by) VALUES (1,1,'x',?,?,'u')", (T, T))

@@ -63,7 +63,7 @@ test('a Partners and Referrers switch shows one group at a time, Partners first,
   await user.click(screen.getByRole('radio', { name: 'Referrers' }))
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Referrers'])
   expect(screen.queryByRole('link', { name: 'Pixel Partners' })).toBeNull()
-  expect(stageNames('Referrers by stage')).toEqual(['Identified', 'Contacted', 'In talks', 'Active', 'Paused'])
+  expect(stageNames('Referrers by stage')).toEqual(['Identified', 'Contacted', 'In talks', 'Terms sent', 'Active', 'Paused', 'Dropped'])
   expect(localStorage.getItem('binder.partners.kind')).toBe('referrers')
 })
 

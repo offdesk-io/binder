@@ -18,7 +18,7 @@ from . import row
 
 VERBS = {"call": "Call", "email": "Email", "message": "Message", "meeting": "Meeting", "note": "Note"}
 FIELDS = ("type", "text", "due", "start_time", "duration_minutes")
-DEFAULT_MINUTES = 60
+DEFAULT_MINUTES = 30
 ORDER = "due IS NULL, due, id"
 
 

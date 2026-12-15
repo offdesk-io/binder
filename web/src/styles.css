@@ -2,6 +2,31 @@
  * This file adds only what Tenon does not have: header and bar placement, colour on text, and divided lists.
  * Every value here reads a semantic --tenon-* token. Page classes are tn-custom-*. */
 
+/* Card stripe colours by stage, steps 1 to 8 (see stripeColour in lib/colour.ts). Parked, lost and dropped are greys that
+ * lighten for dark mode. The dark selectors mirror Tenon's own: the system preference unless light is forced, or dark set. */
+:root {
+  --binder-stripe-1: var(--tenon-color-neutral-400);
+  --binder-stripe-2: var(--tenon-color-red-450);
+  --binder-stripe-3: var(--tenon-color-orange-400);
+  --binder-stripe-4: var(--tenon-color-offdesk-yellow-250);
+  --binder-stripe-5: var(--tenon-color-green-500);
+  --binder-stripe-6: var(--tenon-color-neutral-650);
+  --binder-stripe-7: var(--tenon-color-neutral-750);
+  --binder-stripe-8: var(--tenon-color-neutral-850);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --binder-stripe-6: var(--tenon-color-neutral-500);
+    --binder-stripe-7: var(--tenon-color-neutral-600);
+    --binder-stripe-8: var(--tenon-color-neutral-700);
+  }
+}
+:root[data-theme="dark"], :root[data-theme="offdesk-dark"] {
+  --binder-stripe-6: var(--tenon-color-neutral-500);
+  --binder-stripe-7: var(--tenon-color-neutral-600);
+  --binder-stripe-8: var(--tenon-color-neutral-700);
+}
+
 /* Links underline on hover only: dense lists would otherwise be all rule. */
 /* No double-tap zoom on a phone; the viewport tag in index.html blocks pinch. */
 body { touch-action: manipulation; }

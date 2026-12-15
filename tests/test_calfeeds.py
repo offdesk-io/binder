@@ -207,7 +207,7 @@ def test_meetings_hold_lead_and_client_meetings_only_in_the_window(fclient):
     u = ev["step-%d@binder" % untimed["id"]]
     assert u["SUMMARY"] == "Meeting Beta" and u["DTSTART;VALUE=DATE"] == inside.replace("-", "")
     lg = ev["interaction-%d@binder" % logged["id"]]
-    assert (lg["DTSTART"], lg["DTEND"]) == ("20261201T093000Z", "20261201T103000Z")
+    assert (lg["DTSTART"], lg["DTEND"]) == ("20261201T093000Z", "20261201T100000Z")
     assert lg["SUMMARY"] == "Meeting Beta"
     assert "Second line" in lg["DESCRIPTION"] and "/o/%s" % client["slug"] in lg["DESCRIPTION"]
     assert "X-WR-CALNAME:Binder · Lead and client meetings\r\n" in r.text

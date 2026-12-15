@@ -96,13 +96,13 @@ def _step_time(step: Dict[str, Any], tz: str) -> Optional[str]:
 
 
 def _finish(conn, step: Dict[str, Any], by: str, tz: str = DEFAULT_TZ) -> None:
-    """Logs a planned step, as an interaction of its type, "Done: <text>", deletes it and brings up the next one. A
+    """Logs a planned step, as an interaction of its type, "<text>", deletes it and brings up the next one. A
     step with a time is logged at that day and time in `tz`, any other now. Runs inside the caller's transaction."""
     text = step["text"].strip()
     if not text:
         raise Invalid("There is no next step to mark done")
     at = now()
-    _insert(conn, step["org_id"], {"type": step["type"], "summary": "Done: %s" % text, "happened_at": _step_time(step, tz) or at,
+    _insert(conn, step["org_id"], {"type": step["type"], "summary": text, "happened_at": _step_time(step, tz) or at,
                                   "contact_ids": step.get("contact_ids") or []}, by, at)
     conn.execute("DELETE FROM steps WHERE id = ?", (step["id"],))
     steps.sync(conn, step["org_id"], by, at)

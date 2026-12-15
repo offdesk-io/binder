@@ -38,6 +38,17 @@ export const STAGE: Record<string, Colour> = {
   terms_sent: chart(9),
 }
 
+/** The card stripe's step, 1 to 8, per stage: neutral, red, orange, yellow, green, then three greys for parked, lost, dropped. */
+const STRIPE_STEP: Record<string, number> = {
+  lead: 1, contacted: 2, in_conversation: 3, proposal_sent: 4, won: 5, parked: 6, lost: 7, dropped: 8,
+  identified: 1, in_talks: 3, terms_sent: 4, active: 5, paused: 6, past: 8,
+}
+
+/** The stripe colour for a stage, a `--binder-stripe-N` variable defined in styles.css. An unknown status is step 1. */
+export function stripeColour(status: string): string {
+  return `var(--binder-stripe-${STRIPE_STEP[status] ?? 1})`
+}
+
 /** A stage's colour. A status the map does not know is neutral, as it is on the board. */
 export function stageColour(status: string): Colour {
   return STAGE[status] ?? NEUTRAL

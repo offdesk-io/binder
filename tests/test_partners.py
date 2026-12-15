@@ -40,9 +40,9 @@ def test_partner_and_referrer_steps_are_unordered(kind, steps):
 
 
 @pytest.mark.parametrize("kind,status", [("partner", "won"), ("referrer", "lead"),
-                                         ("partner", "past"), ("referrer", "past"), ("referrer", "terms_sent"),
+                                         ("partner", "past"), ("referrer", "past"),
                                          ("client", "in_talks"), ("lead", "in_talks"), ("client", "identified"),
-                                         ("referrer", "dropped"), ("client", "dropped")])
+                                         ("client", "dropped")])
 def test_statuses_stay_within_their_kind(kind, status):
     with pytest.raises(Invalid):
         check_transition(kind, status)
@@ -68,10 +68,12 @@ def test_create_partner_and_move_its_status(client):
     assert [(h["from_status"], h["to_status"]) for h in hist] == [("identified", "terms_sent"), (None, "identified")]
 
 
-def test_referrer_has_no_terms_sent_step(client):
+def test_referrer_can_reach_terms_sent_and_dropped(client):
     ref = _new(client, "Rita Reis", kind="referrer")
     assert ref["status"] == "identified"
-    assert _patch(client, ref, status="terms_sent").status_code == 422
+    r = _patch(client, ref, status="terms_sent")
+    assert r.status_code == 200 and r.json()["status"] == "terms_sent"
+    assert _patch(client, r.json(), status="dropped").status_code == 200
 
 
 def test_unknown_kind_on_create_is_422(client):
@@ -82,7 +84,7 @@ def test_meta_serves_the_new_kinds(client):
     m = client.get("/api/meta").json()
     assert m["kinds"] == ["lead", "client", "partner", "referrer"]
     assert m["partner_statuses"] == ["identified", "contacted", "in_talks", "terms_sent", "active", "paused", "dropped"]
-    assert m["referrer_statuses"] == ["identified", "contacted", "in_talks", "active", "paused"]
+    assert m["referrer_statuses"] == ["identified", "contacted", "in_talks", "terms_sent", "active", "paused", "dropped"]
 
 
 def test_list_by_kind(client):

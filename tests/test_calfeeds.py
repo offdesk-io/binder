@@ -172,6 +172,29 @@ def test_an_action_with_a_start_time_is_timed_and_one_without_stays_all_day(fcli
     assert p["DTSTART;VALUE=DATE"] == "20261211" and "DTSTART" not in p
 
 
+def test_actions_hold_partner_and_referrer_meetings_but_not_lead_or_client_ones(fclient):
+    c = fclient
+    lead = _org(c, "Acme", "lead")
+    client = _org(c, "Beta", "client")
+    referrer = _org(c, "Ref Co", "referrer")
+    partner = _org(c, "Crate", "partner")
+    dropped = _org(c, "Gone", "partner", status="dropped")
+    theirs = _org(c, "Rui Co", "partner", owner="rui@example.com")
+    timed = _step(c, referrer, "Coffee", "meeting", "2026-12-10", start_time="12:30")
+    plain = _step(c, partner, "Lunch", "meeting", "2026-12-11")
+    lead_meeting = _step(c, lead, "Lead meeting", "meeting", "2026-12-12")
+    client_meeting = _step(c, client, "Client meeting", "meeting", "2026-12-13")
+    _step(c, dropped, "Dropped meeting", "meeting", "2026-12-14")
+    _step(c, theirs, "Rui's meeting", "meeting", "2026-12-15")
+    ev = {e["UID"]: e for e in _events(_get(c, "actions:ana@example.com").text)}
+    assert set(ev) == {"step-%d@binder" % timed["id"], "step-%d@binder" % plain["id"]}
+    t = ev["step-%d@binder" % timed["id"]]
+    assert t["SUMMARY"].startswith("Meeting ") and t["DTSTART"] == "20261210T123000Z"
+    p = ev["step-%d@binder" % plain["id"]]
+    assert p["SUMMARY"].startswith("Meeting ") and p["DTSTART;VALUE=DATE"] == "20261211" and "DTSTART" not in p
+    assert "step-%d@binder" % lead_meeting["id"] not in ev and "step-%d@binder" % client_meeting["id"] not in ev
+
+
 # --- meetings ---
 
 def test_meetings_hold_lead_and_client_meetings_only_in_the_window(fclient):

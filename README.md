@@ -403,9 +403,9 @@ the feed's id (`actions:<email>`, or `meetings`) under `BINDER_FEED_SECRET`, so 
 token, is a plain 404. `GET /api/feeds/links` (signed in) gives `{enabled, actions, meetings}`: the caller's own
 Actions address, and the shared Meetings one. A person never receives anyone else's Actions address.
 
-- **Actions**, one per owner: every open step that is not a meeting on that person's records, all kinds, as an
-  event on its due date, timed for its `duration_minutes` in BINDER_TZ when it has a `start_time` and all-day when
-  it has none; undated steps are left out. Title `<Verb> <person>`, description the step's
+- **Actions**, one per owner: every open step on that person's records, all kinds, except meetings on leads and
+  clients (those are in Meetings), as an event on its due date. A step with a `start_time` is timed for its
+  `duration_minutes` in BINDER_TZ; one without a time is all-day on its due date. Undated steps are left out. Title `<Verb> <person>`, description the step's
   text, then the record's address.
 - **Meetings**, shared: open meeting steps and logged meetings on leads and clients, from 180 days ago on. A step
   with a `start_time` is timed for its `duration_minutes` in BINDER_TZ, one without is all-day, and a logged meeting

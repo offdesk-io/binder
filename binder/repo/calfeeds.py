@@ -1,7 +1,7 @@
 """What the two kinds of calendar feed hold (binder/ics.py writes them, binder/api/calfeeds.py serves them).
 
-Actions, one feed per person: every open planned step that is not a meeting, on the records that person owns, all
-kinds. A step with a start time is a timed event of its length, one without a time is all-day on its due date.
+Actions, one feed per person: every open planned step on the records that person owns, all kinds, except meetings on
+leads and clients, which are in the Meetings feed. A step with a start time is a timed event of its length, one without a time is all-day on its due date.
 Undated steps are left out.
 
 Meetings, one shared feed: open meeting steps and logged meetings, on leads and clients only, from WINDOW_DAYS ago
@@ -75,7 +75,7 @@ def actions(conn: sqlite3.Connection, email: str, name: str, base_url: str, tz: 
     for r in conn.execute(
             "SELECT s.id, s.type, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at, "
             "o.id AS org_id, o.slug FROM steps s "
-            "JOIN organisations o ON o.id = s.org_id WHERE o.owner_email = ? AND s.type <> 'meeting' "
+            "JOIN organisations o ON o.id = s.org_id WHERE o.owner_email = ? AND (s.type <> 'meeting' OR o.kind IN ('partner', 'referrer')) "
             "AND s.due IS NOT NULL AND o.status <> 'dropped' ORDER BY s.due, s.id", (email.lower(),)):
         text = r["text"].strip()
         url = _url(base_url, r["slug"])

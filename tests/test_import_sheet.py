@@ -100,3 +100,13 @@ def test_sheet_description_of_a_referrer_is_where_they_work(conn):
     imp.apply_rows(conn, [rui], by="import@local", team=TEAM_EMAILS)
     r = orgs.get_by_slug(conn, "rui-costa")
     assert (r["works_at"], r["summary"]) == ("Costa Kilns", "Makes tools.")
+
+
+def test_an_owner_off_the_team_refuses_the_whole_sheet_before_anything_is_written(conn):
+    with pytest.raises(imp.SheetError, match="beta-shop.*ghost@example.com"):
+        imp.apply_rows(conn, [ROW, dict(CLIENT, owner_email="ghost@example.com")], by="import@local", team=TEAM_EMAILS)
+    assert orgs.list_(conn) == []
+    with pytest.raises(imp.SheetError, match="none set"):
+        imp.apply_rows(conn, [ROW], by="import@local", team=[])
+    assert orgs.list_(conn) == []
+    imp.apply_rows(conn, [dict(CLIENT, owner_email="")], by="import@local", team=TEAM_EMAILS)  # blank is nobody

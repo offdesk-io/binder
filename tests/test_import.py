@@ -115,3 +115,24 @@ def test_plan_says_when_it_cannot_read_the_board(tmp_path, bench_core, monkeypat
     monkeypatch.setenv("BINDER_BENCH_CORE", bench_core)
     assert imp.main(["plan", "--out", str(tmp_path / "plan.csv")]) == 2
     assert "Could not read" in capsys.readouterr().out
+
+
+def _row(key, slug, owner=""):
+    return {"task_key": key, "title": slug.title(), "name": slug.title(), "slug": slug, "status": "lead",
+            "owner": owner, "note": ""}
+
+
+def test_an_owner_off_the_team_on_a_later_row_refuses_the_whole_plan(tmp_path):
+    conn = connect(str(tmp_path / "t.db"))
+    migrate(conn)
+    rows = [_row("k1", "first-co", "ana@example.com"), _row("k2", "second-co", "ghost@example.com")]
+    with pytest.raises(imp.PlanError, match="k2.*ghost@example.com"):
+        imp.apply_rows(conn, rows, by="ana@example.com", team=TEAM_EMAILS)
+    assert conn.execute("SELECT count(*) FROM organisations").fetchone()[0] == 0
+    # with an empty team any owner is refused, as orgs.create does
+    with pytest.raises(imp.PlanError, match="none set"):
+        imp.apply_rows(conn, [_row("k1", "first-co", "ana@example.com")], by="ana@example.com", team=[])
+    assert conn.execute("SELECT count(*) FROM organisations").fetchone()[0] == 0
+    # a blank owner and an existing organisation are not checked, since create would not
+    imp.apply_rows(conn, [_row("k1", "first-co")], by="ana@example.com", team=TEAM_EMAILS)
+    imp.apply_rows(conn, [_row("k1", "first-co", "ghost@example.com")], by="ana@example.com", team=TEAM_EMAILS)

@@ -93,6 +93,13 @@ def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str,
                team: Sequence[str]) -> Dict[str, int]:
     """Creates organisations, contacts and one note each. Returns what was added."""
     check_rows(rows)
+    for r in rows:  # orgs.create refuses an owner off the team: find that before the first row is written
+        owner = r.get("owner_email")
+        if owner and owner not in team:
+            try:
+                orgs.get_by_slug(conn, r["slug"])
+            except NotFound:
+                raise SheetError("%s: owner_email %s is not on the team (%s)." % (r["slug"], owner, ", ".join(team) or "none set"))
     added = {"organisations": 0, "contacts": 0, "notes": 0}
     for r in rows:
         try:

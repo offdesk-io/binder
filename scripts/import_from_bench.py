@@ -81,11 +81,19 @@ def _owner_of(value: str, task_key: str) -> Optional[str]:
     return _email(value, "Owner of %s" % task_key) if (value or "").strip() else None
 
 
+def _exists(conn: sqlite3.Connection, slug: str) -> bool:
+    try:
+        orgs.get_by_slug(conn, slug)
+        return True
+    except NotFound:
+        return False
+
+
 def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str,
                team: Sequence[str]) -> Dict[str, str]:
     """Creates the organisations and their notes. Returns task key -> slug for the rows applied.
 
-    Each row is checked before anything is written. A note is skipped when one from the same task
+    Each row, owners included, is checked before anything is written. A note is skipped when one from the same task
     (its key in brackets) already exists, so a second apply adds nothing twice. An organisation that
     already exists is never changed here: on a second apply, a status that differs from the plan is
     left as it is, and only the notes are added. That is deliberate, so a correction made in Binder
@@ -96,6 +104,15 @@ def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str,
             raise PlanError("Row %s: %r is not a lead status (%s)." % (r["task_key"], r["status"],
                                                                      ", ".join(statuses.LEAD_STATUSES)))
         owners[r["task_key"]] = _owner_of(r["owner"], r["task_key"])
+    seen = set()  # orgs.create reads the owner of the first row for a slug, and only when the slug is new
+    for r in rows:
+        slug = orgs.slugify(r["slug"]) if r["slug"] else ""
+        owner = owners[r["task_key"]]
+        if not slug or slug in seen:
+            continue
+        seen.add(slug)
+        if owner and owner not in team and not _exists(conn, slug):
+            raise PlanError("Row %s: owner %s is not on the team (%s)." % (r["task_key"], owner, ", ".join(team) or "none set"))
     links: Dict[str, str] = {}
     for r in rows:
         slug = orgs.slugify(r["slug"]) if r["slug"] else ""

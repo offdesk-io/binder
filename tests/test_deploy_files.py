@@ -150,6 +150,9 @@ def test_setup_server_installs_verifies_and_enables_the_suggestion_units():
     assert not [ln for ln in script.splitlines() if re.search(r"act systemctl (enable|start|restart)\b", ln)
                 and "binder-suggest.timer" in ln and "is-active" not in ln]
     assert "systemctl enable --now binder-suggest.timer" in script
+    # what it says follows `systemctl is-enabled`, which only reads
+    assert "if systemctl is-enabled --quiet binder-suggest.timer" in script
+    assert "binder-suggest.timer is installed and enabled" in script
 
 
 def test_the_deploy_script_defaults_match_the_server_layout():

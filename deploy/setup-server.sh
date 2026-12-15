@@ -179,7 +179,11 @@ main() {
   if [ "$BACKUP_CHANGED" = 1 ]; then act systemctl restart binder-backup.timer; else act systemctl start binder-backup.timer; fi
   # The suggestions timer is installed and checked but left off: it makes AI calls, so it is switched on by hand.
   if [ "$SUGGEST_CHANGED" = 1 ] && systemctl is-active --quiet binder-suggest.timer; then act systemctl restart binder-suggest.timer; fi
-  say "  binder-suggest.timer is installed and not enabled; to start it: systemctl enable --now binder-suggest.timer"
+  if systemctl is-enabled --quiet binder-suggest.timer 2>/dev/null; then
+    say "  binder-suggest.timer is installed and enabled"
+  else
+    say "  binder-suggest.timer is installed and not enabled; to start it: systemctl enable --now binder-suggest.timer"
+  fi
   if [ "$APP_CHANGED" = 1 ]; then act systemctl restart binder.service; else act systemctl start binder.service; fi
   if [ "$APPLY" = 1 ]; then
     local ok=0 _i

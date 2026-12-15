@@ -337,6 +337,28 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   deletes it, so the step after it becomes the next. A step made from a due
   date alone has an empty `text`, cannot be marked done, and reads as a null
   `next_step`.
+- **Suggested message** (`GET /api/suggestions?limit=`, `GET` and `POST /api/orgs/{id}/suggestions`,
+  `POST /api/suggestions/{id}/dismiss` and `/sent`): text written for a record, waiting to
+  be read and sent. Nothing sends it. `id`, `org_id`, `org_name`, `org_slug`, `contact_id` (a person
+  of the organisation, or null; null again if they are deleted), `contact_name`, `text`, `channel`
+  (one of meta's `channels`, or null), `reason` (a line on why it is suggested now, or null), `draft`
+  (true until the text is read), `state` (`open`, `sent` or `dismissed`), `created_at`, `updated_at`,
+  `updated_by`. POST takes `text` (1 to 5000 characters, never empty) and optionally `contact_id`,
+  `channel`, `reason` and `draft` (true unless given), answers 201 with the message, and is how an agent
+  or a runner writes one (`suggestions.add()` in `binder/repo/suggestions.py` is the same write for
+  code). The two lists give open messages only, newest first, the Overview's at most `limit` (default
+  and most 100). The Overview leaves out the messages of a record that is no longer open (a lead that is lost, parked
+  or dropped, a client that is paused or past, a partner or referrer that is paused or dropped); they are kept, and
+  show again when the record reopens. The per-record list gives all of its open messages. **Dismiss** and **Sent** take `{updated_at}`, the message's (409 with `current` when
+  stale, or when it is no longer open), answer the message as it is now and leave its row. Sent also
+  logs a `message` interaction, "Sent: <text>", with the contact, in the same write.
+- **Run suggestions** (`POST /api/suggestions/run`, `{org_id}` or `{}`): writes suggested messages in the background
+  (the runner below) for that lead or client, whatever its state, or for every record the runner picks. 202 with
+  `{picked}`, the number it will write for; 200 `{picked: 0}` when nobody qualifies, in which case the AI is not
+  touched; 503 with no AI; 409 while another run is going (the timer's too) and when the record asked for already has
+  an open message, which is neither written nor sent to the AI again until it is dismissed or marked sent; 422 for a partner or referrer. The lock is taken before the 202,
+  so a 202 means the run will happen. Any signed-in user or the
+  core's token may call it. Messages are drafts by the person who called, and appear on the lists as they are written.
 - **Status change** (`/api/orgs/{id}/status-history`): `id`, `org_id`,
   `from_status`, `to_status`, `at`, `by_email`.
 - **Bench task** (`GET /api/orgs/{id}/work`, answering a **Work** record):
@@ -505,6 +527,35 @@ of a log entry: `{summary, type, happened_at, next_step, next_step_due,
 contact_ids}`. It saves nothing. Values the model got wrong are dropped:
 `type` falls back to `note`, dates that do not parse are null, and
 `contact_ids` keeps only that organisation's people. A failed AI call is 502.
+
+### Suggestion runner
+
+`python -m binder.suggest` (`binder/suggest.py`) writes a draft message into the
+suggested messages for each lead or client worth one, and sends nothing. It
+picks with plain SQL first and builds the AI only when it has picked someone, so
+a run with nobody to write for costs nothing. A record qualifies when it is a
+lead in `contacted`, `in_conversation` or `proposal_sent`, or an active client,
+and its next step is due, or, for a lead, nothing has been logged with it for 14
+days. It is left out when it has had a suggestion (open, sent or dismissed) and
+neither it nor its log has changed since, which is also why a dismissed message
+is not written again for the same state. A run writes for at most 10 records,
+the most overdue first, and stops at the first AI failure. Each run is a row in
+`suggest_runs` (picked, written, model, tokens, error), priced like research
+runs. A record with an open suggestion is not picked, whether or not it has changed since.
+
+Only one run goes at a time, whether the timer or the API starts it: both take a lock
+file beside the database (`<BINDER_DB>.suggest.lock`) as well as an in-process lock. The
+API answers 409 when it cannot get it, and the timer exits 0 and logs that it skipped. A
+run that fails on one record (the AI, or the write after it) stops there, is still recorded
+in `suggest_runs` with the tokens spent, and shows its error.
+
+`deploy/binder-suggest.timer` starts it every hour on the hour, Lisbon time,
+and the runner skips every hour outside its window, weekdays at 08:00, 10:00,
+12:00, 14:00, 16:00 and 18:00 in `BINDER_TZ`, since a unit file cannot read the
+setting. `--force` skips the window, `--cap` and `--stale-days` change the two
+numbers. `POST /api/suggestions/run` runs it for one record or for all. The
+units go in with `setup-server.sh --apply` like the backup's. Create email draft
+is not built.
 
 ### Vocabularies
 

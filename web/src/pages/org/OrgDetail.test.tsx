@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { api } from '../../api/endpoints'
 import type { Org } from '../../api/types'
 import { useApi } from '../../lib/useApi'
-import { AT, brief, contact, interaction, org, research } from '../../test/fixtures'
+import { AT, brief, contact, interaction, org, research, suggestion } from '../../test/fixtures'
 import { renderApp, stubFetch } from '../../test/render'
 import { OrgDetail } from './OrgDetail'
 
@@ -246,4 +246,25 @@ test('in the drawer, a next step saved from the form reloads the record', async 
   await user.click(within(dialog).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(loads).toBe(2))
   expect(calls.find((c) => c.key === 'POST /api/orgs/1/steps')!.body).toMatchObject({ text: 'Ring Bo', due: null, start_time: null })
+})
+
+test('the record\'s open suggested messages show above its next steps, and Mark sent reloads them and the timeline', async () => {
+  const user = userEvent.setup()
+  let open = true
+  let timelines = 0
+  stubFetch({
+    'GET /api/orgs/by-slug/acme': () => org(),
+    'GET /api/orgs/1/contacts': () => [],
+    'GET /api/orgs/1/timeline': () => { timelines++; return [] },
+    'GET /api/orgs/1/research': () => [],
+    'GET /api/orgs/1/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
+    'GET /api/orgs/1/suggestions': () => (open ? [suggestion()] : []),
+    'POST /api/suggestions/9/sent': () => { open = false; return suggestion({ state: 'sent' }) },
+  })
+  renderApp(<Drawer onChanged={() => {}} />)
+  expect(await screen.findByText('Hi Bo, any news on the proposal?')).toBeInTheDocument()
+  const before = timelines
+  await user.click(screen.getByRole('button', { name: 'Mark sent' }))
+  await waitFor(() => expect(screen.queryByText('Hi Bo, any news on the proposal?')).toBeNull())
+  expect(timelines).toBeGreaterThan(before)
 })

@@ -473,3 +473,34 @@ test('a card is named by the server title, "<Verb> <person>"', async () => {
   renderApp(<CalendarPage />, '/calendar')
   expect(await screen.findByText('Call Ana Example')).toBeInTheDocument()
 })
+
+test('the wheel over the month grid steps the month, once per burst, and leaves a clipped day list to scroll', async () => {
+  routes({
+    'GET /api/calendar?from=2026-11-01&to=2026-11-30': () => EMPTY,
+    'GET /api/calendar?from=2027-01-01&to=2027-01-31': () => EMPTY,
+  })
+  const { container } = renderApp(<CalendarPage />, '/calendar')
+  expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+  const grid = container.querySelector('.tn-custom-calgrid')!
+  const list = grid.querySelector('.tenon-calendar-view__items')!
+  Object.defineProperty(list, 'scrollHeight', { value: 200, configurable: true })
+  Object.defineProperty(list, 'clientHeight', { value: 100, configurable: true })
+  expect(fireEvent.wheel(list, { deltaY: 100 })).toBe(true) // left to scroll the list: not prevented
+  expect(screen.getByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+  Object.defineProperty(list, 'scrollHeight', { value: 100, configurable: true })
+  // a long flick with momentum: events 50 ms apart for two seconds step once, and only the first is prevented
+  const start = Date.now()
+  const prevented: boolean[] = []
+  for (let t = 0; t <= 2000; t += 50) {
+    vi.setSystemTime(new Date(start + t))
+    prevented.push(!fireEvent.wheel(grid, { deltaY: 100 }))
+  }
+  expect(prevented[0]).toBe(true)
+  expect(prevented.slice(1).some(Boolean)).toBe(false)
+  expect(await screen.findByRole('heading', { name: 'January 2027' })).toBeInTheDocument()
+  // a new burst after a pause steps again, backwards here
+  vi.setSystemTime(new Date(start + 2000 + 400))
+  expect(fireEvent.wheel(grid, { deltaY: -100 })).toBe(false)
+  fireEvent.wheel(grid, { deltaY: -100 })
+  expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+})

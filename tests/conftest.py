@@ -10,6 +10,7 @@ from binder.config import load_settings
 
 # Who a record can be handled by in tests. Made up, like every address here.
 OWNERS = "ana@example.com=Ana,rui@example.com=Rui,ines@example.com=Inês"
+TEAM_EMAILS = ["ana@example.com", "rui@example.com", "ines@example.com"]
 TEAM = {"x-offdesk-email": "ana@example.com", "x-offdesk-name": "Ana", "x-offdesk-teams": "offdesk"}
 WRITE = dict(TEAM, **{"x-binder": "1"})
 

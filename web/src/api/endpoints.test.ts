@@ -77,3 +77,16 @@ test('people and thanks routes', async () => {
     'PUT /api/thanks/5/2026',
   ])
 })
+
+test('suggested messages are read per organisation or all open, and closed against their own updated_at', async () => {
+  const calls = capture()
+  await api.suggestions()
+  await api.suggestions(5)
+  await api.orgSuggestions(3)
+  await api.dismissSuggestion(9, { updated_at: 'x' })
+  await api.suggestionSent(9, { updated_at: 'x' })
+  expect(calls()).toEqual([
+    'GET /api/suggestions?limit=100', 'GET /api/suggestions?limit=5', 'GET /api/orgs/3/suggestions',
+    'POST /api/suggestions/9/dismiss', 'POST /api/suggestions/9/sent',
+  ])
+})

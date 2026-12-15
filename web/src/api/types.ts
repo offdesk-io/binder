@@ -84,6 +84,32 @@ export interface Step {
   updated_by: string
 }
 
+/** A message written for a record, waiting to be read and sent. Nothing sends it: Mark sent logs it in the timeline as a
+ * `message`, Dismiss takes it off the lists. Both rows stay. */
+export interface Suggestion {
+  id: number
+  org_id: number
+  org_name: string
+  org_slug: string
+  contact_id: number | null
+  contact_name: string | null
+  text: string
+  channel: string | null
+  /** A line on why it is suggested now. */
+  reason: string | null
+  /** True until the text is read: the card says to read it before sending. */
+  draft: boolean
+  state: 'open' | 'sent' | 'dismissed'
+  created_at: string
+  updated_at: string
+  updated_by: string
+}
+
+/** Dismisses or marks sent a suggested message, against its own updated_at. */
+export interface SuggestionClose {
+  updated_at: string
+}
+
 export interface PersonFields {
   email: string | null
   phone: string | null

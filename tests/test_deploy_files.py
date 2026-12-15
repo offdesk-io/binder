@@ -108,7 +108,7 @@ def test_the_service_runs_binder_as_its_own_user_with_only_its_data_writable():
 
 
 def test_both_units_are_hardened():
-    for name in ["binder.service", "binder-backup.service"]:
+    for name in ["binder.service", "binder-backup.service", "binder-suggest.service"]:
         unit = lines(read(name))
         for want in ["UMask=0077", "PrivateTmp=true", "ProtectHome=true", "PrivateDevices=true",
                      "ProtectKernelTunables=true", "ProtectKernelModules=true",
@@ -125,6 +125,34 @@ def test_the_nightly_backup_keeps_30_days_and_runs_late_runs_on_boot():
     timer = lines(read("binder-backup.timer"))
     assert "OnCalendar=*-*-* 03:30:00 Europe/Lisbon" in timer
     assert "Persistent=true" in timer
+
+
+def test_the_suggestion_runner_runs_hourly_as_binder_with_its_settings_and_is_not_made_up_late():
+    service = lines(read("binder-suggest.service"))
+    assert "ExecStart=/opt/binder/app/.venv/bin/python -m binder.suggest" in service
+    for want in ["User=binder", "Type=oneshot", "EnvironmentFile=/etc/binder/binder.env", "WorkingDirectory=/opt/binder/app",
+                 "ReadWritePaths=/var/lib/binder", "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6"]:
+        assert want in service
+    timer = lines(read("binder-suggest.timer"))
+    assert "OnCalendar=*-*-* *:00:00 Europe/Lisbon" in timer
+    assert "Persistent=false" in timer
+    assert "WantedBy=timers.target" in timer
+
+
+def test_setup_server_installs_verifies_and_enables_the_suggestion_units():
+    script = read("setup-server.sh")
+    for want in ['"$APP/deploy/binder-suggest.service" "$UNITS/binder-suggest.service" 644',
+                 '"$APP/deploy/binder-suggest.timer" "$UNITS/binder-suggest.timer" 644',
+                 "binder-suggest.service", "binder-suggest.timer"]:
+        assert want in script
+    # the timer makes AI calls, so the script never enables or starts it, and says how to
+    assert "systemctl enable --quiet binder.service binder-backup.timer\n" in script
+    assert not [ln for ln in script.splitlines() if re.search(r"act systemctl (enable|start|restart)\b", ln)
+                and "binder-suggest.timer" in ln and "is-active" not in ln]
+    assert "systemctl enable --now binder-suggest.timer" in script
+    # what it says follows `systemctl is-enabled`, which only reads
+    assert "if systemctl is-enabled --quiet binder-suggest.timer" in script
+    assert "binder-suggest.timer is installed and enabled" in script
 
 
 def test_the_deploy_script_defaults_match_the_server_layout():

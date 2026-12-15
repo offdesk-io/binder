@@ -1,0 +1,11 @@
+# Every hour on the hour, Lisbon time. A unit file cannot read BINDER_TZ, so the runner itself skips the hours
+# outside its window. Not persistent: a run missed while the server was down is not made up late.
+[Unit]
+Description=Binder suggested messages, hourly
+
+[Timer]
+OnCalendar=*-*-* *:00:00 Europe/Lisbon
+Persistent=false
+
+[Install]
+WantedBy=timers.target

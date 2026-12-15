@@ -88,9 +88,9 @@ def _check_introducer(conn, kind: str, introducer_id: Optional[int], org_id: Opt
 
 
 def _check_fields(kind: str, data: Dict[str, Any], person: Optional[Dict[str, Any]],
-                  owners: Optional[Sequence[str]]) -> None:
-    """`data` holds only the fields being written. `owners` is None for scripts,
-    which may write any owner; the API passes the BINDER_OWNERS emails."""
+                  owners: Sequence[str]) -> None:
+    """`data` holds only the fields being written. `owners` is the BINDER_OWNERS emails, passed on
+    every path (API and scripts alike)."""
     if data.get("sector") not in (None,) + SECTORS:
         raise Invalid("sector must be one of %s, or null" % ", ".join(SECTORS))
     if kind == "referrer":
@@ -105,7 +105,7 @@ def _check_fields(kind: str, data: Dict[str, Any], person: Optional[Dict[str, An
         if data.get("works_at") is not None:
             raise Invalid("Only a referrer has works_at: a %s is a company, and what it does goes in its summary" % kind)
     owner = data.get("owner_email")
-    if owners is not None and owner is not None and owner not in owners:
+    if owner is not None and owner not in owners:
         raise Invalid("Handled by must be one of the team (%s), or nobody" % (", ".join(owners) or "none set"))
 
 
@@ -151,9 +151,9 @@ def get_by_slug(conn: sqlite3.Connection, slug: str) -> Dict[str, Any]:
 
 
 def create(conn: sqlite3.Connection, data: Dict[str, Any], by: str,
-           owners: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+           owners: Sequence[str]) -> Dict[str, Any]:
     """A record with no owner is handled by whoever creates it, when they are
-    one of `owners` (or always, for a script); `owner_email: None` is nobody. A referrer gets its primary
+    one of `owners`, else nobody; `owner_email: None` is nobody and an owner off the list is refused. A referrer gets its primary
     contact, with any `person` fields, in the same transaction. `status` starts the
     record at one of its kind's statuses instead of the first; the check is on the
     fixed lists, so it fails before the transaction opens and nothing is written."""
@@ -170,7 +170,7 @@ def create(conn: sqlite3.Connection, data: Dict[str, Any], by: str,
     step = {k: data.pop(k) for k in STEP_FIELDS if k in data}
     # Not sent means the creator, when they are on the list; an explicit null means nobody.
     if "owner_email" not in data:
-        data["owner_email"] = by if owners is None or by in owners else None
+        data["owner_email"] = by if by in owners else None
     _check_fields(kind, data, person, owners)
     data["tags"] = json.dumps(data.get("tags") or [])
     at = now()
@@ -197,7 +197,7 @@ def create(conn: sqlite3.Connection, data: Dict[str, Any], by: str,
 
 
 def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str,
-           owners: Optional[Sequence[str]] = None, events: bool = False) -> Dict[str, Any]:
+           owners: Sequence[str], events: bool = False) -> Dict[str, Any]:
     """A PATCH may change the kind among lead, client and partner, to fix a
     record filed as the wrong one. The record then takes the new kind's first
     status, or `status` from the same PATCH checked against the new kind, and

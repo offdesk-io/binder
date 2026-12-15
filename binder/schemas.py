@@ -194,6 +194,27 @@ class StepDone(_Body):
     updated_at: str
 
 
+class SuggestionAdd(_Body):
+    """A suggested message for the organisation. `contact_id` is one of its people, `channel` one of meta's channels,
+    `reason` a line on why it is suggested now, and `draft` says the text has not been read yet (the default)."""
+    text: str = Field(min_length=1, max_length=5000)
+    contact_id: Optional[int] = None
+    channel: Optional[str] = None
+    reason: Optional[str] = Field(default=None, max_length=500)
+    draft: bool = True
+
+    _text = field_validator("text")(has_words)
+
+
+class SuggestionClose(_Body):
+    updated_at: str
+
+
+class SuggestionRun(_Body):
+    """`org_id` writes for that lead or client; left out, for every record the runner would pick."""
+    org_id: Optional[int] = None
+
+
 class ContactCreate(_Body):
     name: str = Field(min_length=1, max_length=200)
     role: Optional[str] = None

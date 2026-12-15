@@ -21,7 +21,7 @@ import os
 import re
 import sqlite3
 import sys
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Sequence
 
 from binder import statuses
 from binder.config import load_settings
@@ -89,9 +89,17 @@ def check_rows(rows: List[Dict[str, str]]) -> None:
                 raise SheetError("%s: value_estimate must be a number." % who)
 
 
-def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str) -> Dict[str, int]:
+def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str,
+               team: Sequence[str]) -> Dict[str, int]:
     """Creates organisations, contacts and one note each. Returns what was added."""
     check_rows(rows)
+    for r in rows:  # orgs.create refuses an owner off the team: find that before the first row is written
+        owner = r.get("owner_email")
+        if owner and owner not in team:
+            try:
+                orgs.get_by_slug(conn, r["slug"])
+            except NotFound:
+                raise SheetError("%s: owner_email %s is not on the team (%s)." % (r["slug"], owner, ", ".join(team) or "none set"))
     added = {"organisations": 0, "contacts": 0, "notes": 0}
     for r in rows:
         try:
@@ -114,9 +122,9 @@ def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, str]], by: str) ->
                 data["summary"] = about + "\n\n" + data["summary"] if data.get("summary") else about
             if r.get("value_estimate"):
                 data["value_estimate"] = float(r["value_estimate"])
-            org = orgs.create(conn, data, by)
+            org = orgs.create(conn, data, by, team)
             if r["status"] != org["status"]:
-                org = orgs.update(conn, org["id"], {"status": r["status"], "updated_at": org["updated_at"]}, by)
+                org = orgs.update(conn, org["id"], {"status": r["status"], "updated_at": org["updated_at"]}, by, team)
             added["organisations"] += 1
         have = {c["name"].lower() for c in contacts.list_for_org(conn, org["id"])}
         for c in parse_contacts(r.get("contacts", "")):
@@ -150,7 +158,7 @@ def main(argv: List[str]) -> int:
         rows = read_sheet(args.sheet)
         conn = connect(settings.db_path)
         migrate(conn, settings.db_path)
-        added = apply_rows(conn, rows, args.by)
+        added = apply_rows(conn, rows, args.by, [e for e, _ in settings.owners])
     except SheetError as e:
         print(e)
         return 2

@@ -39,6 +39,9 @@ const NOTHING: Record<Show, string> = {
   steps: 'No next steps due this month.',
   logged: 'Nothing logged this month.',
 }
+/** A burst of wheel events (one flick, momentum included) ends after this many ms with none. */
+const WHEEL_PAUSE_MS = 180
+
 const shows = (show: Show, i: CalendarItem) => show === 'all' || (show === 'steps') === (i.kind === 'next_step')
 
 /** True when the item's organisation or text contains `needle`, ignoring case. An empty needle matches all. */
@@ -125,6 +128,33 @@ export function CalendarPage() {
     setParams(p, { replace: true })
   }
   const show = (next: string) => keep('month', next, thisMonth)
+
+  // Wheel over the month grid steps the month, down for the next. A day's list that is taller than its cell scrolls
+  // itself. A trackpad flick fires events for a second or more as its momentum dies away, so one burst, which ends
+  // after a short pause with no events, steps one month. The step is the only event that is prevented.
+  const grid = useRef<HTMLDivElement>(null)
+  const lastWheel = useRef(0)
+  const stepped = useRef(false)
+  const onWheel = useRef((_e: WheelEvent) => {})
+  onWheel.current = (e) => {
+    if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+    const list = e.target instanceof Element ? e.target.closest('.tenon-calendar-view__items') : null
+    if (list && list.scrollHeight > list.clientHeight) return
+    const now = Date.now()
+    if (now - lastWheel.current > WHEEL_PAUSE_MS) stepped.current = false
+    lastWheel.current = now
+    if (stepped.current) return
+    stepped.current = true
+    e.preventDefault()
+    show(shiftMonth(month, e.deltaY > 0 ? 1 : -1))
+  }
+  useEffect(() => {
+    const el = grid.current
+    if (!el) return
+    const on = (e: WheelEvent) => onWheel.current(e)
+    el.addEventListener('wheel', on, { passive: false })
+    return () => el.removeEventListener('wheel', on)
+  }, [phone])
 
   const reload = () => { feed.reload(); orgs.reload() }
   // "+ Add new": a next step belongs to an organisation, so one is picked first, then the record's own step form opens
@@ -248,7 +278,7 @@ export function CalendarPage() {
               {phone ? (
                 <DayList month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
               ) : (
-                <div className="tn-custom-calgrid" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
+                <div ref={grid} className="tn-custom-calgrid" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
                   <CalendarView
                     items={items}
                     months={[month]}

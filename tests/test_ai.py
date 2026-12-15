@@ -149,3 +149,16 @@ def test_the_fake_matches_known_people_and_suggests_one_more():
 def test_the_fake_can_fail():
     with pytest.raises(AIError, match="nope"):
         FakeAI(fail="nope").research(SUBJECT)
+
+
+def test_suggest_sends_the_record_with_a_schema_and_no_web_tools():
+    answer = {"message": "Hi Bo", "channel": "email", "reason": "Quiet for a month", "contact_id": 5}
+    client = Client(message(text=json.dumps(answer), inp=30, out=9))
+    got, usage = AnthropicAI(client).suggest({"organisation": {"name": "Quillmere Kilnworks"}, "contacts": []})
+    kw = client.calls[0]
+    assert got == answer and (usage.input_tokens, usage.output_tokens) == (30, 9)
+    assert kw["output_config"]["effort"] == "low"
+    assert kw["output_config"]["format"]["schema"]["required"] == ["message", "channel", "reason", "contact_id"]
+    assert "tools" not in kw
+    assert "Quillmere Kilnworks" in kw["messages"][0]["content"]
+    assert "never invent" in kw["system"].lower()

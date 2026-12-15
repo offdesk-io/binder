@@ -22,6 +22,7 @@ import { IntroducedSection } from './IntroducedSection'
 import { PeopleSection } from './PeopleSection'
 import { PersonCard } from './PersonCard'
 import { NextStepsSection } from './NextStepsSection'
+import { SuggestionsSection } from './SuggestionsSection'
 import { FrameContext, Section, type Frame } from './Section'
 import { TimelineSection } from './TimelineSection'
 import { WorkSection } from './WorkSection'
@@ -81,6 +82,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   const { meta } = useSession()
   const contacts = useApi(() => api.contacts(org.id), [org.id])
   const timeline = useApi(() => api.timeline(org.id), [org.id])
+  const suggestions = useApi(() => api.orgSuggestions(org.id), [org.id])
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string>()
@@ -95,13 +97,20 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     afterChange()
   }
   const nextSteps = (
-    <NextStepsSection
+    <>
+      <SuggestionsSection
+        messages={suggestions.data}
+        error={suggestions.error}
+        onChanged={() => { suggestions.reload(); afterChange() }}
+      />
+      <NextStepsSection
       org={org}
       contacts={contacts.data}
       onAdd={() => setForm({ kind: 'next' })}
       onEdit={(step) => setForm({ kind: 'next', step })}
       onChanged={afterChange}
-    />
+      />
+    </>
   )
   const siteHref = safeHref(org.website)
   const empty = <span className="tn-custom-faint">—</span>

@@ -121,7 +121,9 @@ SUMMARY_SYSTEM = """You turn a pasted email, notes or a transcript into one log 
 - `contact_ids`: the ids of the known people who took part. Never invent people or dates."""
 
 
-SUGGEST_SYSTEM = """You write the next message Offdesk's owner could send to a lead or client, from Offdesk's record of them. %s
+SUGGEST_SYSTEM = """You write a message Offdesk's owner could send to someone at an organisation Offdesk works with or hopes to (a lead, client, partner or referrer), from Offdesk's record of it. %s
+
+When the record has a `step`, the message is for that planned step: its `text` says what the owner meant to do, its `type` how, and `contact_ids` names the people it is with. Otherwise write the next message for the record.
 
 The owner reads, edits and sends it by hand, so write it as they would: short, warm and specific, with no pitch, no flattery and no sign-off block. Refer to what was actually said or agreed, and ask for one thing. Write in the language the earlier messages with this person used, English when unsure. Never invent facts, dates or prices that are not in the record, and do not repeat a message already suggested.
 
@@ -132,7 +134,7 @@ The owner reads, edits and sends it by hand, so write it as they would: short, w
 
 
 def suggest_prompt(context: Dict[str, Any]) -> str:
-    return "Write the next message for this record.\n\n<record>\n%s\n</record>" % json.dumps(
+    return "Write the message for this record (for its `step` when it has one, otherwise the next message).\n\n<record>\n%s\n</record>" % json.dumps(
         context, indent=1, ensure_ascii=False, sort_keys=True)
 
 

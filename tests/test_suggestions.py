@@ -169,9 +169,11 @@ def test_the_overview_leaves_out_messages_of_records_that_are_closed_and_brings_
     cur = client.get("/api/orgs/%d" % org["id"]).json()
     client.patch("/api/orgs/%d" % org["id"], json={"status": "contacted", "updated_at": cur["updated_at"]})
     assert {x["id"] for x in client.get("/api/suggestions").json()} == {s["id"], keep["id"]}
-    # a client that is paused or past is closed too
+    # a client that is past is closed, and one that is paused still shows
     cur = client.get("/api/orgs/%d" % other["id"]).json()
     won = client.patch("/api/orgs/%d" % other["id"], json={"status": "won", "updated_at": cur["updated_at"]}).json()
     assert won["kind"] == "client" and keep["id"] in [x["id"] for x in client.get("/api/suggestions").json()]
-    client.patch("/api/orgs/%d" % other["id"], json={"status": "paused", "updated_at": won["updated_at"]})
+    paused = client.patch("/api/orgs/%d" % other["id"], json={"status": "paused", "updated_at": won["updated_at"]}).json()
+    assert {x["id"] for x in client.get("/api/suggestions").json()} == {s["id"], keep["id"]}
+    client.patch("/api/orgs/%d" % other["id"], json={"status": "past", "updated_at": paused["updated_at"]})
     assert [x["id"] for x in client.get("/api/suggestions").json()] == [s["id"]]

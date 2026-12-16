@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { expect, test } from 'vitest'
-import { brief, contact, interaction, research } from '../test/fixtures'
+import { brief, contact, interaction, research, suggestion } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { ContactPage } from './ContactPage'
 
@@ -13,6 +13,7 @@ function page() {
     'GET /api/contacts/5': () => bo,
     'GET /api/contacts/5/interactions': () => [interaction({ contact_ids: [5] })],
     'GET /api/orgs/1/contacts': () => [bo],
+    'GET /api/orgs/1/suggestions': () => [],
     'GET /api/contacts/5/research': () => [],
   })
   return renderApp(<Routes><Route path="/c/:id" element={<ContactPage />} /></Routes>, '/c/5')
@@ -48,6 +49,7 @@ test('a LinkedIn value that is not http(s) is shown as text, not a link', async 
     'GET /api/contacts/5': () => ({ ...bo, linkedin_url: 'javascript:alert(1)' }),
     'GET /api/contacts/5/interactions': () => [],
     'GET /api/orgs/1/contacts': () => [bo],
+    'GET /api/orgs/1/suggestions': () => [],
     'GET /api/contacts/5/research': () => [],
   })
   renderApp(<Routes><Route path="/c/:id" element={<ContactPage />} /></Routes>, '/c/5')
@@ -60,6 +62,7 @@ test('a bare LinkedIn address becomes an https link', async () => {
     'GET /api/contacts/5': () => ({ ...bo, linkedin_url: 'linkedin.com/in/bo' }),
     'GET /api/contacts/5/interactions': () => [],
     'GET /api/orgs/1/contacts': () => [bo],
+    'GET /api/orgs/1/suggestions': () => [],
     'GET /api/contacts/5/research': () => [],
   })
   renderApp(<Routes><Route path="/c/:id" element={<ContactPage />} /></Routes>, '/c/5')
@@ -71,6 +74,7 @@ test("shows the person's research", async () => {
     'GET /api/contacts/5': () => bo,
     'GET /api/contacts/5/interactions': () => [],
     'GET /api/orgs/1/contacts': () => [bo],
+    'GET /api/orgs/1/suggestions': () => [],
     'GET /api/contacts/5/research': () => [research({ contact_id: 5, brief: brief({ overview: 'Bo collects teapots.' }) })],
   })
   renderApp(<Routes><Route path="/c/:id" element={<ContactPage />} /></Routes>, '/c/5')
@@ -129,4 +133,45 @@ test('the postal address shows in the details, keeping its lines', async () => {
   const address = await screen.findByText(/1 Example Street/)
   expect(address).toHaveClass('tn-custom-address')
   expect(screen.getByText('Postal address')).toBeInTheDocument()
+})
+
+test('shows the open messages written for this person and not those for others', async () => {
+  stubFetch({
+    'GET /api/contacts/5': () => bo,
+    'GET /api/contacts/5/interactions': () => [],
+    'GET /api/orgs/1/contacts': () => [bo],
+    'GET /api/contacts/5/research': () => [],
+    'GET /api/orgs/1/suggestions': () => [
+      suggestion({ id: 1, contact_id: 5, contact_name: 'Bo', text: 'Hi Bo, sending the quote' }),
+      suggestion({ id: 2, contact_id: 6, contact_name: 'Cy', text: 'Hi Cy, about the date' }),
+      suggestion({ id: 3, contact_id: null, text: 'A note for the record' }),
+    ],
+  })
+  renderApp(<Routes><Route path="/c/:id" element={<ContactPage />} /></Routes>, '/c/5')
+  expect(await screen.findByText('Hi Bo, sending the quote')).toBeInTheDocument()
+  expect(screen.queryByText('Hi Cy, about the date')).not.toBeInTheDocument()
+  expect(screen.queryByText('A note for the record')).not.toBeInTheDocument()
+  expect(screen.getByRole('list', { name: 'Suggested messages' })).toBeInTheDocument()
+})
+
+test('Mark sent on a message reloads the messages and what was logged', async () => {
+  const user = userEvent.setup()
+  let open = true
+  stubFetch({
+    'GET /api/contacts/5': () => bo,
+    'GET /api/contacts/5/interactions': () => [],
+    'GET /api/orgs/1/contacts': () => [bo],
+    'GET /api/contacts/5/research': () => [],
+    'GET /api/orgs/1/suggestions': () => (open ? [suggestion({ contact_id: 5, contact_name: 'Bo' })] : []),
+    'POST /api/suggestions/9/sent': () => { open = false; return suggestion({ state: 'sent' }) },
+  })
+  renderApp(<Routes><Route path="/c/:id" element={<ContactPage />} /></Routes>, '/c/5')
+  await user.click(await screen.findByRole('button', { name: 'Mark sent' }))
+  await waitFor(() => expect(screen.queryByRole('list', { name: 'Suggested messages' })).not.toBeInTheDocument())
+})
+
+test('with no messages for this person the group is not drawn', async () => {
+  page()
+  await screen.findByRole('heading', { level: 1, name: 'Bo' })
+  expect(screen.queryByRole('list', { name: 'Suggested messages' })).not.toBeInTheDocument()
 })

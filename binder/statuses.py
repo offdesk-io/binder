@@ -21,6 +21,10 @@ OPEN_CLIENT_STATUSES = ("active",)
 PARTNER_STATUSES = ("identified", "contacted", "in_talks", "terms_sent", "active", "paused", "dropped")
 REFERRER_STATUSES = ("identified", "contacted", "in_talks", "terms_sent", "active", "paused", "dropped")
 OPEN_INTRODUCER_STATUSES = ("identified", "contacted", "in_talks", "terms_sent", "active")  # not paused or dropped
+# Where a suggested message is still worth showing and writing: the open statuses, and paused for a client, partner
+# or referrer, since a paused record can still have a step due. Lost, parked, dropped and past are closed.
+SUGGEST_STATUSES = {"lead": OPEN_LEAD_STATUSES, "client": OPEN_CLIENT_STATUSES + ("paused",),
+                    "partner": OPEN_INTRODUCER_STATUSES + ("paused",), "referrer": OPEN_INTRODUCER_STATUSES + ("paused",)}
 INTERACTION_TYPES = ("call", "email", "meeting", "message", "note")
 STEP_TYPES = ("call", "email", "meeting", "message")  # a planned step is never a note; a logged interaction may be
 RELATIONSHIPS = ("cold", "warm", "strong")  # a contact's relationship may also be null

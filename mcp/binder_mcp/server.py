@@ -36,6 +36,13 @@ WRITE = types.ToolAnnotations(read_only_hint=False, destructive_hint=False)
 KINDS = ["lead", "client", "partner", "referrer"]
 TYPES = ["call", "email", "meeting", "message", "note"]
 DATE = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
+# A planned step is never a note (binder/statuses.py, STEP_TYPES); copied here, since this package does not import Binder.
+STEP_TYPES = ["call", "email", "meeting", "message"]
+CLOCK = {"type": "string", "pattern": r"^([01]\d|2[0-3]):[0-5]\d$"}
+STEP_TIME = {"description": "The time it starts (HH:MM, 24 hours, the team's time zone). It needs a due date. "
+                            "Left out, the time stays as it is.", **CLOCK}
+STEP_TYPE = {"type": "string", "enum": STEP_TYPES,
+             "description": "What kind of step it is. Left out, the type stays as it is (a new step is a message)."}
 SLUG = {"type": "string", "minLength": 1, "description": "The organisation's slug, as binder.find shows it."}
 UPDATED_AT = {"type": "string", "minLength": 1,
               "description": "The record's updated_at, exactly as binder.org showed it."}
@@ -97,11 +104,12 @@ TOOLS = [
                description="Read one organisation: its record, stage, next step, contacts (with their ids and the "
                            "channel each prefers, so read it before drafting outreach) and "
                            "the last five interactions. Also gives updated_at, which binder.move and "
-                           "binder.next_step need."),
+                           "binder.next_step need, and every planned step in full with its id, due date, time and "
+                           "type (binder.edit_step takes the id)."),
     types.Tool(name="pipeline", annotations=READ, input_schema=_obj(
         {"kind": {"type": "string", "enum": KINDS, "description": "Which pipeline (default lead)."}}, []),
         description="The pipeline: every open lead (or the clients, partners or referrers) grouped by stage, "
-                    "with each one's next step and when it is due."),
+                    "with each one's next step, when it is due (with its time) and its type."),
     types.Tool(name="people", annotations=READ, input_schema=_obj(
         {"query": {"type": "string", "description": "Only people whose name, role or organisation matches."}}, []),
         description="The key people: the connectors to thank and keep close, and each referrer's own person, "
@@ -128,10 +136,21 @@ TOOLS = [
         "slug": SLUG,
         "next_step": {"type": ["string", "null"], "description": "The next step, or null to clear it."},
         "due": {"anyOf": [DATE, {"type": "null"}], "description": "When it is due (YYYY-MM-DD), or null."},
+        "time": {"anyOf": [CLOCK, {"type": "null"}], "description": STEP_TIME["description"] + " Null clears it."},
+        "type": STEP_TYPE,
         "updated_at": UPDATED_AT}, ["slug", "next_step", "updated_at"]),
-        description="Set an organisation's next step and when it is due. A record can have several planned "
-                    "steps; this changes the first one (the earliest due), or adds one when there are none. "
-                    "Clearing it with null removes that step, and the planned step after it becomes the next."),
+        description="Set an organisation's next step, when it is due, and optionally its time and type. A record "
+                    "can have several planned steps; this changes the first one (the earliest due), or adds one "
+                    "when there are none. Clearing it with null removes that step, and the planned step after it "
+                    "becomes the next. A later step is binder.edit_step."),
+    types.Tool(name="edit_step", annotations=WRITE, input_schema=_obj({
+        "id": {"type": "integer", "description": "The step's id (shown as \"step N\" in binder.org)."},
+        "text": dict(TEXT, description="What the step is."),
+        "due": {"anyOf": [DATE, {"type": "null"}], "description": "When it is due (YYYY-MM-DD), or null."},
+        "time": {"anyOf": [CLOCK, {"type": "null"}], "description": STEP_TIME["description"] + " Null clears it."},
+        "type": STEP_TYPE}, ["id"]),
+        description="Change one planned step of an organisation, the next one or a later one, by its id from "
+                    "binder.org. Give only what changes."),
     types.Tool(name="move", annotations=WRITE, input_schema=_obj({
         "slug": SLUG,
         "status": {"type": "string", "description": "The new stage, one of its kind's (binder.pipeline lists "
@@ -142,7 +161,9 @@ TOOLS = [
         "name": dict(TEXT, description="Its name."),
         "kind": {"type": "string", "enum": KINDS, "description": "What it is to us (default lead)."},
         "next_step": dict(TEXT, description="The next step, if one is agreed."),
-        "next_step_due": DATE}, **ORG_FIELDS), ["name"]),
+        "next_step_due": DATE,
+        "next_step_time": STEP_TIME,
+        "next_step_type": STEP_TYPE}, **ORG_FIELDS), ["name"]),
         description="Add an organisation to Binder: a new lead (the default), client, partner or referrer, with "
                     "what is known about it. Call binder.find first: it refuses a name Binder already has."),
     types.Tool(name="edit_org", annotations=WRITE, input_schema=_obj(dict({
@@ -167,19 +188,35 @@ TOOLS = [
 TOOL_NAMES = {t.name for t in TOOLS}
 
 
-def _cut(text: Optional[str], n: int = MAX_TEXT) -> str:
+def _cut(text: Optional[str], n: Optional[int] = MAX_TEXT) -> str:
     text = " ".join((text or "").split())
-    return text if len(text) <= n else text[: n - 1] + "…"
+    return text if n is None or len(text) <= n else text[: n - 1] + "…"
 
 
 def _name(o: Dict[str, Any]) -> str:
     return "%s (%s)" % (o["name"], o["slug"])
 
 
-def _next(o: Dict[str, Any]) -> str:
+def _when(due: Optional[str], time: Optional[str], kind: Optional[str], detail: bool = True) -> str:
+    """", due 2026-12-10 16:00 (call)": what follows a step's words. The time and type only when `detail`."""
+    out = ", due %s" % due if due else ""
+    if detail:
+        out += " %s" % time if time and due else ""
+        out += " (%s)" % kind if kind else ""
+    return out
+
+
+def _next(o: Dict[str, Any], cut: Optional[int] = 120, detail: bool = True) -> str:
     if not o.get("next_step"):
         return "no next step"
-    return "next: %s%s" % (_cut(o["next_step"], 120), ", due %s" % o["next_step_due"] if o.get("next_step_due") else "")
+    st = (o.get("steps") or [{}])[0]
+    return "next: %s%s" % (_cut(o["next_step"], cut),
+                           _when(o.get("next_step_due"), st.get("start_time"), st.get("type"), detail))
+
+
+def _step(st: Dict[str, Any]) -> str:
+    """One planned step, in full: "Book the workshop, due 2026-12-20 10:00 (call)"."""
+    return "%s%s" % (_cut(st["text"], None) or "(no words)", _when(st.get("due"), st.get("start_time"), st.get("type")))
 
 
 class Binder:
@@ -249,12 +286,12 @@ async def org(b: Binder, args: Dict[str, Any]) -> str:
     lines = [_name(o), "Kind: %s. Stage: %s." % (o["kind"], o["status"])]
     if o.get("owner_email"):
         lines.append("Handled by: %s" % o["owner_email"])
-    lines.append("Next step: %s" % (_next(o)[6:] if o.get("next_step") else "none"))
-    later = (o.get("steps") or [])[1:]
-    if later:
-        lines.append("Planned after it: %s" % "; ".join(
-            "%s%s" % (_cut(st["text"] or "(no words)", 120), ", due %s" % st["due"] if st.get("due") else "")
-            for st in later[:MAX_ROWS]))
+    steps = o.get("steps") or []
+    lines.append("Next step (step %d): %s" % (steps[0]["id"], _step(steps[0])) if steps and o.get("next_step")
+                 else "Next step: none")
+    if steps[1:]:
+        lines.append("Planned after it:")
+        lines.extend("- step %d: %s" % (st["id"], _step(st)) for st in steps[1:][:MAX_ROWS])
     for label, key in (("Value estimate", "value_estimate"), ("Website", "website"), ("Sector", "sector"),
                        ("Location", "location"), ("Source", "source"), ("Last contact", "last_contact")):
         if o.get(key) not in (None, ""):
@@ -362,7 +399,7 @@ async def ref(b: Binder, args: Dict[str, Any]) -> str:
     web = os.environ.get("BINDER_WEB_URL", "").strip().rstrip("/")
     summary = "%s, stage %s" % (KIND_NAMES.get(o["kind"], o["kind"]), o["status"])
     if o.get("next_step"):
-        summary += "; " + _next(o)
+        summary += "; " + _next(o, detail=False)
     return json.dumps({"title": o["name"], "url": "%s/o/%s" % (web, quote(o["slug"], safe="")) if web else "",
                        "summary": _cut(summary, 200)})
 
@@ -380,8 +417,22 @@ async def next_step(b: Binder, args: Dict[str, Any]) -> str:
     body: Dict[str, Any] = {"updated_at": args["updated_at"], "next_step": args.get("next_step")}
     if "due" in args:
         body["next_step_due"] = args["due"]
+    if "time" in args:
+        body["next_step_time"] = args["time"]
+    if "type" in args:
+        body["next_step_type"] = args["type"]
     o = await b.request("PATCH", "/api/orgs/%d" % o["id"], json=body)
-    return "%s: %s. updated_at: %s" % (_name(o), _next(o), o["updated_at"])
+    return "%s: %s. updated_at: %s" % (_name(o), _next(o, cut=None), o["updated_at"])
+
+
+async def edit_step(b: Binder, args: Dict[str, Any]) -> str:
+    names = {"text": "text", "due": "due", "time": "start_time", "type": "type"}
+    body = {names[k]: v for k, v in args.items() if k in names}
+    if not body:
+        raise Failed("Nothing to change: give its text, due, time or type.")
+    now = await b.request("GET", "/api/steps/%d" % args["id"])
+    st = await b.request("PATCH", "/api/steps/%d" % args["id"], json=dict(body, updated_at=now["updated_at"]))
+    return "Changed %s on step %d: %s." % (", ".join(k for k in args if k != "id"), st["id"], _step(st))
 
 
 async def move(b: Binder, args: Dict[str, Any]) -> str:
@@ -442,7 +493,7 @@ async def edit_contact(b: Binder, args: Dict[str, Any]) -> str:
 
 HANDLERS: Dict[str, Callable[[Binder, Dict[str, Any]], Awaitable[str]]] = {
     "find": find, "org": org, "pipeline": pipeline, "people": people, "ref": ref,
-    "log": log, "next_step": next_step, "move": move,
+    "log": log, "next_step": next_step, "edit_step": edit_step, "move": move,
     "add_org": add_org, "edit_org": edit_org, "add_contact": add_contact, "edit_contact": edit_contact,
 }
 

@@ -72,7 +72,7 @@ write Binder through an MCP server that ships here, in `mcp/` (the
 `binder-mcp` package, Python 3.10 or newer, with `mcp` and `httpx` pinned to
 the core's versions). It never imports Binder: it calls Binder's HTTP API at
 `BINDER_URL` (default `http://127.0.0.1:8770`). Its tools are `find`, `org`,
-`pipeline`, `people` and `ref` (reads) and `log`, `next_step`, `move`, `add_org`,
+`pipeline`, `people` and `ref` (reads) and `log`, `next_step`, `edit_step`, `move`, `add_org`,
 `edit_org`, `add_contact` and `edit_contact` (writes, no deletes); the core names them `binder.find` and so on. `ref` is the core's:
 it resolves a reference between modules, `binder:org/<slug>`, and answers with
 JSON, `{"title", "url", "summary"}` or `{"missing": true}`; its link is
@@ -332,7 +332,8 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   `current` when stale) answers the step, and DELETE answers 204. **Done**
   (`{updated_at}`, the step's) logs it and deletes it in one write, as for Mark
   done below, and answers the organisation. The organisation's own
-  `next_step` and `next_step_due`, on POST or PATCH, write its first step:
+  `next_step`, `next_step_due`, `next_step_time` (`HH:MM`) and `next_step_type`, on POST or PATCH, write its first step
+  (time and type left out stay as they are; `GET /api/steps/{id}` reads one):
   they change it, make one (a message) when there is none, and clearing both
   deletes it, so the step after it becomes the next. A step made from a due
   date alone has an empty `text`, cannot be marked done, and reads as a null

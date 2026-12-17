@@ -31,7 +31,10 @@ happened last time; and to write down what was just done.
   if there is one. Write what was said and agreed, not your opinion of it.
 - **Next steps.** An organisation can have several planned steps; the next step is the first of them
   (the earliest due), and `binder.org` lists the rest. `binder.next_step` sets or changes that first
-  one; clearing it with `null` removes it, and the planned step after it becomes the next.
+  one, with an optional `time` (HH:MM) and `type` (call, email, meeting, message) that stay as they
+  are when left out; clearing it with `null` removes it, and the planned step after it becomes the next.
+  `binder.org` shows every planned step in full with its id, due date, time and type, and
+  `binder.edit_step` changes any of them by that id (text, due, time, type).
 - **Key people** (`binder.people`) are the connectors to thank and keep close: people who open doors,
   and each referrer's own person. When one has not been spoken to for a while, say so; when they
   helped, suggest thanking them.

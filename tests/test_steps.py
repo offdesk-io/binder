@@ -378,3 +378,41 @@ def test_a_step_is_never_a_note(client, org):
     r = client.patch("/api/steps/%d" % s["id"], json={"updated_at": s["updated_at"], "type": "note"})
     assert r.status_code == 422
     assert client.get("/api/meta").json()["step_types"] == ["call", "email", "meeting", "message"]
+
+
+def test_the_organisations_next_step_fields_carry_a_time_and_a_type(client, org):
+    r = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": org["updated_at"], "next_step": "Call Bo",
+                                                       "next_step_due": "2026-12-10", "next_step_time": "16:00",
+                                                       "next_step_type": "call"})
+    assert r.status_code == 200, r.text
+    [st] = r.json()["steps"]
+    assert (st["type"], st["start_time"], st["duration_minutes"]) == ("call", "16:00", 30)
+    # left out, both stay; the words change under them
+    r = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": r.json()["updated_at"], "next_step": "Call Bo now"})
+    [st] = r.json()["steps"]
+    assert (st["text"], st["type"], st["start_time"]) == ("Call Bo now", "call", "16:00")
+    # a time alone moves it, null clears it, a bad one is refused
+    r = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": r.json()["updated_at"], "next_step_time": "17:00"})
+    assert r.json()["steps"][0]["start_time"] == "17:00"
+    r = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": r.json()["updated_at"], "next_step_time": None})
+    assert r.json()["steps"][0]["start_time"] is None
+    bad = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": r.json()["updated_at"], "next_step_type": "note"})
+    assert bad.status_code == 422
+    bad = client.patch("/api/orgs/%d" % org["id"], json={"updated_at": r.json()["updated_at"], "next_step_time": "9am"})
+    assert bad.status_code == 422
+
+
+def test_a_new_organisation_can_start_with_a_timed_step(client):
+    r = client.post("/api/orgs", json={"name": "Timed Lda", "next_step": "Call", "next_step_due": "2026-12-04",
+                                       "next_step_time": "09:30", "next_step_type": "call"})
+    assert r.status_code == 201, r.text
+    [st] = r.json()["steps"]
+    assert (st["type"], st["start_time"]) == ("call", "09:30")
+    bad = client.post("/api/orgs", json={"name": "Dateless Lda", "next_step": "Call", "next_step_time": "09:30"})
+    assert bad.status_code == 422
+
+
+def test_a_step_can_be_read_by_its_id(client, org):
+    s = _add(client, org, "Send the proposal", due="2026-12-10")
+    assert client.get("/api/steps/%d" % s["id"]).json() == s
+    assert client.get("/api/steps/99999").status_code == 404

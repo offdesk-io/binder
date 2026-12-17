@@ -18,6 +18,11 @@ def add_step(org_id: int, body: StepCreate, db: sqlite3.Connection = Depends(get
     return steps.create(db, org_id, body.model_dump(), who.by)
 
 
+@router.get("/steps/{step_id}")
+def get_step(step_id: int, db: sqlite3.Connection = Depends(get_db)):
+    return steps.get(db, step_id)
+
+
 @router.patch("/steps/{step_id}")
 def patch_step(step_id: int, body: StepPatch, db: sqlite3.Connection = Depends(get_db),
                who: Identity = Depends(guard)):

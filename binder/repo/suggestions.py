@@ -1,4 +1,4 @@
-"""Suggested messages: text written for a lead or client, waiting to be read and sent.
+"""Suggested messages: text written for a record (lead, client, partner or referrer), or for one of its steps, waiting to be read and sent.
 
 Nothing here sends anything. A message is `open` until it is dismissed, or marked sent, which logs it in the timeline
 as a `message` interaction ("Sent: <text>", with the contact it was for) in the same write. A sent or dismissed row is
@@ -10,8 +10,7 @@ from typing import Any, Dict, List, Optional
 
 from ..db import now
 from ..errors import Conflict, Invalid, NotFound
-from ..statuses import (CHANNELS, INTRODUCER_KINDS, OPEN_CLIENT_STATUSES, OPEN_INTRODUCER_STATUSES,
-                        OPEN_LEAD_STATUSES)
+from ..statuses import CHANNELS, KINDS, SUGGEST_STATUSES
 from . import interactions, orgs, row
 
 LIMIT = 100  # the most open messages one list gives back
@@ -44,21 +43,18 @@ def list_for_org(conn: sqlite3.Connection, org_id: int) -> List[Dict[str, Any]]:
         "LIMIT ?", (org_id, LIMIT))]
 
 
-def _marks(values) -> str:
-    return ",".join("?" * len(values))
-
-
 def list_open(conn: sqlite3.Connection, limit: int = LIMIT) -> List[Dict[str, Any]]:
-    """Every open message, newest first, for the Overview. A record that is lost, parked, dropped, paused or past has
-    its messages left off here, and they stay in the table: reopen the record and its draft is back."""
-    sql = (
-        "SELECT m.* FROM suggested_messages m JOIN organisations o ON o.id = m.org_id WHERE m.state = 'open' AND ("
-        "(o.kind = 'lead' AND o.status IN (%s)) OR (o.kind = 'client' AND o.status IN (%s)) "
-        "OR (o.kind IN (%s) AND o.status IN (%s))) ORDER BY m.created_at DESC, m.id DESC LIMIT ?"
-        % (_marks(OPEN_LEAD_STATUSES), _marks(OPEN_CLIENT_STATUSES), _marks(INTRODUCER_KINDS),
-           _marks(OPEN_INTRODUCER_STATUSES)))
-    args = OPEN_LEAD_STATUSES + OPEN_CLIENT_STATUSES + INTRODUCER_KINDS + OPEN_INTRODUCER_STATUSES + (limit,)
-    return [_out(conn, row(r)) for r in conn.execute(sql, args)]
+    """Every open message, newest first, for the Overview. A record that is lost, parked, dropped or past has its
+    messages left off here, and they stay in the table: reopen the record and its draft is back. A paused record's
+    messages show."""
+    clauses, args = [], []  # type: List[str], List[Any]
+    for kind in KINDS:
+        marks = ",".join("?" * len(SUGGEST_STATUSES[kind]))
+        clauses.append("(o.kind = ? AND o.status IN (%s))" % marks)
+        args += [kind] + list(SUGGEST_STATUSES[kind])
+    sql = ("SELECT m.* FROM suggested_messages m JOIN organisations o ON o.id = m.org_id WHERE m.state = 'open' AND (%s) "
+           "ORDER BY m.created_at DESC, m.id DESC LIMIT ?" % " OR ".join(clauses))
+    return [_out(conn, row(r)) for r in conn.execute(sql, args + [limit])]
 
 
 def _check(conn, org_id: int, data: Dict[str, Any]) -> None:
@@ -69,12 +65,17 @@ def _check(conn, org_id: int, data: Dict[str, Any]) -> None:
     if data.get("contact_id") is not None and conn.execute(
             "SELECT 1 FROM contacts WHERE id = ? AND org_id = ?", (data["contact_id"], org_id)).fetchone() is None:
         raise Invalid("The contact must belong to this organisation")
+    if data.get("step_id") is not None:
+        if conn.execute("SELECT 1 FROM steps WHERE id = ? AND org_id = ?", (data["step_id"], org_id)).fetchone() is None:
+            raise Invalid("The step must belong to this organisation")
+        if conn.execute("SELECT 1 FROM suggested_messages WHERE step_id = ?", (data["step_id"],)).fetchone():
+            raise Conflict(None, "This step already has a suggested message")
 
 
 def add(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str) -> Dict[str, Any]:
     """Writes an open suggestion for the organisation and gives it back. `data` has `text`, and may have `contact_id`
-    (a contact of the organisation), `channel` (one of the channels), `reason` (a line on why now) and `draft`
-    (default True). This is what a runner calls."""
+    (a contact of the organisation), `channel` (one of the channels), `reason` (a line on why now), `step_id` (a step
+    of the organisation the message is for, which can have only one) and `draft` (default True). This is what a runner calls."""
     data = dict(data, text=(data.get("text") or "").strip())
     at = now()
     conn.execute("BEGIN IMMEDIATE")
@@ -83,9 +84,9 @@ def add(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str) ->
         _check(conn, org_id, data)
         cur = conn.execute(
             "INSERT INTO suggested_messages(org_id, contact_id, text, channel, reason, draft, created_at, updated_at, "
-            "updated_by) VALUES (?,?,?,?,?,?,?,?,?)",
+            "updated_by, step_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
             (org_id, data.get("contact_id"), data["text"], data.get("channel"), data.get("reason"),
-             1 if data.get("draft", True) else 0, at, at, by))
+             1 if data.get("draft", True) else 0, at, at, by, data.get("step_id")))
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")

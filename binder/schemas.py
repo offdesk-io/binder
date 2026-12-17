@@ -211,7 +211,7 @@ class SuggestionClose(_Body):
 
 
 class SuggestionRun(_Body):
-    """`org_id` writes for that lead or client; left out, for every record the runner would pick."""
+    """`org_id` writes for that record (a lead, client, partner or referrer); left out, for every one the runner would pick."""
     org_id: Optional[int] = None
 
 

@@ -50,7 +50,7 @@ def run_suggestions(body: SuggestionRun, request: Request, db: sqlite3.Connectio
                     who: Identity = Depends(guard)):
     """Writes suggestions for one record, or for every record the runner would pick, in the background. 202 with how many
     records it will write for, 200 when there are none and nothing was called, 503 when there are some and no AI, 409
-    while another run is going (the timer's too) or when the record asked for already has an open suggestion. The run lock
+    while another run is going (the timer's too) or when the record asked for has an open suggestion and no due step still without a draft, 422 for a closed record (lost, parked, dropped or past). The run lock
     is taken before the 202 and the job gives it back."""
     settings = request.app.state.settings
     lock = suggest.RunLock(settings.db_path)

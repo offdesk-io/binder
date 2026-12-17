@@ -2,6 +2,7 @@
 the first AI failure, the usage row, the schedule window, the command line and the API."""
 
 import datetime
+import sqlite3
 import zoneinfo
 
 import pytest
@@ -36,9 +37,21 @@ def _lead(client, name, status="contacted", **extra):
     return o
 
 
+def _step(conn, org_id, due, type_="message", text="Follow up", contact_ids=()):
+    """A planned step, and the record's next step to match, as the repo keeps them."""
+    cur = conn.execute("INSERT INTO steps(org_id, type, text, due, created_at, updated_at, updated_by) VALUES (?,?,?,?,?,?,'x')",
+                       (org_id, type_, text, due, OLD, OLD))
+    for c in contact_ids:
+        conn.execute("INSERT INTO step_contacts VALUES (?, ?)", (cur.lastrowid, c))
+    conn.execute("UPDATE organisations SET next_step = ?, next_step_due = ? WHERE id = ? AND next_step_due IS NULL", (text, due, org_id))
+    return cur.lastrowid
+
+
 def _age(conn, org_id, due=None, stamp=OLD):
-    """Makes a record look as it did on `stamp`: created, changed and last logged then."""
-    conn.execute("UPDATE organisations SET created_at = ?, updated_at = ?, next_step_due = ? WHERE id = ?", (stamp, stamp, due, org_id))
+    """Makes a record look as it did on `stamp`: created, changed and last logged then, with a message step due on `due`."""
+    conn.execute("UPDATE organisations SET created_at = ?, updated_at = ?, next_step_due = NULL WHERE id = ?", (stamp, stamp, org_id))
+    if due:
+        _step(conn, org_id, due)
     conn.execute("UPDATE interactions SET happened_at = ?, created_at = ?, updated_at = ? WHERE org_id = ?", (stamp, stamp, stamp, org_id))
 
 
@@ -76,10 +89,10 @@ def test_an_active_client_counts_only_with_a_due_next_step(client):
     conn = _conn(client)
     _age(conn, c["id"])
     assert suggest.pick(conn, DAY) == []
-    conn.execute("UPDATE organisations SET next_step_due = '2026-12-14' WHERE id = ?", (c["id"],))
-    assert _ids(suggest.pick(conn, DAY)) == [c["id"]]
-    conn.execute("UPDATE organisations SET next_step_due = '2026-12-15' WHERE id = ?", (c["id"],))
+    step = _step(conn, c["id"], "2026-12-15")
     assert suggest.pick(conn, DAY) == []
+    conn.execute("UPDATE steps SET due = '2026-12-14' WHERE id = ?", (step,))
+    assert _ids(suggest.pick(conn, DAY)) == [c["id"]]
 
 
 def test_a_suggested_record_is_left_alone_until_something_changes_on_it_even_when_dismissed(client):
@@ -263,11 +276,9 @@ def test_the_api_runs_it_for_all_and_for_one_and_says_so_when_there_is_nobody(ma
     assert [tuple(x) for x in conn.execute("SELECT org_id, picked, written FROM suggest_runs ORDER BY id")] == [(None, 0, 0), (None, 1, 1), (o["id"], 1, 1)]
 
 
-def test_the_api_refuses_a_partner_a_missing_record_no_ai_and_a_run_already_going(make_client):
+def test_the_api_refuses_a_missing_record_no_ai_and_a_run_already_going(make_client):
     c = make_client(ai=FakeAI(), run_job=run_now)
     c.headers.update({"x-offdesk-email": "ana@example.com", "x-offdesk-name": "Ana", "x-offdesk-teams": "offdesk", "x-binder": "1"})
-    partner = c.post("/api/orgs", json={"name": "P", "kind": "partner"}).json()
-    assert c.post("/api/suggestions/run", json={"org_id": partner["id"]}).status_code == 422
     assert c.post("/api/suggestions/run", json={"org_id": 999}).status_code == 404
     assert c.post("/api/suggestions/run", json={"org_id": 1, "x": 1}).status_code == 422
     o = _lead(c, "Quiet")
@@ -332,7 +343,6 @@ def test_a_record_with_an_open_suggestion_is_not_picked_even_after_it_changes(cl
     _age(conn, o["id"])
     s = suggestions.add(conn, o["id"], {"text": "Hi"}, "x")
     client.post("/api/orgs/%d/interactions" % o["id"], json={"type": "call", "summary": "Rang", "happened_at": OLD})
-    conn.execute("UPDATE organisations SET next_step_due = '2026-12-01' WHERE id = ?", (o["id"],))
     assert suggest.pick(conn, DAY) == []
     suggestions.dismiss(conn, s["id"], s["updated_at"], "x")
     assert _ids(suggest.pick(conn, DAY)) == [o["id"]]
@@ -383,8 +393,7 @@ def test_the_api_answers_409_while_another_process_holds_the_file_lock_and_gives
 def test_the_lock_is_released_on_every_api_path(make_client):
     c = make_client(ai=FakeAI(), run_job=run_now)
     c.headers.update({"x-offdesk-email": "ana@example.com", "x-offdesk-name": "Ana", "x-offdesk-teams": "offdesk", "x-binder": "1"})
-    partner = c.post("/api/orgs", json={"name": "P", "kind": "partner"}).json()
-    assert c.post("/api/suggestions/run", json={"org_id": partner["id"]}).status_code == 422
+    assert c.post("/api/suggestions/run", json={"org_id": 999}).status_code == 404
     assert not suggest.LOCK.locked()
     assert c.post("/api/suggestions/run", json={}).status_code == 200  # nobody to write for
     assert not suggest.LOCK.locked()
@@ -423,3 +432,283 @@ def test_the_timer_skips_and_exits_0_while_the_file_lock_is_held(tmp_path, make_
         other.close()
     assert connect(str(tmp_path / "t.db")).execute("SELECT count(*) FROM suggested_messages").fetchone()[0] == 0
     assert not suggest.LOCK.locked()
+
+
+# ---- a draft for every due step -------------------------------------------------------------------------------
+
+def _org(client, name, kind="lead", status=None):
+    o = client.post("/api/orgs", json={"name": name, "kind": kind}).json()
+    if status:
+        o = client.patch("/api/orgs/%d" % o["id"], json={"status": status, "updated_at": o["updated_at"]}).json()
+    return o
+
+
+def _draft(conn, client, picks, ai=None):
+    ai = ai or FakeAI()
+    return suggest.run(conn, lambda: ai, picks, DAY), ai
+
+
+def test_a_due_step_is_picked_on_every_kind_and_status_that_is_not_closed(client):
+    conn = _conn(client)
+    open_ = [_org(client, "First stage", "lead"), _org(client, "Talking", "lead", "in_conversation"),
+             _org(client, "Partner", "partner"), _org(client, "Partner paused", "partner", "paused"),
+             _org(client, "Referrer", "referrer", "active"), _org(client, "Referrer paused", "referrer", "paused")]
+    client_ = _org(client, "Client", "lead")
+    client_ = client.patch("/api/orgs/%d" % client_["id"], json={"status": "won", "updated_at": client_["updated_at"]}).json()
+    paused = client.patch("/api/orgs/%d" % client_["id"], json={"status": "paused", "updated_at": client_["updated_at"]}).json()
+    open_ += [paused, _org(client, "Active client", "lead")]
+    ac = open_[-1]
+    ac = client.patch("/api/orgs/%d" % ac["id"], json={"status": "won", "updated_at": ac["updated_at"]}).json()
+    open_[-1] = ac
+    closed = [_org(client, "Lost", "lead", "lost"), _org(client, "Parked", "lead", "parked"), _org(client, "Dropped", "lead", "dropped"),
+              _org(client, "Dropped partner", "partner", "dropped"), _org(client, "Dropped referrer", "referrer", "dropped")]
+    past = _org(client, "Past", "lead")
+    past = client.patch("/api/orgs/%d" % past["id"], json={"status": "won", "updated_at": past["updated_at"]}).json()
+    past = client.patch("/api/orgs/%d" % past["id"], json={"status": "past", "updated_at": past["updated_at"]}).json()
+    for o in open_ + closed + [past]:
+        _step(conn, o["id"], "2026-12-14")
+    assert sorted(_ids(suggest.pick(conn, DAY, cap=50))) == sorted(o["id"] for o in open_)
+
+
+def test_only_message_and_email_steps_that_are_due_get_a_draft(client):
+    o = _org(client, "Quiet", "lead", "in_conversation")
+    conn = _conn(client)
+    wanted = [_step(conn, o["id"], "2026-12-14", "message"), _step(conn, o["id"], "2026-12-01", "email")]
+    for t in ("call", "meeting"):
+        _step(conn, o["id"], "2026-12-01", t)
+    _step(conn, o["id"], "2026-12-15", "message")  # tomorrow
+    conn.execute("INSERT INTO steps(org_id, type, text, created_at, updated_at, updated_by) VALUES (?,?,?,?,?,'x')",
+                 (o["id"], "message", "No date", OLD, OLD))
+    picks = suggest.pick(conn, DAY)
+    assert [p["step_id"] for p in picks] == [wanted[1], wanted[0]]  # most overdue first
+    assert "2026-12-01" in picks[0]["why"] and "email" in picks[0]["why"]
+
+
+def test_every_due_step_of_a_record_gets_its_own_draft_for_its_own_step_and_contact(client):
+    o = _org(client, "Acme", "lead", "in_conversation")
+    ana = client.post("/api/orgs/%d/contacts" % o["id"], json={"name": "Ana Reis", "is_primary": True}).json()
+    rui = client.post("/api/orgs/%d/contacts" % o["id"], json={"name": "Rui Dias"}).json()
+    conn = _conn(client)
+    s1 = _step(conn, o["id"], "2026-12-10", "email", "Send the quote", [rui["id"]])
+    s2 = _step(conn, o["id"], "2026-12-12", "message", "Ask about the date")
+    out, ai = _draft(conn, client, suggest.pick(conn, DAY))
+    assert (out["picked"], out["written"]) == (2, 2)
+    assert [c[1]["step"]["text"] for c in ai.calls] == ["Send the quote", "Ask about the date"]
+    assert ai.calls[0][1]["step"] == {"type": "email", "text": "Send the quote", "due": "2026-12-10", "contact_ids": [rui["id"]]}
+    got = {m["step_id"]: m for m in suggestions.list_open(conn)}
+    assert set(got) == {s1, s2}
+    assert got[s1]["contact_id"] == rui["id"]  # the AI named the primary; the step is with Rui, so the draft is for Rui
+    assert got[s2]["contact_id"] == ana["id"]  # no contact on the step: the AI's choice stands
+
+
+def test_a_step_gets_one_draft_ever_even_after_it_is_dismissed_or_sent(client):
+    o = _org(client, "Acme", "lead", "in_conversation")
+    conn = _conn(client)
+    s1, s2 = _step(conn, o["id"], "2026-12-10"), _step(conn, o["id"], "2026-12-11")
+    _draft(conn, client, suggest.pick(conn, DAY))
+    a, b = sorted(suggestions.list_open(conn), key=lambda m: m["step_id"])
+    assert (a["step_id"], b["step_id"]) == (s1, s2)
+    assert suggest.pick(conn, DAY) == []  # open
+    suggestions.dismiss(conn, a["id"], a["updated_at"], "x")
+    suggestions.mark_sent(conn, b["id"], b["updated_at"], "x")
+    assert suggest.pick(conn, DAY) == []  # dismissed, sent, and nothing has changed since either
+    client.post("/api/orgs/%d/interactions" % o["id"], json={"type": "call", "summary": "Rang", "happened_at": OLD})
+    assert suggest.pick(conn, DAY) == []  # the record changed: the steps still have theirs
+    with pytest.raises(Exception):
+        suggestions.add(conn, o["id"], {"text": "again", "step_id": s1}, "x")  # the database refuses a second one too
+
+
+def test_a_step_with_a_draft_open_does_not_hold_back_another_steps_draft(client):
+    o = _org(client, "Acme", "lead", "in_conversation")
+    conn = _conn(client)
+    s1 = _step(conn, o["id"], "2026-12-10")
+    _draft(conn, client, suggest.pick(conn, DAY))
+    s2 = _step(conn, o["id"], "2026-12-14")
+    assert [p["step_id"] for p in suggest.pick(conn, DAY)] == [s2]
+
+
+def test_the_quiet_lead_nudge_is_as_it_was(client):
+    first, talking = _org(client, "First", "lead"), _org(client, "Talking", "lead", "in_conversation")
+    stepped = _org(client, "Stepped", "lead", "in_conversation")
+    conn = _conn(client)
+    for o in (first, talking, stepped):
+        _age(conn, o["id"])
+    _step(conn, stepped["id"], "2026-12-14", "call")  # a call is never drafted, so silence is still the reason
+    assert _ids(suggest.pick(conn, DAY)) == [talking["id"], stepped["id"]]
+    assert "Nothing has been logged" in suggest.pick(conn, DAY)[0]["why"]
+
+
+def test_a_step_picked_and_then_deleted_or_ticked_is_skipped_without_stopping_the_run(client):
+    o = _org(client, "Acme", "lead", "in_conversation")
+    conn = _conn(client)
+    gone, kept = _step(conn, o["id"], "2026-12-10"), _step(conn, o["id"], "2026-12-11")
+    picks = suggest.pick(conn, DAY)
+    conn.execute("DELETE FROM steps WHERE id = ?", (gone,))
+    out, ai = _draft(conn, client, picks)
+    assert (out["picked"], out["written"], out["error"], len(ai.calls)) == (2, 1, None, 1)
+    assert [m["step_id"] for m in suggestions.list_open(conn)] == [kept]
+
+
+def test_ticking_or_deleting_a_step_keeps_its_draft_and_clears_the_link(client):
+    o = _org(client, "Acme", "lead", "in_conversation")
+    conn = _conn(client)
+    s1, s2 = _step(conn, o["id"], "2026-12-10"), _step(conn, o["id"], "2026-12-11")
+    _draft(conn, client, suggest.pick(conn, DAY))
+    conn.commit()
+    assert client.delete("/api/steps/%d" % s1).status_code == 204
+    r = client.post("/api/steps/%d/done" % s2, json={"updated_at": conn.execute("SELECT updated_at FROM steps WHERE id = ?", (s2,)).fetchone()[0]})
+    assert r.status_code in (200, 201), r.text
+    msgs = client.get("/api/orgs/%d/suggestions" % o["id"]).json()
+    assert len(msgs) == 2 and [m["step_id"] for m in msgs] == [None, None]
+    assert suggest.pick(conn, DAY) == []
+
+
+def test_the_overview_shows_the_open_drafts_of_a_paused_record_and_hides_closed_ones(client):
+    paused, closed = _org(client, "Paused", "partner", "paused"), _org(client, "Closed", "partner", "dropped")
+    conn = _conn(client)
+    for o in (paused, closed):
+        suggestions.add(conn, o["id"], {"text": "Hi"}, "x")
+    assert [m["org_name"] for m in client.get("/api/suggestions").json()] == ["Paused"]
+
+
+def test_one_record_run_takes_partners_and_referrers_and_writes_its_due_steps(make_client):
+    ai = FakeAI()
+    c = make_client(ai=ai, run_job=run_now)
+    c.headers.update({"x-offdesk-email": "ana@example.com", "x-offdesk-name": "Ana", "x-offdesk-teams": "offdesk", "x-binder": "1"})
+    conn = _conn(c)
+    p, r = _org(c, "P", "partner"), _org(c, "R", "referrer")
+    s1, s2 = _step(conn, p["id"], "2026-12-01"), _step(conn, p["id"], "2026-12-02")
+    out = c.post("/api/suggestions/run", json={"org_id": p["id"]})
+    assert (out.status_code, out.json()) == (202, {"picked": 2})
+    assert sorted(m["step_id"] for m in c.get("/api/suggestions").json()) == [s1, s2]
+    # a second ask: both steps have theirs and the record has open drafts, so it is refused and the AI is not called
+    again = c.post("/api/suggestions/run", json={"org_id": p["id"]})
+    assert again.status_code == 409 and "already has" in again.json()["detail"] and len(ai.calls) == 2
+    # a referrer with no due step gets one draft for the record, as a lead does
+    assert c.post("/api/suggestions/run", json={"org_id": r["id"]}).json() == {"picked": 1}
+    assert c.post("/api/suggestions/run", json={"org_id": r["id"]}).status_code == 409
+    # a new due step is written for even while older drafts are open
+    s3 = _step(conn, p["id"], "2026-12-03")
+    assert c.post("/api/suggestions/run", json={"org_id": p["id"]}).json() == {"picked": 1}
+    assert s3 in [m["step_id"] for m in c.get("/api/suggestions").json()]
+    assert tuple(conn.execute("SELECT picked, written FROM suggest_runs ORDER BY id DESC LIMIT 1").fetchone()) == (1, 1)
+
+
+def test_the_cap_counts_drafts_not_records(client):
+    o = _org(client, "Acme", "lead", "in_conversation")
+    conn = _conn(client)
+    ids = [_step(conn, o["id"], "2026-12-%02d" % (n + 1)) for n in range(5)]
+    assert [p["step_id"] for p in suggest.pick(conn, DAY, cap=3)] == ids[:3]
+
+
+def test_migration_022_links_drafts_and_keeps_every_row_on_a_populated_database(tmp_path, monkeypatch):
+    from binder.db import MIGRATIONS as REAL, migrate
+    mig = tmp_path / "migs21"
+    mig.mkdir()
+    for f in REAL.glob("*.sql"):
+        if int(f.name[:3]) <= 21:
+            (mig / f.name).write_text(f.read_text())
+    monkeypatch.setattr("binder.db.MIGRATIONS", mig)
+    path = str(tmp_path / "v21.db")
+    conn = connect(path)
+    migrate(conn, path)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 21
+    for n in range(1, 6):
+        conn.execute("INSERT INTO organisations(slug,name,kind,status,tags,created_at,updated_at,updated_by) "
+                     "VALUES (?,?,'lead','contacted','[]',?,?,'u')", ("o%d" % n, "O%d" % n, OLD, OLD))
+    conn.execute("INSERT INTO contacts(org_id,name,created_at,updated_at,updated_by) VALUES (1,'Bo',?,?,'u')", (OLD, OLD))
+    due = "INSERT INTO steps(id,org_id,type,text,due,created_at,updated_at,updated_by) VALUES (?,?,?,?,?,?,?,'u')"
+    conn.execute(due, (10, 1, "message", "A", "2026-11-20", OLD, OLD))  # due before its draft: covered
+    conn.execute(due, (11, 2, "call", "B", "2026-11-20", OLD, OLD))  # a call: never covered
+    conn.execute(due, (12, 3, "email", "C", "2026-12-20", OLD, OLD))  # due after the draft: not covered
+    conn.execute(due, (13, 4, "message", "D", "2026-11-20", OLD, OLD))  # first step, covered by the record's latest draft
+    conn.execute(due, (14, 4, "message", "E", "2026-11-25", OLD, OLD))  # second step: not the one the runner wrote for
+    ins = ("INSERT INTO suggested_messages(id,org_id,contact_id,text,state,created_at,updated_at,updated_by) "
+           "VALUES (?,?,?,?,?,?,?,'u')")
+    stamp = "2026-12-01T09:00:00.000000+00:00"
+    for i, (org, state) in enumerate([(1, "open"), (2, "open"), (3, "dismissed"), (4, "sent"), (4, "open"), (5, "sent")], 1):
+        conn.execute(ins, (i, org, 1 if org == 1 else None, "Hi %d" % i, state, stamp, stamp))
+    conn.commit()
+    before = [tuple(r) for r in conn.execute("SELECT id, org_id, contact_id, text, state, created_at FROM suggested_messages ORDER BY id")]
+    monkeypatch.undo()
+    migrate(conn, path)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] >= 22
+    assert [tuple(r) for r in conn.execute("SELECT id, org_id, contact_id, text, state, created_at FROM suggested_messages ORDER BY id")] == before
+    assert [tuple(r) for r in conn.execute("SELECT id, step_id FROM suggested_messages ORDER BY id")] == [
+        (1, 10), (2, None), (3, None), (4, None), (5, 13), (6, None)]  # only a record's latest draft, only its first step
+    # a step ticked or deleted lets go of its draft and keeps it
+    conn.execute("DELETE FROM steps WHERE id = 10")
+    assert conn.execute("SELECT step_id FROM suggested_messages WHERE id = 1").fetchone()[0] is None
+    assert conn.execute("SELECT count(*) FROM suggested_messages").fetchone()[0] == 6
+    with pytest.raises(sqlite3.IntegrityError):  # one draft per step, whatever its state
+        conn.execute("INSERT INTO suggested_messages(org_id,text,step_id,created_at,updated_at,updated_by) VALUES (4,'dup',13,?,?,'u')",
+                     (stamp, stamp))
+    # the first run afterwards: step 13 is covered by its record's draft, 14 is not and gets one, 11 is a call, 12 is not due
+    assert [p["step_id"] for p in suggest.pick(conn, DAY)] == [14]
+
+
+def test_after_the_migration_a_due_step_an_older_draft_covers_gets_no_second_draft(client):
+    # the same rule through the repo: an older draft linked to the record's first due step stops a repeat
+    o = _org(client, "Acme", "lead", "in_conversation")
+    conn = _conn(client)
+    s1 = _step(conn, o["id"], "2026-12-10")
+    old = suggestions.add(conn, o["id"], {"text": "Written before"}, "x")
+    conn.execute("UPDATE suggested_messages SET step_id = ? WHERE id = ?", (s1, old["id"]))
+    assert suggest.pick(conn, DAY) == []
+    s2 = _step(conn, o["id"], "2026-12-11")
+    assert [p["step_id"] for p in suggest.pick(conn, DAY)] == [s2]
+
+
+def test_a_quiet_lead_with_an_overdue_call_or_a_closed_step_draft_still_gets_the_nudge(client):
+    call, drafted = _org(client, "Call", "lead", "in_conversation"), _org(client, "Drafted", "lead", "in_conversation")
+    conn = _conn(client)
+    for o in (call, drafted):
+        _age(conn, o["id"])
+    _step(conn, call["id"], "2026-12-01", "call")
+    s = _step(conn, drafted["id"], "2026-12-01", "message")
+    m = suggestions.add(conn, drafted["id"], {"text": "Hi", "step_id": s}, "x")
+    suggestions.dismiss(conn, m["id"], m["updated_at"], "x")
+    conn.execute("UPDATE suggested_messages SET created_at = '2026-09-01T09:00:00.000000+00:00'")  # before the record last changed
+    assert _ids(suggest.pick(conn, DAY)) == [call["id"], drafted["id"]]
+
+
+def test_a_quiet_lead_with_an_undrafted_due_step_gets_only_the_steps_draft_even_past_the_cap(client):
+    a, b = _org(client, "A", "lead", "in_conversation"), _org(client, "B", "lead", "in_conversation")
+    conn = _conn(client)
+    for o in (a, b):
+        _age(conn, o["id"])
+    sa = _step(conn, a["id"], "2026-12-01")
+    sb = _step(conn, b["id"], "2026-12-02", "email")
+    assert [(p["org_id"], p.get("step_id")) for p in suggest.pick(conn, DAY)] == [(a["id"], sa), (b["id"], sb)]
+    # the cap leaves B's step for the next run, and B is not nudged meanwhile
+    assert [(p["org_id"], p.get("step_id")) for p in suggest.pick(conn, DAY, cap=1)] == [(a["id"], sa)]
+
+
+def test_a_quiet_lead_whose_due_steps_draft_is_open_gets_nothing_more(client):
+    o = _org(client, "A", "lead", "in_conversation")
+    conn = _conn(client)
+    _age(conn, o["id"])
+    s = _step(conn, o["id"], "2026-12-01")
+    suggestions.add(conn, o["id"], {"text": "Hi", "step_id": s}, "x")
+    assert suggest.pick(conn, DAY) == []
+
+
+def test_a_one_record_run_refuses_closed_records_of_every_kind_and_takes_paused_ones(make_client):
+    ai = FakeAI()
+    c = make_client(ai=ai, run_job=run_now)
+    c.headers.update({"x-offdesk-email": "ana@example.com", "x-offdesk-name": "Ana", "x-offdesk-teams": "offdesk", "x-binder": "1"})
+    closed = [_org(c, "L1", "lead", "lost"), _org(c, "L2", "lead", "parked"), _org(c, "L3", "lead", "dropped"),
+              _org(c, "P", "partner", "dropped"), _org(c, "R", "referrer", "dropped")]
+    past = _org(c, "C", "lead")
+    past = c.patch("/api/orgs/%d" % past["id"], json={"status": "won", "updated_at": past["updated_at"]}).json()
+    past = c.patch("/api/orgs/%d" % past["id"], json={"status": "past", "updated_at": past["updated_at"]}).json()
+    for o in closed + [past]:
+        r = c.post("/api/suggestions/run", json={"org_id": o["id"]})
+        assert r.status_code == 422 and "no message is suggested" in r.json()["detail"], (o["name"], r.text)
+    assert ai.calls == [] and not suggest.LOCK.locked()
+    for kind, status in (("partner", "paused"), ("referrer", "paused")):
+        assert c.post("/api/suggestions/run", json={"org_id": _org(c, "x" + kind, kind, status)["id"]}).status_code == 202
+    cl = _org(c, "Paused client", "lead")
+    cl = c.patch("/api/orgs/%d" % cl["id"], json={"status": "won", "updated_at": cl["updated_at"]}).json()
+    cl = c.patch("/api/orgs/%d" % cl["id"], json={"status": "paused", "updated_at": cl["updated_at"]}).json()
+    assert c.post("/api/suggestions/run", json={"org_id": cl["id"]}).status_code == 202

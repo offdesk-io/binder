@@ -95,7 +95,7 @@ export function trends(over: Partial<Trends> = {}): Trends {
 
 export function suggestion(o: Partial<Suggestion> = {}): Suggestion {
   return {
-    id: 9, org_id: 1, org_name: 'Acme', org_slug: 'acme', contact_id: null, contact_name: null,
+    id: 9, org_id: 1, org_name: 'Acme', org_slug: 'acme', contact_id: null, contact_name: null, step_id: null,
     text: 'Hi Bo, any news on the proposal?', channel: null, reason: null, draft: true, state: 'open',
     created_at: AT, updated_at: AT, updated_by: 'ana@example.com', ...o,
   }

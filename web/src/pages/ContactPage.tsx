@@ -7,6 +7,7 @@ import type { Contact } from '../api/types'
 import { ContactForm } from '../components/ContactForm'
 import { Loading } from '../components/Loading'
 import { StepModal } from '../components/StepModal'
+import { SuggestedMessage } from '../components/SuggestedMessage'
 import { ResearchSection } from '../components/ResearchSection'
 import { Star } from '../components/Star'
 import { StepEntry } from '../components/StepEntry'
@@ -31,6 +32,8 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
   const { meta } = useSession()
   const history = useApi(() => api.contactInteractions(c.id), [c.id])
   const people = useApi(() => api.contacts(c.org_id), [c.org_id])
+  const suggestions = useApi(() => api.orgSuggestions(c.org_id), [c.org_id])
+  const messages = suggestions.data?.filter((m) => m.contact_id === c.id)
   const [editing, setEditing] = useState(false)
   const [logging, setLogging] = useState(false)
   const [starring, setStarring] = useState(false)
@@ -94,6 +97,17 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
 
       <div className="tn-grid tn-custom-split">
         <div className="tn-col-8 tn-stack">
+          {suggestions.error ? (
+            <Alert tone="error">{suggestions.error.message}</Alert>
+          ) : messages && messages.length > 0 && (
+            <Column titleAs="h2" title="Suggested messages" count={messages.length}>
+              <ul className="tn-custom-rows" aria-label="Suggested messages">
+                {messages.map((m) => (
+                  <li key={m.id}><SuggestedMessage message={m} onChanged={() => { suggestions.reload(); history.reload() }} /></li>
+                ))}
+              </ul>
+            </Column>
+          )}
           <Column titleAs="h2" title={`With ${c.name}`}>
             {history.error ? (
               <Alert tone="error">{history.error.message}</Alert>

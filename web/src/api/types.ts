@@ -93,6 +93,8 @@ export interface Suggestion {
   org_slug: string
   contact_id: number | null
   contact_name: string | null
+  /** The planned step it was written for, or null for a message about the record, or once the step is ticked or deleted. */
+  step_id: number | null
   text: string
   channel: string | null
   /** A line on why it is suggested now. */

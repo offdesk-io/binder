@@ -74,6 +74,10 @@ CONTACT_FIELDS = {
     "preferred_channel": {"type": ["string", "null"], "enum": ["whatsapp", "email", "linkedin", "phone", None],
                           "description": "The one channel they answer: whatsapp, email, linkedin or phone. "
                                          "Or null to clear it."},
+    # Binder's own list (binder/statuses.py, LANGUAGES), copied for the same reason.
+    "preferred_language": {"type": ["string", "null"], "enum": ["pt", "en", "fr", None],
+                           "description": "The language to write to them in: pt (European Portuguese), en or fr. "
+                                          "Or null to clear it."},
     "is_primary": {"type": "boolean", "description": "The main contact there."},
     "connector": {"type": "boolean", "description": "A key person: someone who opens doors, to thank and keep close."},
 }
@@ -102,7 +106,7 @@ TOOLS = [
                     "brief that mentions the words. Gives each one's slug, kind and stage."),
     types.Tool(name="org", annotations=READ, input_schema=_obj({"slug": SLUG}, ["slug"]),
                description="Read one organisation: its record, stage, next step, contacts (with their ids and the "
-                           "channel each prefers, so read it before drafting outreach) and "
+                           "channel and language each prefers, so read them before drafting outreach) and "
                            "the last five interactions. Also gives updated_at, which binder.move and "
                            "binder.next_step need, and every planned step in full with its id, due date, time and "
                            "type (binder.edit_step takes the id)."),
@@ -315,6 +319,8 @@ async def org(b: Binder, args: Dict[str, Any]) -> str:
             bits = [x for x in (c.get("role"), c.get("email"), c.get("phone")) if x]
             if c.get("preferred_channel"):
                 bits.append("prefers %s" % c["preferred_channel"])
+            if c.get("preferred_language"):
+                bits.append("writes in %s" % c["preferred_language"])
             if c.get("is_primary"):
                 bits.append("primary")
             if c.get("connector") or c.get("is_referrer"):

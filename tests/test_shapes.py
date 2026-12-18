@@ -49,6 +49,7 @@ def test_meta_lists_the_vocabularies(client):
         "step_types": list(statuses.STEP_TYPES),
         "relationships": list(statuses.RELATIONSHIPS),
         "channels": list(statuses.CHANNELS),
+        "languages": list(statuses.LANGUAGES),
         "sectors": list(statuses.SECTORS),
         "owners": [{"email": "ana@example.com", "name": "Ana"}, {"email": "rui@example.com", "name": "Rui"},
                    {"email": "ines@example.com", "name": "Inês"}],

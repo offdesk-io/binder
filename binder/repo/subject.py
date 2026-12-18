@@ -17,7 +17,8 @@ from . import contacts as contacts_repo, row
 
 ERASED_NAME = "Erased"
 # Personal fields of a contact, cleared on erasure. `name` is required, so it becomes ERASED_NAME.
-PERSONAL = ("role", "email", "phone", "linkedin_url", "postal_address", "relationship", "preferred_channel")
+PERSONAL = ("role", "email", "phone", "linkedin_url", "postal_address", "relationship", "preferred_channel",
+            "preferred_language")
 
 
 def _contact_ids(conn: sqlite3.Connection, email: str) -> List[int]:

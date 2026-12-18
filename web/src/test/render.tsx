@@ -18,6 +18,7 @@ export const SESSION: Session = {
     step_types: ['call', 'email', 'meeting', 'message'],
     relationships: ['cold', 'warm', 'strong'],
     channels: ['whatsapp', 'email', 'linkedin', 'phone'],
+    languages: ['pt', 'en', 'fr'],
     sectors: ['manufacturing', 'consulting', 'technology', 'retail_ecommerce', 'healthcare', 'construction_installations', 'finance'],
     owners: [{ email: 'ana@example.com', name: 'Ana' }, { email: 'rui@example.com', name: 'Rui' }],
     ai: true,

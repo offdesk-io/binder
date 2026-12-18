@@ -13,7 +13,7 @@ import { Star } from '../components/Star'
 import { StepEntry } from '../components/StepEntry'
 import { useSession } from '../app/session'
 import { relationshipTone } from '../lib/colour'
-import { channelLabel, clock, label, safeHref, timeSpan } from '../lib/format'
+import { channelLabel, clock, label, languageLabel, safeHref, timeSpan } from '../lib/format'
 import { saveErrorText } from '../lib/forms'
 import { ownerName } from '../lib/owners'
 import { useApi } from '../lib/useApi'
@@ -25,6 +25,12 @@ export function ContactPage() {
   if (contact.error) return <Alert tone="error" title="Could not open this person">{contact.error.message}</Alert>
   if (!contact.data) return <Loading />
   return <ContactView key={contact.data.id} c={contact.data} setContact={contact.setData} />
+}
+
+/** What they prefer, as one line: the channel, then the language, either of them or neither. */
+function prefers(c: Contact): string | null {
+  return [c.preferred_channel && channelLabel(c.preferred_channel), c.preferred_language && languageLabel(c.preferred_language)]
+    .filter(Boolean).join(', ') || null
 }
 
 function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) => void }) {
@@ -83,7 +89,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
       ['Email', c.email && <a href={`mailto:${c.email}`}>{c.email}</a>],
       ['Phone', c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>],
       ['LinkedIn', c.linkedin_url && (linkedin ? <a href={linkedin} target="_blank" rel="noreferrer">Profile</a> : c.linkedin_url)],
-      ['Prefers', c.preferred_channel && channelLabel(c.preferred_channel)],
+      ['Prefers', prefers(c)],
       ['Relationship', c.relationship && <Tag tone={relationshipTone(c.relationship)}>{label(c.relationship)}</Tag>],
       ['Talk to', c.is_primary && 'Yes, the one to talk to'],
       ['Postal address', c.postal_address && <span className="tn-custom-address">{c.postal_address}</span>],

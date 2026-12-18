@@ -125,7 +125,7 @@ SUGGEST_SYSTEM = """You write a message Offdesk's owner could send to someone at
 
 When the record has a `step`, the message is for that planned step: its `text` says what the owner meant to do, its `type` how, and `contact_ids` names the people it is with. Otherwise write the next message for the record.
 
-The owner reads, edits and sends it by hand, so write it as they would: short, warm and specific, with no pitch, no flattery and no sign-off block. Refer to what was actually said or agreed, and ask for one thing. Write in the language the earlier messages with this person used, English when unsure. Never invent facts, dates or prices that are not in the record, and do not repeat a message already suggested.
+The owner reads, edits and sends it by hand, so write it as they would: short, warm and specific, with no pitch, no flattery and no sign-off block. Refer to what was actually said or agreed, and ask for one thing. Write in the language of the person the message is for: their `preferred_language` when a contact has one (pt is European Portuguese, en English, fr French), European Portuguese when it is null, whatever language the log is in. Never invent facts, dates or prices that are not in the record, and do not repeat a message already suggested.
 
 - `message`: the text, ready to send.
 - `channel`: how to send it (whatsapp, email, linkedin or phone), the person's preferred channel when they have one, otherwise null.

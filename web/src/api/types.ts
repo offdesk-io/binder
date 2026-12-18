@@ -142,6 +142,8 @@ export interface Contact {
   relationship: string | null
   /** How they want to be reached: one of meta's `channels`, or null. */
   preferred_channel: string | null
+  /** The language to write to them in: one of meta's `languages`, or null. */
+  preferred_language: string | null
   /** Starred as a key connector. A referrer's own person is a key person without it. */
   connector: boolean
   postal_address: string | null
@@ -407,6 +409,8 @@ export interface Meta {
   relationships: string[]
   /** How a contact can prefer to be reached. */
   channels: string[]
+  /** The languages a contact can be written to in: `pt`, `en`, `fr`. */
+  languages: string[]
   /** The sector keys; an organisation's `sector` is one of these or null. */
   sectors: string[]
   /** Who a record can be handled by. Empty when the server has none set: then only nobody. */
@@ -508,6 +512,8 @@ export interface ContactFields {
   relationship: string | null
   /** How they want to be reached: one of meta's `channels`, or null. */
   preferred_channel: string | null
+  /** The language to write to them in: one of meta's `languages`, or null. */
+  preferred_language: string | null
   connector: boolean
   postal_address: string | null
 }

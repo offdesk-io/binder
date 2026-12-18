@@ -13,6 +13,13 @@ export function channelLabel(code: string): string {
   return CHANNEL_NAMES[code] ?? label(code)
 }
 
+const LANGUAGE_NAMES: Record<string, string> = { pt: 'Portuguese', en: 'English', fr: 'French' }
+
+/** A preferred language as it is written: `pt` → `Portuguese`. */
+export function languageLabel(code: string): string {
+  return LANGUAGE_NAMES[code] ?? code
+}
+
 export const REASON_TEXT: Record<Reason | PersonReason, string> = {
   overdue: 'Next step overdue',
   quiet: 'No contact in 14 days',

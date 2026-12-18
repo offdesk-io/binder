@@ -32,6 +32,18 @@ test('shows the person, their organisation and what was logged with them', async
   expect(await screen.findByText('Talked budgets')).toBeInTheDocument()
 })
 
+test('the Prefers line names the channel and the language', async () => {
+  stubFetch({
+    'GET /api/contacts/5': () => ({ ...bo, preferred_language: 'pt' }),
+    'GET /api/contacts/5/interactions': () => [],
+    'GET /api/orgs/1/contacts': () => [bo],
+    'GET /api/orgs/1/suggestions': () => [],
+    'GET /api/contacts/5/research': () => [],
+  })
+  renderApp(<Routes><Route path="/c/:id" element={<ContactPage />} /></Routes>, '/c/5')
+  expect(await screen.findByText('WhatsApp, Portuguese')).toBeInTheDocument()
+})
+
 test('Add opens with this person ticked', async () => {
   const user = userEvent.setup()
   page()

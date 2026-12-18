@@ -48,7 +48,9 @@ def test_a_v15_database_keeps_every_row_and_old_steps_have_no_time(tmp_path, mon
     monkeypatch.setattr("binder.db.MIGRATIONS", REAL_MIGRATIONS)
     migrate(conn, path)
     assert conn.execute("PRAGMA user_version").fetchone()[0] >= 16
-    assert _snapshot(conn) == before
+    after_all = _snapshot(conn)
+    assert [r[:-1] for r in after_all.pop("contacts")] == before.pop("contacts")  # 023 adds preferred_language
+    assert after_all == before
     after = [tuple(r) for r in conn.execute("SELECT * FROM steps ORDER BY id")]
     assert [r[:8] for r in after] == old_steps
     assert [r[8:] for r in after] == [(None, None)]

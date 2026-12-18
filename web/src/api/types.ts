@@ -338,6 +338,8 @@ export interface UpcomingStep {
   due: string | null
   start_time: string | null
   duration_minutes: number | null
+  /** What ticking the step done sends back, as on any step. */
+  updated_at: string
   org_id: number
   org_name: string
   org_slug: string

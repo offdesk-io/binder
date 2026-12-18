@@ -3,7 +3,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
-import type { Contact } from '../api/types'
+import type { Contact, Step } from '../api/types'
 import { ContactForm } from '../components/ContactForm'
 import { Loading } from '../components/Loading'
 import { StepModal } from '../components/StepModal'
@@ -13,7 +13,7 @@ import { Star } from '../components/Star'
 import { StepEntry } from '../components/StepEntry'
 import { useSession } from '../app/session'
 import { relationshipTone } from '../lib/colour'
-import { channelLabel, clock, label, safeHref } from '../lib/format'
+import { channelLabel, clock, label, safeHref, timeSpan } from '../lib/format'
 import { saveErrorText } from '../lib/forms'
 import { ownerName } from '../lib/owners'
 import { useApi } from '../lib/useApi'
@@ -34,6 +34,8 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
   const people = useApi(() => api.contacts(c.org_id), [c.org_id])
   const suggestions = useApi(() => api.orgSuggestions(c.org_id), [c.org_id])
   const messages = suggestions.data?.filter((m) => m.contact_id === c.id)
+  const org = useApi(() => api.orgBySlug(c.org_slug), [c.org_slug])
+  const [ticking, setTicking] = useState(false)
   const [editing, setEditing] = useState(false)
   const [logging, setLogging] = useState(false)
   const [starring, setStarring] = useState(false)
@@ -51,6 +53,26 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
       if (e instanceof ApiError && e.status === 409 && e.current) setContact(e.current as Contact)
     } finally {
       setStarring(false)
+    }
+  }
+
+  /** The organisation's open steps that name this person. */
+  const planned = (org.data?.steps ?? []).filter((s) => s.contact_ids.includes(c.id))
+
+  /** A tick logs the step with this person on it, so the planned list and what was logged both load again. A 409
+   * means the step changed since it was listed, and the reload shows it. */
+  async function tick(s: Step) {
+    if (ticking) return
+    setTicking(true)
+    setNotice(undefined)
+    try {
+      await api.stepDone(s.id, { updated_at: s.updated_at })
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 409)) setNotice(saveErrorText(e))
+    } finally {
+      setTicking(false)
+      org.reload()
+      history.reload()
     }
   }
 
@@ -106,6 +128,26 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
                   <li key={m.id}><SuggestedMessage message={m} onChanged={() => { suggestions.reload(); history.reload() }} /></li>
                 ))}
               </ul>
+            </Column>
+          )}
+          {planned.length > 0 && (
+            <Column titleAs="h2" title={`Planned with ${c.name}`}>
+              <ol className="tn-custom-rows" aria-label="Planned steps">
+                {planned.map((s) => (
+                  <li key={s.id}>
+                    <StepEntry
+                      kind="next" type={s.type} at={s.due}
+                      time={s.start_time ? timeSpan(s.start_time, s.duration_minutes) : undefined}
+                      meta="Planned"
+                      people={s.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
+                      text={s.text || <span className="tn-custom-faint">No words yet</span>}
+                      onDone={() => void tick(s)}
+                      doneDisabled={ticking || !s.text.trim()}
+                      doneLabel={`Mark done: ${s.text || 'step'}`}
+                    />
+                  </li>
+                ))}
+              </ol>
             </Column>
           )}
           <Column titleAs="h2" title={`With ${c.name}`}>

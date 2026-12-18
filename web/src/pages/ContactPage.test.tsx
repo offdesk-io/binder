@@ -2,21 +2,23 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { expect, test } from 'vitest'
-import { brief, contact, interaction, research, suggestion } from '../test/fixtures'
+import { brief, contact, interaction, org, research, step, suggestion } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { ContactPage } from './ContactPage'
 
 const bo = contact({ role: 'CEO', email: 'bo@example.com', notes: 'Prefers mornings', relationship: 'warm', preferred_channel: 'whatsapp' })
 
 function page() {
-  stubFetch({
+  const calls = stubFetch({
     'GET /api/contacts/5': () => bo,
     'GET /api/contacts/5/interactions': () => [interaction({ contact_ids: [5] })],
     'GET /api/orgs/1/contacts': () => [bo],
     'GET /api/orgs/1/suggestions': () => [],
+    'GET /api/orgs/by-slug/acme': () => org({ steps: [step({ id: 7, text: 'Send Bo the deck', contact_ids: [5] }), step({ id: 8, text: 'Ring Rui', contact_ids: [6] })] }),
+    'POST /api/steps/7/done': () => org(),
     'GET /api/contacts/5/research': () => [],
   })
-  return renderApp(<Routes><Route path="/c/:id" element={<ContactPage />} /></Routes>, '/c/5')
+  return { ...renderApp(<Routes><Route path="/c/:id" element={<ContactPage />} /></Routes>, '/c/5'), calls }
 }
 
 test('shows the person, their organisation and what was logged with them', async () => {
@@ -174,4 +176,13 @@ test('with no messages for this person the group is not drawn', async () => {
   page()
   await screen.findByRole('heading', { level: 1, name: 'Bo' })
   expect(screen.queryByRole('list', { name: 'Suggested messages' })).not.toBeInTheDocument()
+})
+
+test('the open steps naming this person are listed and can be ticked done', async () => {
+  const user = userEvent.setup()
+  const { calls } = page()
+  expect(await screen.findByText('Send Bo the deck')).toBeInTheDocument()
+  expect(screen.queryByText('Ring Rui')).toBeNull()
+  await user.click(screen.getByRole('checkbox', { name: 'Mark done: Send Bo the deck' }))
+  await waitFor(() => expect(calls.find((c) => c.key === 'POST /api/steps/7/done')).toBeTruthy())
 })

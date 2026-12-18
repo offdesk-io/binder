@@ -158,6 +158,8 @@ def set_first(conn: sqlite3.Connection, org_id: int, values: Dict[str, Any], by:
             _insert(conn, org_id, data, by, at)
         elif extra.get("start_time"):
             raise Invalid("start_time needs a due date")
+        elif "type" in extra:
+            raise Invalid("next_step_type needs a next step or a due date")
     elif not text.strip() and due is None:
         conn.execute("DELETE FROM steps WHERE id = ?", (step["id"],))
     else:

@@ -53,6 +53,22 @@ def test_bad_preferred_channel_is_422_on_create_and_patch(client, org):
     assert r.status_code == 422
 
 
+def test_preferred_language_is_saved_changed_cleared_and_checked(client, org):
+    c = add(client, org, name="Renato", preferred_language="pt")
+    assert c["preferred_language"] == "pt"
+    assert add(client, org, name="Nobody said")["preferred_language"] is None
+    r = client.patch("/api/contacts/%d" % c["id"], json={"preferred_language": "fr", "updated_at": c["updated_at"]})
+    assert r.status_code == 200 and r.json()["preferred_language"] == "fr"
+    r = client.patch("/api/contacts/%d" % c["id"], json={"preferred_language": None, "updated_at": r.json()["updated_at"]})
+    assert r.json()["preferred_language"] is None
+    assert client.post("/api/orgs/%d/contacts" % org["id"], json={"name": "X", "preferred_language": "klingon"}).status_code == 422
+    assert client.patch("/api/contacts/%d" % c["id"], json={"preferred_language": "de", "updated_at": r.json()["updated_at"]}).status_code == 422
+
+
+def test_meta_serves_the_languages(client):
+    assert client.get("/api/meta").json()["languages"] == ["pt", "en", "fr"]
+
+
 def test_meta_serves_the_channels(client):
     assert client.get("/api/meta").json()["channels"] == ["whatsapp", "email", "linkedin", "phone"]
 

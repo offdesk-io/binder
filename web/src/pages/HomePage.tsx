@@ -1,8 +1,9 @@
 import { Alert, Card, Column, ColumnEmpty, Stat, Tag } from '@tiagopedras/tenon'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
-import type { ActivityItem, Org, OrgAttention, PersonAttention } from '../api/types'
+import type { ActivityItem, Org, OrgAttention, PersonAttention, UpcomingStep } from '../api/types'
 import { useSession } from '../app/session'
 import { ColourDot, DueDate } from '../components/ColourTag'
 import { KindTag } from '../components/KindTag'
@@ -13,6 +14,7 @@ import { Star } from '../components/Star'
 import { SuggestedMessage } from '../components/SuggestedMessage'
 import { Trends } from '../components/Trends'
 import { REASON_TONE, stageColour, typeColour } from '../lib/colour'
+import { saveErrorText } from '../lib/forms'
 import { ago, label, money, REASON_TEXT, statusLine } from '../lib/format'
 import { ownerName } from '../lib/owners'
 import { readReportWindow, reportWindowBucket, reportWindowStart, writeReportWindow, type ReportWindow } from '../lib/periods'
@@ -68,10 +70,28 @@ export function HomePage() {
   const orgs = useApi(() => api.orgs(), [])
   const steps = useApi(() => api.upcomingSteps(10), [])
   const messages = useApi(() => api.suggestions(), [])
+  const [ticking, setTicking] = useState(false)
+  const [tickError, setTickError] = useState<string>()
   const [period, setPeriod] = useState<ReportWindow>(readReportWindow)
   const trends = useApi(() => api.trends(reportWindowBucket(period), reportWindowStart(period)), [period], { keep: true })
   const choosePeriod = (p: ReportWindow) => { writeReportWindow(p); setPeriod(p) }
   const drawer = useOrgDrawer()
+
+  /** Ticks a step done where it is listed. A tick logs it and may change the record's next step, so the figures, the
+   * attention list and the activity load again; a 409 means the step changed since it was listed, and the reload shows it. */
+  async function tick(st: UpcomingStep) {
+    if (ticking) return
+    setTicking(true)
+    setTickError(undefined)
+    try {
+      await api.stepDone(st.id, { updated_at: st.updated_at })
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 409)) setTickError(saveErrorText(e))
+    } finally {
+      setTicking(false)
+      attention.reload(); orgs.reload(); activity.reload(); steps.reload(); trends.reload()
+    }
+  }
   const orgItems = attention.data?.filter((a): a is OrgAttention => 'org' in a)
   const personItems = attention.data?.filter((a): a is PersonAttention => 'contact' in a)
   const overdue = orgItems?.filter((a) => a.reasons.includes('overdue')).length ?? 0
@@ -156,18 +176,27 @@ export function HomePage() {
           ) : steps.data.length === 0 ? (
             <ColumnEmpty>No steps planned.</ColumnEmpty>
           ) : (
-            <ul className="tn-custom-rows">
-              {steps.data.map((st) => (
-                <li key={st.id}>
-                  <p className="tenon-body tn-custom-steps-line">
-                    {st.due ? <DueDate due={st.due} /> : <span className="tn-custom-faint">No date</span>}
-                    {st.start_time && <span className="tenon-caption">{st.start_time}</span>}
-                    <Link to={`/o/${st.org_slug}`} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
-                  </p>
-                  {st.text && <p className="tenon-caption tn-custom-faint">{st.text}</p>}
-                </li>
-              ))}
-            </ul>
+            <>
+              {tickError && <Alert tone="error">{tickError}</Alert>}
+              <ul className="tn-custom-rows">
+                {steps.data.map((st) => (
+                  <li key={st.id} className="tn-custom-step">
+                    <div className="tn-custom-step-lead">
+                      <input type="checkbox" className="tn-custom-event-check" checked={false} disabled={ticking || !st.text.trim()}
+                        aria-label={`Mark done: ${st.text || 'step'}`} onChange={() => void tick(st)} />
+                    </div>
+                    <div className="tn-custom-entry">
+                      <p className="tenon-body tn-custom-steps-line">
+                        {st.due ? <DueDate due={st.due} /> : <span className="tn-custom-faint">No date</span>}
+                        {st.start_time && <span className="tenon-caption">{st.start_time}</span>}
+                        <Link to={`/o/${st.org_slug}`} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
+                      </p>
+                      {st.text && <p className="tenon-caption tn-custom-faint">{st.text}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </Column>
         {messages.error ? (

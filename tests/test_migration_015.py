@@ -42,8 +42,8 @@ def test_a_v14_database_keeps_every_row_and_contacts_start_with_no_channel(tmp_p
     migrate(conn, path)
     assert conn.execute("PRAGMA user_version").fetchone()[0] >= 15
     after = _snapshot(conn)
-    assert [r[:-1] for r in after["contacts"]] == before["contacts"]
-    assert [r[-1] for r in after["contacts"]] == [None]
+    assert [r[:-2] for r in after["contacts"]] == before["contacts"]  # 023 adds preferred_language after it
+    assert [r[-2] for r in after["contacts"]] == [None]
     for t in ("organisations", "interactions", "status_history", "search"):
         assert after[t] == before[t]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []

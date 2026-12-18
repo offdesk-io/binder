@@ -4,7 +4,7 @@ import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { Contact, ContactFields } from '../api/types'
 import { useSession } from '../app/session'
-import { channelLabel, label } from '../lib/format'
+import { channelLabel, label, languageLabel } from '../lib/format'
 import { changed, orNull, saveErrorText, text } from '../lib/forms'
 import { ConfirmDelete } from './ConfirmDelete'
 
@@ -18,6 +18,7 @@ export interface ContactFormState {
   is_primary: boolean
   relationship: string
   preferred_channel: string
+  preferred_language: string
   /** Not on the form: the Key connector toggle saves it on its own. Carried so a new person starts unstarred. */
   connector: boolean
   postal_address: string
@@ -34,6 +35,7 @@ export function contactForm(c?: Contact): ContactFormState {
     is_primary: c?.is_primary ?? false,
     relationship: text(c?.relationship),
     preferred_channel: text(c?.preferred_channel),
+    preferred_language: text(c?.preferred_language),
     connector: c?.connector ?? false,
     postal_address: text(c?.postal_address),
   }
@@ -50,6 +52,7 @@ export function contactBody(f: ContactFormState): ContactFields {
     is_primary: f.is_primary,
     relationship: f.relationship || null,
     preferred_channel: f.preferred_channel || null,
+    preferred_language: f.preferred_language || null,
     connector: f.connector,
     postal_address: orNull(f.postal_address),
   }
@@ -157,6 +160,11 @@ export function ContactForm({ open, orgId, contact, onClose, onSaved, onDeleted 
           onChange={(e) => setForm((f) => ({ ...f, preferred_channel: e.target.value }))}>
           <option value="">Not sure</option>
           {meta.channels.map((c) => <option key={c} value={c}>{channelLabel(c)}</option>)}
+        </Field>
+        <Field label="Preferred language" select value={form.preferred_language}
+          onChange={(e) => setForm((f) => ({ ...f, preferred_language: e.target.value }))}>
+          <option value="">Not sure</option>
+          {meta.languages.map((l) => <option key={l} value={l}>{languageLabel(l)}</option>)}
         </Field>
         <div className="tenon-field">
           <span className="tenon-field__label">Relationship</span>

@@ -29,6 +29,7 @@ INTERACTION_TYPES = ("call", "email", "meeting", "message", "note")
 STEP_TYPES = ("call", "email", "meeting", "message")  # a planned step is never a note; a logged interaction may be
 RELATIONSHIPS = ("cold", "warm", "strong")  # a contact's relationship may also be null
 CHANNELS = ("whatsapp", "email", "linkedin", "phone")  # how a contact wants to be reached, or null
+LANGUAGES = ("pt", "en", "fr")  # the language a contact is written to in (Portuguese, English, French), or null
 # An organisation's sector, or null. What they do in their own words goes in its `summary`.
 SECTORS = ("manufacturing", "consulting", "technology", "retail_ecommerce", "healthcare",
            "construction_installations", "finance")

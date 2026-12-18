@@ -255,11 +255,13 @@ async def test_add_and_edit_a_contact(server, direct, acme):
     cy = [c for c in direct.get("/api/orgs/%d/contacts" % acme["org"]["id"]).json() if c["name"] == "Cy Example"][0]
     assert text(r) == "Added #%d Cy Example to Acme Studio (acme-studio)." % cy["id"]
     r = await call(server, "edit_contact", {"id": cy["id"], "role": "Head of buying", "connector": True,
-                                            "preferred_channel": "whatsapp"})
+                                            "preferred_channel": "whatsapp", "preferred_language": "pt"})
     assert not r.is_error, text(r)
     cy = direct.get("/api/contacts/%d" % cy["id"]).json()
     assert cy["role"] == "Head of buying" and cy["connector"] in (True, 1) and cy["preferred_channel"] == "whatsapp"
+    assert cy["preferred_language"] == "pt"
     assert "prefers whatsapp" in text(await call(server, "org", {"slug": "acme-studio"}))
+    assert "writes in pt" in text(await call(server, "org", {"slug": "acme-studio"}))
     r = await call(server, "edit_contact", {"id": cy["id"], "preferred_channel": None})
     assert not r.is_error, text(r)
     assert direct.get("/api/contacts/%d" % cy["id"]).json()["preferred_channel"] is None

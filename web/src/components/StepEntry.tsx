@@ -1,5 +1,5 @@
 import { Button } from '@tiagopedras/tenon'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { typeColour } from '../lib/colour'
 import { day, label } from '../lib/format'
@@ -32,6 +32,9 @@ interface Props {
   doneLabel?: string
   onEdit?: () => void
   editLabel?: string
+  /** Drops (deletes) a next step. The first click on Drop asks, the second one calls this. Left out, there is no Drop. */
+  onDrop?: () => void
+  dropLabel?: string
   /** Makes the whole card a click target, through the organisation's name, which becomes a button stretched over the
    * card (so a screen reader finds a button, and the tick inside the card is still a checkbox). Needs `org`. */
   onClick?: () => void
@@ -49,7 +52,8 @@ interface Props {
 /** One step, planned or logged, as the Next steps list, the Timeline and the contact page show it: a column for the
  * tick (empty on a past step, so the two line up), then the type, date, time, people, meta and Edit on one line, and
  * the text under it. */
-export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onClick, overdue, compact, className, openKey }: Props) {
+export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onDrop, dropLabel, onClick, overdue, compact, className, openKey }: Props) {
+  const [dropAsked, setDropAsked] = useState(false)
   const line = [people.length > 0 ? people.join(', ') : '', meta ?? ''].filter(Boolean).join(' · ')
   const tag = ownTag ?? (type ? <ColourTag colour={typeColour(type)}>{label(type)}</ColourTag> : null)
   const tick = kind === 'next' && onDone && (
@@ -91,6 +95,13 @@ export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, 
           {onEdit && (
             <Button size="sm" variant="ghost" aria-label={editLabel} onClick={(e) => { e.stopPropagation(); onEdit() }}>Edit</Button>
           )}
+          {onDrop && (dropAsked ? (
+            <Button size="sm" variant="destructive" aria-label={`Confirm drop: ${dropLabel ?? 'step'}`}
+              onClick={(e) => { e.stopPropagation(); onDrop() }}>Drop this step</Button>
+          ) : (
+            <Button size="sm" variant="danger" aria-label={`Drop step: ${dropLabel ?? 'step'}`}
+              onClick={(e) => { e.stopPropagation(); setDropAsked(true) }}>Drop</Button>
+          ))}
         </div>
         {text && <p className="tenon-body tn-custom-body">{text}</p>}
         {next && (

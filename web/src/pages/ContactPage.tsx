@@ -3,7 +3,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
-import type { Contact } from '../api/types'
+import type { Contact, Step } from '../api/types'
 import { ContactForm } from '../components/ContactForm'
 import { Loading } from '../components/Loading'
 import { StepModal } from '../components/StepModal'
@@ -13,7 +13,7 @@ import { Star } from '../components/Star'
 import { StepEntry } from '../components/StepEntry'
 import { useSession } from '../app/session'
 import { relationshipTone } from '../lib/colour'
-import { channelLabel, clock, label, safeHref } from '../lib/format'
+import { channelLabel, clock, label, languageLabel, safeHref, timeSpan } from '../lib/format'
 import { saveErrorText } from '../lib/forms'
 import { ownerName } from '../lib/owners'
 import { useApi } from '../lib/useApi'
@@ -27,6 +27,12 @@ export function ContactPage() {
   return <ContactView key={contact.data.id} c={contact.data} setContact={contact.setData} />
 }
 
+/** What they prefer, as one line: the channel, then the language, either of them or neither. */
+function prefers(c: Contact): string | null {
+  return [c.preferred_channel && channelLabel(c.preferred_channel), c.preferred_language && languageLabel(c.preferred_language)]
+    .filter(Boolean).join(', ') || null
+}
+
 function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) => void }) {
   const navigate = useNavigate()
   const { meta } = useSession()
@@ -34,6 +40,8 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
   const people = useApi(() => api.contacts(c.org_id), [c.org_id])
   const suggestions = useApi(() => api.orgSuggestions(c.org_id), [c.org_id])
   const messages = suggestions.data?.filter((m) => m.contact_id === c.id)
+  const org = useApi(() => api.orgBySlug(c.org_slug), [c.org_slug])
+  const [ticking, setTicking] = useState(false)
   const [editing, setEditing] = useState(false)
   const [logging, setLogging] = useState(false)
   const [starring, setStarring] = useState(false)
@@ -54,6 +62,26 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
     }
   }
 
+  /** The organisation's open steps that name this person. */
+  const planned = (org.data?.steps ?? []).filter((s) => s.contact_ids.includes(c.id))
+
+  /** A tick logs the step with this person on it, so the planned list and what was logged both load again. A 409
+   * means the step changed since it was listed, and the reload shows it. */
+  async function tick(s: Step) {
+    if (ticking) return
+    setTicking(true)
+    setNotice(undefined)
+    try {
+      await api.stepDone(s.id, { updated_at: s.updated_at })
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 409)) setNotice(saveErrorText(e))
+    } finally {
+      setTicking(false)
+      org.reload()
+      history.reload()
+    }
+  }
+
   const linkedin = safeHref(c.linkedin_url)
   const names = new Map((people.data ?? []).map((p) => [p.id, p.name]))
   const details: [string, ReactNode][] = (
@@ -61,7 +89,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
       ['Email', c.email && <a href={`mailto:${c.email}`}>{c.email}</a>],
       ['Phone', c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>],
       ['LinkedIn', c.linkedin_url && (linkedin ? <a href={linkedin} target="_blank" rel="noreferrer">Profile</a> : c.linkedin_url)],
-      ['Prefers', c.preferred_channel && channelLabel(c.preferred_channel)],
+      ['Prefers', prefers(c)],
       ['Relationship', c.relationship && <Tag tone={relationshipTone(c.relationship)}>{label(c.relationship)}</Tag>],
       ['Talk to', c.is_primary && 'Yes, the one to talk to'],
       ['Postal address', c.postal_address && <span className="tn-custom-address">{c.postal_address}</span>],
@@ -106,6 +134,26 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
                   <li key={m.id}><SuggestedMessage message={m} onChanged={() => { suggestions.reload(); history.reload() }} /></li>
                 ))}
               </ul>
+            </Column>
+          )}
+          {planned.length > 0 && (
+            <Column titleAs="h2" title={`Planned with ${c.name}`}>
+              <ol className="tn-custom-rows" aria-label="Planned steps">
+                {planned.map((s) => (
+                  <li key={s.id}>
+                    <StepEntry
+                      kind="next" type={s.type} at={s.due}
+                      time={s.start_time ? timeSpan(s.start_time, s.duration_minutes) : undefined}
+                      meta="Planned"
+                      people={s.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
+                      text={s.text || <span className="tn-custom-faint">No words yet</span>}
+                      onDone={() => void tick(s)}
+                      doneDisabled={ticking || !s.text.trim()}
+                      doneLabel={`Mark done: ${s.text || 'step'}`}
+                    />
+                  </li>
+                ))}
+              </ol>
             </Column>
           )}
           <Column titleAs="h2" title={`With ${c.name}`}>

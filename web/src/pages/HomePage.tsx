@@ -75,6 +75,10 @@ export function HomePage() {
   const orgItems = attention.data?.filter((a): a is OrgAttention => 'org' in a)
   const personItems = attention.data?.filter((a): a is PersonAttention => 'contact' in a)
   const overdue = orgItems?.filter((a) => a.reasons.includes('overdue')).length ?? 0
+  const msgs = messages.data ?? []
+  const hasMessages = !!messages.error || msgs.length > 0
+  const col = hasMessages ? 'tn-custom-col-quarter' : 'tn-col-4'
+  const quarter = 'tn-custom-col-quarter'
   const figures = orgs.data && attention.data ? headline(orgs.data, meta.open_lead_statuses, overdue, attention.data.length) : undefined
   return (
     <div className="tn-stack">
@@ -95,19 +99,31 @@ export function HomePage() {
         </section>
       )}
       <Trends trends={trends} period={period} onPeriod={choosePeriod} />
-      {messages.error ? (
-        <Alert tone="error">{messages.error.message}</Alert>
-      ) : messages.data && messages.data.length > 0 && (
-        <Column titleAs="h2" title="Costs one message, already written" count={messages.data.length}>
-          <ul className="tn-custom-rows" aria-label="Suggested messages">
-            {messages.data.map((m) => (
-              <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
-            ))}
-          </ul>
-        </Column>
-      )}
       <div className="tn-grid tn-custom-split">
-        <Column className="tn-col-4" titleAs="h2" title="Needs attention" count={attention.data?.length}>
+        <Column className={col} titleAs="h2" title="Recent activity">
+          {activity.error ? (
+            <Alert tone="error">{activity.error.message}</Alert>
+          ) : !activity.data ? (
+            <Loading />
+          ) : activity.data.length === 0 ? (
+            <ColumnEmpty>Nothing has happened yet.</ColumnEmpty>
+          ) : (
+            <ul className="tn-custom-rows">
+              {activity.data.map((a) => (
+                <li key={`${a.kind}${a.id}`}>
+                  <p className="tenon-body">
+                    <ColourDot colour={a.kind === 'status' ? stageColour(a.to_status ?? '') : typeColour(a.type ?? '')} />{' '}
+                    <Link to={`/o/${a.org_slug}${a.kind === 'interaction' ? `#i-${a.id}` : ''}`}>{a.org_name}</Link>
+                    <span className="tn-custom-faint" aria-hidden="true"> · </span>
+                    <span>{what(a)}</span>
+                  </p>
+                  <div className="tenon-caption tn-custom-faint">{ownerName(meta.owners, a.by_email)} · {ago(a.at)}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Column>
+        <Column className={col} titleAs="h2" title="Needs attention" count={attention.data?.length}>
           {attention.error ? (
             <Alert tone="error">{attention.error.message}</Alert>
           ) : !attention.data ? (
@@ -132,7 +148,7 @@ export function HomePage() {
             </>
           )}
         </Column>
-        <Column className="tn-col-4" titleAs="h2" title="Next steps">
+        <Column className={col} titleAs="h2" title="Next steps">
           {steps.error ? (
             <Alert tone="error">{steps.error.message}</Alert>
           ) : !steps.data ? (
@@ -154,29 +170,19 @@ export function HomePage() {
             </ul>
           )}
         </Column>
-        <Column className="tn-col-4" titleAs="h2" title="Recent activity">
-          {activity.error ? (
-            <Alert tone="error">{activity.error.message}</Alert>
-          ) : !activity.data ? (
-            <Loading />
-          ) : activity.data.length === 0 ? (
-            <ColumnEmpty>Nothing has happened yet.</ColumnEmpty>
-          ) : (
-            <ul className="tn-custom-rows">
-              {activity.data.map((a) => (
-                <li key={`${a.kind}${a.id}`}>
-                  <p className="tenon-body">
-                    <ColourDot colour={a.kind === 'status' ? stageColour(a.to_status ?? '') : typeColour(a.type ?? '')} />{' '}
-                    <Link to={`/o/${a.org_slug}${a.kind === 'interaction' ? `#i-${a.id}` : ''}`}>{a.org_name}</Link>
-                    <span className="tn-custom-faint" aria-hidden="true"> · </span>
-                    <span>{what(a)}</span>
-                  </p>
-                  <div className="tenon-caption tn-custom-faint">{ownerName(meta.owners, a.by_email)} · {ago(a.at)}</div>
-                </li>
+        {messages.error ? (
+          <Column className={quarter} titleAs="h2" title="Costs one message, already written">
+            <Alert tone="error">{messages.error.message}</Alert>
+          </Column>
+        ) : hasMessages && (
+          <Column className={quarter} titleAs="h2" title="Costs one message, already written" count={msgs.length}>
+            <ul className="tn-custom-rows" aria-label="Suggested messages">
+              {msgs.map((m) => (
+                <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
               ))}
             </ul>
-          )}
-        </Column>
+          </Column>
+        )}
       </div>
       <OrgDrawer
         slug={drawer.slug}

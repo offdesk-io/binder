@@ -166,6 +166,9 @@ a.tenon-button:hover { text-decoration: none; }
 
 /* Two grid columns, the first wider, with their tops aligned. */
 .tn-custom-split { align-items: start; }
+/* Four equal columns (Tenon's grid has no span 3): stacked on a phone, 2 x 2 from 768px, one row from 1200px. */
+@media (min-width: 768px) { .tn-grid > .tn-custom-col-quarter { grid-column: span 6; } }
+@media (min-width: 1200px) { .tn-grid > .tn-custom-col-quarter { grid-column: span 3; } }
 
 /* Partners & referrers: each group's name with its add button at the far end. */
 .tn-custom-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tenon-dimension-100); }

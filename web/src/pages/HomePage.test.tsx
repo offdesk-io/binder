@@ -165,7 +165,7 @@ const step = (o: Partial<UpcomingStep> = {}): UpcomingStep => ({
   id: 1, type: 'call', text: 'Ring about rates', due: '2000-01-01', start_time: null, duration_minutes: null, org_id: 1, org_name: 'Acme', org_slug: 'acme', overdue: true, ...o,
 })
 
-test('Next steps sits between Needs attention and Recent activity, and lists the steps as the server ordered them', async () => {
+test('Next steps follows Recent activity and Needs attention, and lists the steps as the server ordered them', async () => {
   stubFetch({
     ...NO_TRENDS,
     'GET /api/orgs': () => [],
@@ -182,7 +182,7 @@ test('Next steps sits between Needs attention and Recent activity, and lists the
   const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
   const at = heads.findIndex((h) => h?.startsWith('Next steps'))
   expect(heads[at - 1]).toMatch(/^Needs attention/)
-  expect(heads[at + 1]).toMatch(/^Recent activity/)
+  expect(heads[at - 2]).toMatch(/^Recent activity/)
   const rows = screen.getAllByRole('link', { name: /^(Acme|Bolt|Cobalt)$/ }).map((l) => l.textContent)
   expect(rows).toEqual(['Acme', 'Bolt', 'Cobalt'])
   expect(screen.getByText('1 Jan 2000')).toBeInTheDocument()
@@ -239,4 +239,19 @@ test('with no suggested messages the group is not drawn', async () => {
   renderApp(<HomePage />)
   expect(await screen.findByText('Nothing needs you today.')).toBeInTheDocument()
   expect(screen.queryByText(/Costs one message/)).toBeNull()
+})
+
+test('the suggested messages column comes after Next steps, in the same row', async () => {
+  stubFetch({
+    ...NO_TRENDS,
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => [],
+    'GET /api/suggestions?limit=100': () => [suggestion({ org_name: 'Bolt', org_slug: 'bolt' })],
+  })
+  renderApp(<HomePage />)
+  await screen.findByRole('heading', { name: /Costs one message, already written/ })
+  const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent ?? '')
+  const order = ['Recent activity', 'Needs attention', 'Next steps', 'Costs one message'].map((t) => heads.findIndex((h) => h.startsWith(t)))
+  expect(order.every((i) => i >= 0)).toBe(true)
+  expect(order).toEqual([...order].sort((a, b) => a - b))
 })

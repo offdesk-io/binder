@@ -1,4 +1,5 @@
-import { Alert, Button, Drawer } from '@tiagopedras/tenon'
+import { Button, Drawer } from '@tiagopedras/tenon'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { api } from '../api/endpoints'
 import type { Org } from '../api/types'
 import { OrgDetail } from '../pages/org/OrgDetail'
@@ -36,7 +37,7 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
     <Drawer open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">
       {org.error && !org.data ? (
         <div className="tn-stack">
-          <Alert tone="error" title="Could not open this record">{org.error.message}</Alert>
+          <Alert variant="destructive"><AlertTitle>Could not open this record</AlertTitle><AlertDescription>{org.error.message}</AlertDescription></Alert>
           <Button size="sm" variant="secondary" onClick={org.reload}>Retry</Button>
         </div>
       ) : !org.data ? (

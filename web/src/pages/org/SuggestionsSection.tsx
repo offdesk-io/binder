@@ -1,4 +1,4 @@
-import { Alert } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { Suggestion } from '../../api/types'
 import { SuggestedMessage } from '../../components/SuggestedMessage'
 import { Section } from './Section'
@@ -14,7 +14,7 @@ interface Props {
 /** The messages written for this record, above its next steps. Left out while there are none, since nothing here can be
  * added by hand. */
 export function SuggestionsSection({ messages, error, onChanged }: Props) {
-  if (error) return <Section id="suggested-messages" title="Suggested messages"><Alert tone="error">{error.message}</Alert></Section>
+  if (error) return <Section id="suggested-messages" title="Suggested messages"><Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert></Section>
   if (!messages || messages.length === 0) return null
   return (
     <Section id="suggested-messages" title="Suggested messages" count={messages.length}>

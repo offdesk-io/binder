@@ -1,4 +1,6 @@
-import { Alert, ColumnEmpty, Dropdown, type DropdownOption } from '@tiagopedras/tenon'
+import { Dropdown, type DropdownOption } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { Link } from 'react-router-dom'
 import { api, type OrgSort } from '../api/endpoints'
 import type { Org } from '../api/types'
@@ -93,11 +95,11 @@ export function ClientsPage() {
         owner={{ value: f.owner, onChange: setOwner, options: ownerOptions(all, me.email, f.owner, meta.owners) }}
         onAdd={() => add({ kind: 'client' })} />
       {orgs.error ? (
-        <Alert tone="error">{orgs.error.message}</Alert>
+        <Alert variant="destructive"><AlertDescription>{orgs.error.message}</AlertDescription></Alert>
       ) : !orgs.data ? (
         <Loading />
       ) : rows.length === 0 ? (
-        <ColumnEmpty>Nothing matches these filters.</ColumnEmpty>
+        <Empty>Nothing matches these filters.</Empty>
       ) : phone ? (
         <div className="tn-stack">{rows.map((o) => <OrgCard key={o.id} org={o} onOpen={(x) => drawer.open(x.slug)} />)}</div>
       ) : (

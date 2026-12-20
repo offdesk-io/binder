@@ -1,4 +1,6 @@
-import { Alert, Button, ColumnEmpty, Tag } from '@tiagopedras/tenon'
+import { Button, Tag } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { Contact, TimelineInteraction, TimelineItem } from '../../api/types'
@@ -41,11 +43,11 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
       action={onAdd && <Button size="sm" variant="primary" onClick={onAdd} aria-label="Add past step">Add</Button>}
     >
       {items.error ? (
-        <Alert tone="error">{items.error.message}</Alert>
+        <Alert variant="destructive"><AlertDescription>{items.error.message}</AlertDescription></Alert>
       ) : !items.data ? (
         <Loading />
       ) : items.data.length === 0 ? (
-        <ColumnEmpty boxed>Nothing logged yet.</ColumnEmpty>
+        <Empty variant="boxed">Nothing logged yet.</Empty>
       ) : (
         <>
           <ol className="tn-custom-rows">

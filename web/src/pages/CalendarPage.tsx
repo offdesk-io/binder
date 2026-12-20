@@ -1,4 +1,6 @@
-import { Alert, Button, CalendarView, ColumnEmpty, SegmentedControl } from '@tiagopedras/tenon'
+import { Button, CalendarView, SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -268,9 +270,9 @@ export function CalendarPage() {
           find={find} onFind={setFind} noun="calendar"
           owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data ?? [], me.email, owner, meta.owners) }}
           onAdd={() => setPicking(true)} />
-        {failed && <Alert tone="error">{failed}</Alert>}
+        {failed && <Alert variant="destructive"><AlertDescription>{failed}</AlertDescription></Alert>}
         {feed.error ? (
-          <Alert tone="error">{feed.error.message}</Alert>
+          <Alert variant="destructive"><AlertDescription>{feed.error.message}</AlertDescription></Alert>
         ) : (
           <div className={undated.length > 0 ? 'tn-custom-calbody tn-custom-calbody--aside' : 'tn-custom-calbody'}>
             <div className="tn-stack tn-custom-calmain">
@@ -297,7 +299,7 @@ export function CalendarPage() {
                 <Loading />
               ) : (
                 items.length === 0 && (
-                  <ColumnEmpty>{owner || find.trim() ? 'Nothing matches these filters this month.' : NOTHING[showing]}</ColumnEmpty>
+                  <Empty>{owner || find.trim() ? 'Nothing matches these filters this month.' : NOTHING[showing]}</Empty>
                 )
               )}
             </div>

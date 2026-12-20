@@ -1,4 +1,6 @@
-import { Alert, ColumnEmpty, Input } from '@tiagopedras/tenon'
+import { Input } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
@@ -109,7 +111,7 @@ function ThanksLine({ year, item, onSaved }: LineProps) {
       </label>
       <Input aria-label={`Note for ${p.name}`} placeholder="Note" value={note} maxLength={2000}
         onChange={(e) => setNote(e.target.value)} onBlur={() => leave('note', note)} />
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
     </li>
   )
 }
@@ -127,10 +129,10 @@ export function ThanksView({ year }: { year: number }) {
     list.setData((prev) => (prev ?? []).map((r) => (r.person.id === contactId ? { ...r, thanks: t } : r)))
   }
 
-  if (list.error) return <Alert tone="error">{list.error.message}</Alert>
+  if (list.error) return <Alert variant="destructive"><AlertDescription>{list.error.message}</AlertDescription></Alert>
   if (!list.data) return <Loading />
   if (items.length === 0) {
-    return <ColumnEmpty>No key people yet. Star someone as a key connector on their page, or add a referrer.</ColumnEmpty>
+    return <Empty>No key people yet. Star someone as a key connector on their page, or add a referrer.</Empty>
   }
   return (
     <div className="tn-stack">

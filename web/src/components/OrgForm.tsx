@@ -1,4 +1,5 @@
-import { Alert, Button, DrawerSection, Dropdown, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Button, DrawerSection, Dropdown, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -314,7 +315,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
       }
     >
       <form id="org-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
-        {error && <Alert tone="error">{error}</Alert>}
+        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         {!base && (
           <div className="tenon-field">
             <span className="tenon-field__label">Company or person</span>

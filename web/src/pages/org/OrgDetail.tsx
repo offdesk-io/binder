@@ -1,4 +1,6 @@
-import { Alert, Button, ColumnEmpty, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
+import { Button, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
+import { Alert, AlertDescription, AlertActions } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -211,7 +213,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           </DrawerFieldRow>
         </>
       )}
-      {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <ColumnEmpty>No summary yet.</ColumnEmpty>}
+      {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <Empty>No summary yet.</Empty>}
       <dl className="tn-custom-facts">
         {facts(org, frame === 'drawer').map(([k, v]) => (
           <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
@@ -264,10 +266,13 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           ) : (
             toolsSlot && createPortal(tools, toolsSlot)
           )}
-          {(notice ?? refreshError) && <Alert tone="error">{notice ?? `Could not refresh: ${refreshError}`}</Alert>}
+          {(notice ?? refreshError) && <Alert variant="destructive"><AlertDescription>{notice ?? `Could not refresh: ${refreshError}`}</AlertDescription></Alert>}
           {moved && (
-            <Alert tone="warning" actions={<Button size="sm" variant="secondary" onClick={() => setMoved(undefined)}>Dismiss</Button>}>
-              {moved}
+            <Alert variant="warning">
+              <AlertDescription>{moved}</AlertDescription>
+              <AlertActions>
+                <Button size="sm" variant="secondary" onClick={() => setMoved(undefined)}>Dismiss</Button>
+              </AlertActions>
             </Alert>
           )}
           <DrawerField label="Kind">
@@ -336,7 +341,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             </div>
           </div>
           {caption}
-          {(notice ?? refreshError) && <Alert tone="error">{notice ?? `Could not refresh this page: ${refreshError}`}</Alert>}
+          {(notice ?? refreshError) && <Alert variant="destructive"><AlertDescription>{notice ?? `Could not refresh this page: ${refreshError}`}</AlertDescription></Alert>}
         </header>
 
         <div className="tn-grid tn-custom-split">

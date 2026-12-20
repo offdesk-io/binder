@@ -1,4 +1,6 @@
-import { Alert, ColumnEmpty, Spinner, Tag } from '@tiagopedras/tenon'
+import { Spinner, Tag } from '@tiagopedras/tenon'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useEffect } from 'react'
 import { api } from '../../api/endpoints'
 import type { BenchTask } from '../../api/types'
@@ -72,15 +74,18 @@ export function WorkSection({ orgId, slug, noun = 'organisation', reloadMs = WOR
   return (
     <Section id="work" title="Work">
       {work.error && !work.data ? (
-        <Alert tone="error">{work.error.message}</Alert>
+        <Alert variant="destructive"><AlertDescription>{work.error.message}</AlertDescription></Alert>
       ) : !work.data ? (
         <Loading />
       ) : (
         <div className="tn-stack">
           {error && (
-            <Alert tone="warning" title="Could not read Bench">
-              {error}
-              {readAt && <> Showing what was read at {clock(readAt)}.</>}
+            <Alert variant="warning">
+              <AlertTitle>Could not read Bench</AlertTitle>
+              <AlertDescription>
+                {error}
+                {readAt && <> Showing what was read at {clock(readAt)}.</>}
+              </AlertDescription>
             </Alert>
           )}
           {tasks.length === 0 && !error && !readAt && (
@@ -90,9 +95,9 @@ export function WorkSection({ orgId, slug, noun = 'organisation', reloadMs = WOR
             </p>
           )}
           {tasks.length === 0 && !error && readAt && (
-            <ColumnEmpty>
+            <Empty>
               No Bench tasks are tagged with this {noun} yet. Add <code className="tenon-code">[lead:: {slug}]</code> to a task in Bench to link it.
-            </ColumnEmpty>
+            </Empty>
           )}
           {open.length > 0 && (
             <ul className="tn-custom-tight">

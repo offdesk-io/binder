@@ -53,4 +53,8 @@ function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) 
   return <div data-slot="alert-description" className={cn('text-body-sm leading-relaxed text-muted-foreground', className)} {...props} />
 }
 
-export { Alert, AlertTitle, AlertDescription }
+function AlertActions({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div data-slot="alert-actions" className={cn('mt-1 flex flex-wrap gap-2', className)} {...props} />
+}
+
+export { Alert, AlertTitle, AlertDescription, AlertActions }

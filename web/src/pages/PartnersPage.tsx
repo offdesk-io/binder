@@ -1,4 +1,6 @@
-import { Alert, ColumnEmpty, SegmentedControl } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -107,7 +109,7 @@ export function PartnersPage() {
   const add = useNewOrg(created)
 
   const error = partners.orgs.error ?? referrers.orgs.error
-  if (error) return <Alert tone="error">{error.message}</Alert>
+  if (error) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>
   if (!partners.orgs.data || !referrers.orgs.data) return <Loading />
   const g = groups.find((x) => x.kind === kind) ?? partners
   const filtering = owner !== '' || find.trim() !== ''
@@ -135,9 +137,9 @@ export function PartnersPage() {
             <div className="tn-custom-group-head">
               <h2 id={`group-${g.kind}`} className="tn-custom-group-title">{title}</h2>
             </div>
-            {g.moveError && <Alert tone="error">{g.moveError}</Alert>}
+            {g.moveError && <Alert variant="destructive"><AlertDescription>{g.moveError}</AlertDescription></Alert>}
             {byStage.every((s) => s.orgs.length === 0) ? (
-              <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : `No ${noun} yet.`}</ColumnEmpty>
+              <Empty>{filtering ? 'Nothing matches these filters.' : `No ${noun} yet.`}</Empty>
             ) : view === 'board' ? (
               <PipelineColumns stages={byStage} noun={noun} adds={one} title={`${title} by stage`} columnTitleAs="h3"
                 onOpen={(o) => drawer.open(o.slug)} onMove={g.move}

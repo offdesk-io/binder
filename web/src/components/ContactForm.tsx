@@ -1,4 +1,5 @@
-import { Alert, Button, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Button, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -147,7 +148,7 @@ export function ContactForm({ open, orgId, contact, onClose, onSaved, onDeleted 
       }
     >
       <form id="contact-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
-        {error && <Alert tone="error">{error}</Alert>}
+        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
         <Field label="Role" value={form.role} onChange={set('role')} />
         <Field label="Email" type="email" value={form.email} onChange={set('email')} />

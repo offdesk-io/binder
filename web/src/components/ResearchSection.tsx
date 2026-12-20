@@ -1,4 +1,6 @@
-import { Alert, Button, ColumnEmpty, Spinner } from '@tiagopedras/tenon'
+import { Button, Spinner } from '@tiagopedras/tenon'
+import { Alert, AlertTitle, AlertDescription, AlertActions } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -93,9 +95,9 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
         </Button>
       )}
     >
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       {runs.error && !runs.data ? (
-        <Alert tone="error">{runs.error.message}</Alert>
+        <Alert variant="destructive"><AlertDescription>{runs.error.message}</AlertDescription></Alert>
       ) : !runs.data ? (
         <Loading />
       ) : (
@@ -107,21 +109,23 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
             </p>
           )}
           {latest?.status === 'failed' && (
-            <Alert
-              tone="error"
-              title="The last research run failed"
-              actions={meta.ai && <Button size="sm" variant="secondary" disabled={starting} onClick={() => void start()}>Retry</Button>}
-            >
-              {latest.error}
+            <Alert variant="destructive">
+              <AlertTitle>The last research run failed</AlertTitle>
+              <AlertDescription>{latest.error}</AlertDescription>
+              {meta.ai && (
+                <AlertActions>
+                  <Button size="sm" variant="secondary" disabled={starting} onClick={() => void start()}>Retry</Button>
+                </AlertActions>
+              )}
             </Alert>
           )}
           {shown?.brief ? (
             <BriefView run={shown} orgId={orgId} people={people} />
           ) : (
             !running && latest?.status !== 'failed' && (
-              <ColumnEmpty boxed>
+              <Empty variant="boxed">
                 {meta.ai ? 'No research yet. It searches the web and writes a brief.' : 'No research yet. AI is not set up on this server.'}
-              </ColumnEmpty>
+              </Empty>
             )
           )}
           {list.length > 1 && (

@@ -455,7 +455,7 @@ a.tenon-button:hover { text-decoration: none; }
   display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto minmax(0, 2fr);
   align-items: center; gap: var(--tenon-dimension-100);
 }
-.tn-custom-thanks-line > .tenon-alert { grid-column: 1 / -1; }
+.tn-custom-thanks-line > [data-slot="alert"] { grid-column: 1 / -1; }
 @media (max-width: 767px) {
   .tn-custom-thanks-line { grid-template-columns: minmax(0, 1fr); }
 }

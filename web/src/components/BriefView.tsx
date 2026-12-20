@@ -1,4 +1,5 @@
-import { Alert, Button, Tag } from '@tiagopedras/tenon'
+import { Button, Tag } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
@@ -81,7 +82,7 @@ export function BriefView({ run, orgId, people }: Props) {
       )}
       {b.people.length > 0 && (
         <Part title="People">
-          {error && <Alert tone="error">{error}</Alert>}
+          {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
           <ul className="tn-custom-people-list">
             {b.people.map((p, i) => {
               const c = knownAs(p, known)

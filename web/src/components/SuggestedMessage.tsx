@@ -1,4 +1,5 @@
-import { Alert, Button } from '@tiagopedras/tenon'
+import { Button } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -59,7 +60,7 @@ export function SuggestedMessage({ message: m, showOrg, onChanged }: Props) {
       )}
       <blockquote className="tenon-body tn-custom-message-text">{m.text}</blockquote>
       {m.draft && <p className="tenon-caption tn-custom-faint">Draft, read it before sending.</p>}
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       <div className="tn-cluster">
         <Button size="sm" variant="secondary" onClick={() => void copy()} aria-label={`Copy the message${showOrg ? ` for ${m.org_name}` : ''}`}>
           {copied ? 'Copied' : 'Copy'}

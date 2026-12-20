@@ -1,4 +1,6 @@
-import { Alert, Button, ColumnEmpty } from '@tiagopedras/tenon'
+import { Button } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
@@ -43,9 +45,9 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
 
   return (
     <Section id="next-steps" title="Next steps" action={<Button size="sm" variant="primary" onClick={onAdd} aria-label="Add next step">Add</Button>}>
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       {org.steps.length === 0 ? (
-        <ColumnEmpty boxed>No next steps.</ColumnEmpty>
+        <Empty variant="boxed">No next steps.</Empty>
       ) : (
         <ol className="tn-custom-rows" aria-label="Next steps">
           {org.steps.map((s, n) => (

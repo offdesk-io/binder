@@ -1,4 +1,4 @@
-import { Alert } from '@tiagopedras/tenon'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { createContext, useContext, type ReactNode } from 'react'
 import { api } from '../api/endpoints'
 import type { Meta, Who } from '../api/types'
@@ -15,7 +15,7 @@ export const SessionContext = createContext<Session | null>(null)
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const s = useApi(() => Promise.all([api.meta(), api.whoami()]).then(([meta, me]) => ({ meta, me })), [])
-  if (s.error) return <Alert tone="error" title="Binder did not load">{s.error.message}</Alert>
+  if (s.error) return <Alert variant="destructive"><AlertTitle>Binder did not load</AlertTitle><AlertDescription>{s.error.message}</AlertDescription></Alert>
   if (!s.data) return <Loading />
   return <SessionContext.Provider value={s.data}>{children}</SessionContext.Provider>
 }

@@ -1,4 +1,4 @@
-import { ColumnEmpty } from '@tiagopedras/tenon'
+import { Empty } from '@/components/ui/empty'
 import { Link } from 'react-router-dom'
 import type { Org } from '../../api/types'
 import { StatusTag } from '../../components/StatusTag'
@@ -10,7 +10,7 @@ export function IntroducedSection({ org }: { org: Org }) {
   return (
     <Section id="introduced" title="Introduced" count={org.introduced.length}>
       {org.introduced.length === 0 ? (
-        <ColumnEmpty>Nobody introduced yet.</ColumnEmpty>
+        <Empty>Nobody introduced yet.</Empty>
       ) : (
         <ul className="tn-custom-rows">
           {org.introduced.map((i) => (

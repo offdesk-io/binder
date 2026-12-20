@@ -1,4 +1,5 @@
-import { Alert, SegmentedControl } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { Trends as TrendsData } from '../api/types'
 import { useSession } from '../app/session'
 import { label } from '../lib/format'
@@ -25,7 +26,7 @@ export function Trends({ trends, period, onPeriod }: Props) {
     <section className="tn-stack" aria-label="Trends" data-testid="trends">
       <SegmentedControl className="tn-custom-periods" aria-label="Period" options={OPTIONS} value={period} onChange={onPeriod} />
       {trends.error ? (
-        <Alert tone="error">{trends.error.message}</Alert>
+        <Alert variant="destructive"><AlertDescription>{trends.error.message}</AlertDescription></Alert>
       ) : !d ? (
         <Loading />
       ) : (

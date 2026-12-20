@@ -1,4 +1,6 @@
-import { Alert, Button, ColumnEmpty, Tag } from '@tiagopedras/tenon'
+import { Button, Tag } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Contact } from '../../api/types'
@@ -25,11 +27,11 @@ export function PeopleSection({ orgId, contacts, onChanged }: { orgId: number; c
         action={<Button size="sm" variant="secondary" onClick={() => setEditing('new')}>Add person</Button>}
       >
         {contacts.error ? (
-          <Alert tone="error">{contacts.error.message}</Alert>
+          <Alert variant="destructive"><AlertDescription>{contacts.error.message}</AlertDescription></Alert>
         ) : !contacts.data ? (
           <Loading />
         ) : contacts.data.length === 0 ? (
-          <ColumnEmpty>No one yet. Add the people you talk to.</ColumnEmpty>
+          <Empty>No one yet. Add the people you talk to.</Empty>
         ) : (
           <ul className="tn-custom-rows tn-custom-people">
             {contacts.data.map((c) => (

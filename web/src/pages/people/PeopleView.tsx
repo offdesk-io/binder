@@ -1,4 +1,6 @@
-import { Alert, Card, ColumnEmpty } from '@tiagopedras/tenon'
+import { Card } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/endpoints'
 import type { KeyPerson, Org } from '../../api/types'
@@ -46,16 +48,16 @@ export function PeopleView({ find, owner = '', orgs, orgsError }: { find: string
   const phone = useIsPhone()
   const people = useApi(() => api.people(), [])
 
-  if (people.error) return <Alert tone="error">{people.error.message}</Alert>
+  if (people.error) return <Alert variant="destructive"><AlertDescription>{people.error.message}</AlertDescription></Alert>
   // A person is read against their organisation's owner, so with an owner chosen the organisations are waited for.
-  if (owner && orgsError) return <Alert tone="error">{orgsError.message}</Alert>
+  if (owner && orgsError) return <Alert variant="destructive"><AlertDescription>{orgsError.message}</AlertDescription></Alert>
   if (!people.data || (owner && !orgs)) return <Loading />
   const rows = peopleByOwner(people.data, orgs ?? [], owner).filter((p) => matchesPerson(p, find))
   if (rows.length === 0) {
     return (
-      <ColumnEmpty>
+      <Empty>
         {find.trim() || owner ? 'Nobody matches this filter.' : 'No key people yet. Star someone as a key connector on their page, or add a referrer.'}
-      </ColumnEmpty>
+      </Empty>
     )
   }
   if (phone) {

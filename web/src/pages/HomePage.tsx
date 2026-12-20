@@ -1,4 +1,6 @@
-import { Alert, Card, Column, ColumnEmpty, Stat, Tag } from '@tiagopedras/tenon'
+import { Card, Column, Stat, Tag } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
@@ -84,7 +86,7 @@ export function HomePage() {
     <div className="tn-stack">
       <h1 className="tn-custom-sr-only">Home</h1>
       {orgs.error ? (
-        <Alert tone="error">{orgs.error.message}</Alert>
+        <Alert variant="destructive"><AlertDescription>{orgs.error.message}</AlertDescription></Alert>
       ) : !figures ? (
         <Loading />
       ) : (
@@ -102,11 +104,11 @@ export function HomePage() {
       <div className="tn-grid tn-custom-split">
         <Column className={col} titleAs="h2" title="Recent activity">
           {activity.error ? (
-            <Alert tone="error">{activity.error.message}</Alert>
+            <Alert variant="destructive"><AlertDescription>{activity.error.message}</AlertDescription></Alert>
           ) : !activity.data ? (
             <Loading />
           ) : activity.data.length === 0 ? (
-            <ColumnEmpty>Nothing has happened yet.</ColumnEmpty>
+            <Empty>Nothing has happened yet.</Empty>
           ) : (
             <ul className="tn-custom-rows">
               {activity.data.map((a) => (
@@ -125,11 +127,11 @@ export function HomePage() {
         </Column>
         <Column className={col} titleAs="h2" title="Needs attention" count={attention.data?.length}>
           {attention.error ? (
-            <Alert tone="error">{attention.error.message}</Alert>
+            <Alert variant="destructive"><AlertDescription>{attention.error.message}</AlertDescription></Alert>
           ) : !attention.data ? (
             <Loading />
           ) : attention.data.length === 0 ? (
-            <ColumnEmpty boxed>Nothing needs you today.</ColumnEmpty>
+            <Empty variant="boxed">Nothing needs you today.</Empty>
           ) : (
             <>
               {orgItems?.map((a) => (
@@ -150,11 +152,11 @@ export function HomePage() {
         </Column>
         <Column className={col} titleAs="h2" title="Next steps">
           {steps.error ? (
-            <Alert tone="error">{steps.error.message}</Alert>
+            <Alert variant="destructive"><AlertDescription>{steps.error.message}</AlertDescription></Alert>
           ) : !steps.data ? (
             <Loading />
           ) : steps.data.length === 0 ? (
-            <ColumnEmpty>No steps planned.</ColumnEmpty>
+            <Empty>No steps planned.</Empty>
           ) : (
             <ul className="tn-custom-rows">
               {steps.data.map((st) => (
@@ -172,7 +174,7 @@ export function HomePage() {
         </Column>
         {messages.error ? (
           <Column className={quarter} titleAs="h2" title="Costs one message, already written">
-            <Alert tone="error">{messages.error.message}</Alert>
+            <Alert variant="destructive"><AlertDescription>{messages.error.message}</AlertDescription></Alert>
           </Column>
         ) : hasMessages && (
           <Column className={quarter} titleAs="h2" title="Costs one message, already written" count={msgs.length}>

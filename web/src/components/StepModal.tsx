@@ -1,4 +1,5 @@
-import { Alert, Button, Field, Modal, SegmentedControl, ToggleChip } from '@tiagopedras/tenon'
+import { Button, Field, Modal, SegmentedControl, ToggleChip } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -295,7 +296,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
       }
     >
       <form id="step-form" className="tn-stack" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
-        {error && <Alert tone="error">{error}</Alert>}
+        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         {!editing && (
           <SegmentedControl
             aria-label="Kind of step"
@@ -326,7 +327,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
             )}
           </>
         )}
-        {filled && <Alert tone="info">Filled in from the pasted text. Check it, then save.</Alert>}
+        {filled && <Alert variant="info"><AlertDescription>Filled in from the pasted text. Check it, then save.</AlertDescription></Alert>}
         <div className="tenon-field">
           <span className="tenon-field__label">Type</span>
           <SegmentedControl

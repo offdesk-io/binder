@@ -1,4 +1,6 @@
-import { Alert, Button, Column, ColumnEmpty, LinkButton, Tag, ToggleChip } from '@tiagopedras/tenon'
+import { Button, Column, LinkButton, Tag, ToggleChip } from '@tiagopedras/tenon'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -22,7 +24,7 @@ export function ContactPage() {
   const id = Number(useParams().id)
   const valid = Number.isInteger(id) && id > 0
   const contact = useApi(() => (valid ? api.contact(id) : Promise.reject(new Error('Person not found'))), [id])
-  if (contact.error) return <Alert tone="error" title="Could not open this person">{contact.error.message}</Alert>
+  if (contact.error) return <Alert variant="destructive"><AlertTitle>Could not open this person</AlertTitle><AlertDescription>{contact.error.message}</AlertDescription></Alert>
   if (!contact.data) return <Loading />
   return <ContactView key={contact.data.id} c={contact.data} setContact={contact.setData} />
 }
@@ -92,13 +94,13 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
           {c.role && `${c.role} at `}
           <Link to={`/o/${c.org_slug}`}>{c.org_name}</Link>
         </p>
-        {notice && <Alert tone="error">{notice}</Alert>}
+        {notice && <Alert variant="destructive"><AlertDescription>{notice}</AlertDescription></Alert>}
       </header>
 
       <div className="tn-grid tn-custom-split">
         <div className="tn-col-8 tn-stack">
           {suggestions.error ? (
-            <Alert tone="error">{suggestions.error.message}</Alert>
+            <Alert variant="destructive"><AlertDescription>{suggestions.error.message}</AlertDescription></Alert>
           ) : messages && messages.length > 0 && (
             <Column titleAs="h2" title="Suggested messages" count={messages.length}>
               <ul className="tn-custom-rows" aria-label="Suggested messages">
@@ -110,11 +112,11 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
           )}
           <Column titleAs="h2" title={`With ${c.name}`}>
             {history.error ? (
-              <Alert tone="error">{history.error.message}</Alert>
+              <Alert variant="destructive"><AlertDescription>{history.error.message}</AlertDescription></Alert>
             ) : !history.data ? (
               <Loading />
             ) : history.data.length === 0 ? (
-              <ColumnEmpty boxed>Nothing logged with {c.name} yet.</ColumnEmpty>
+              <Empty variant="boxed">Nothing logged with {c.name} yet.</Empty>
             ) : (
               <ol className="tn-custom-rows">
                 {history.data.map((i) => (

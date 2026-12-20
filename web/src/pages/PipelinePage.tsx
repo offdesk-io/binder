@@ -1,4 +1,6 @@
-import { Alert, ColumnEmpty, SegmentedControl } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@tiagopedras/tenon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty } from '@/components/ui/empty'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -98,7 +100,7 @@ export function PipelinePage() {
   const addOrganisation = useNewOrg(created)
   const drawerEl = <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={changed} onDeleted={() => orgs.reload()} />
 
-  if (orgs.error) return <Alert tone="error">{orgs.error.message}</Alert>
+  if (orgs.error) return <Alert variant="destructive"><AlertDescription>{orgs.error.message}</AlertDescription></Alert>
   if (!orgs.data) return <Loading />
   const shown = byOwner(orgs.data, owner).filter((o) => matchesText(o, find))
   // The lead statuses, Won left out (a won lead is a client), then Won at the end from the won clients. A status not in
@@ -119,10 +121,10 @@ export function PipelinePage() {
         find={find} onFind={setFind} noun="organisations"
         owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data, me.email, owner, meta.owners) }}
         onAdd={() => addOrganisation()} />
-      {notice && <Alert tone="success">{notice}</Alert>}
-      {moveError && <Alert tone="error">{moveError}</Alert>}
+      {notice && <Alert variant="success"><AlertDescription>{notice}</AlertDescription></Alert>}
+      {moveError && <Alert variant="destructive"><AlertDescription>{moveError}</AlertDescription></Alert>}
       {groups.every((g) => g.orgs.length === 0) ? (
-        <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</ColumnEmpty>
+        <Empty>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</Empty>
       ) : view === 'board' ? (
         <PipelineColumns stages={groups} noun="leads" title="Leads by stage" locked="won"
           onOpen={(o) => drawer.open(o.slug)} onMove={moveTo}

@@ -1,4 +1,4 @@
-import { DrawerSection } from '@tiagopedras/tenon'
+import { SheetSection } from '@/components/ui/sheet-section'
 import { createContext, useContext, type ReactNode } from 'react'
 import { Card, CardAction, CardContent, CardCount, CardHeader, CardTitle } from '@/components/ui/card'
 import { readChoice, writeChoice } from '../../lib/remembered'
@@ -24,7 +24,7 @@ interface SectionProps {
 }
 
 /**
- * One section of an organisation: a Card with an h2 on the page, and in the drawer a Tenon DrawerSection
+ * One section of an organisation: a Card with an h2 on the page, and in the drawer a SheetSection
  * (a collapsible h3, like Bench's) whose open state is kept per device.
  */
 export function Section({ id, title, action, count, titleAfter, children }: SectionProps) {
@@ -46,10 +46,10 @@ export function Section({ id, title, action, count, titleAfter, children }: Sect
       </Card>
     )
   }
-  // Only the drawer folds, so only the drawer touches storage. DrawerSection reports a change only when the reader
+  // Only the drawer folds, so only the drawer touches storage. SheetSection reports a change only when the reader
   // makes one, so drawing a section never writes.
   return (
-    <DrawerSection
+    <SheetSection
       id={id}
       title={<>{title}{titleAfter}</>}
       count={count}
@@ -59,6 +59,6 @@ export function Section({ id, title, action, count, titleAfter, children }: Sect
       onToggle={(now) => writeChoice(key(id), now ? 'open' : 'closed')}
     >
       {children}
-    </DrawerSection>
+    </SheetSection>
   )
 }

@@ -18,10 +18,7 @@ import { Button } from '@/components/ui/button'
  *   focus out and back to the box.
  * - ⌘↵ or Ctrl↵ from a text field calls `onSubmitKey`, never from a button.
  * - Sizes: sm 400px and md 560px. Under 700px the scrim's padding
- *   halves and the box takes the width.
- *
- * The scrim carries `tenon-modal` while Tenon's Drawer remains: the Drawer
- * stands aside from Escape and Tab while one is in the page. */
+ *   halves and the box takes the width. */
 
 type FocusReturn = { opener: HTMLElement | null; fallback: HTMLElement | null }
 /** Where each open dialog's focus goes back to, by its content element. */
@@ -53,9 +50,10 @@ function isTextField(el: EventTarget | null): boolean {
   return el instanceof HTMLInputElement && TEXT_INPUT.includes((el.type || 'text').toLowerCase())
 }
 
-const TABBABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]'
+const TABBABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),summary,[tabindex]'
 
-/** The last thing Tab reaches in the box: what Shift+Tab from the box itself goes to, as Tenon's did. */
+/** The last thing Tab reaches in a box: what Shift+Tab from the box itself goes to, as Tenon's did. The Sheet uses it
+ * too. */
 function lastTabbable(box: HTMLElement): HTMLElement | undefined {
   const all = Array.from(box.querySelectorAll<HTMLElement>(TABBABLE)).filter((el) => el.tabIndex >= 0)
   // jsdom lays nothing out, so when no control reports a box the test is skipped.
@@ -89,7 +87,7 @@ function DialogContent({
       <DialogPrimitive.Overlay
         data-slot="dialog-overlay"
         className={cn(
-          'tenon-modal fixed inset-0 z-80 flex items-center justify-center p-6 max-[700.98px]:p-3',
+          'fixed inset-0 z-80 flex items-center justify-center p-6 max-[700.98px]:p-3',
           'before:absolute before:inset-0 before:bg-overlay before:opacity-0 before:animate-overlay-in motion-reduce:before:animate-none motion-reduce:before:opacity-100',
         )}
       >
@@ -189,4 +187,4 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-export { Dialog, DialogContent, DialogHeader, DialogBody, DialogFooter }
+export { Dialog, DialogContent, DialogHeader, DialogBody, DialogFooter, lastTabbable }

@@ -122,7 +122,7 @@ test('slash does nothing while a drawer is open', async () => {
   const user = userEvent.setup()
   app()
   const panel = document.createElement('div')
-  panel.setAttribute('data-drawer', '')
+  panel.setAttribute('data-slot', 'sheet-content')
   document.body.appendChild(panel)
   await user.keyboard('/')
   expect(screen.getByRole('searchbox', { name: 'Search' })).not.toHaveFocus()

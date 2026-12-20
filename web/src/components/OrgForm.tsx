@@ -1,4 +1,4 @@
-import { DrawerSection } from '@tiagopedras/tenon'
+import { SheetSection } from '@/components/ui/sheet-section'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Dropdown } from '@/components/ui/dropdown'
@@ -316,7 +316,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
                 <SegmentedControl aria-label="Company or person" value={referrer ? 'person' : 'company'} onChange={chooseNewAs} options={NEW_AS} />
               </FieldGroup>
             )}
-            <DrawerSection title="General" collapsible={false} layout="form">
+            <SheetSection title="General" collapsible={false} layout="form">
               {!base && referrer ? (
                 <>
                   <PersonName value={form.name} error={nameError} onChange={typeName} onPick={(h) => void copyContact(h)} />
@@ -329,8 +329,8 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
               )}
               <Field label="Summary" multiline rows={3} value={form.summary} onChange={set('summary')} />
               {referrer && <Field label="Works at" value={form.works_at} onChange={set('works_at')} />}
-            </DrawerSection>
-            <DrawerSection title="Details" collapsible={false} layout="form">
+            </SheetSection>
+            <SheetSection title="Details" collapsible={false} layout="form">
               {(base || !referrer) && (
                 <FieldGroup>
                   <FieldLabel>Kind</FieldLabel>
@@ -371,8 +371,8 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
                   />
                 </FieldGroup>
               )}
-            </DrawerSection>
-            <DrawerSection title="Contact" collapsible={false} layout="form">
+            </SheetSection>
+            <SheetSection title="Contact" collapsible={false} layout="form">
               {referrer ? (
                 <>
                   <Field label="Email" type="email" value={form.person_email} onChange={set('person_email')} />
@@ -385,8 +385,8 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
                   <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
                 </>
               )}
-            </DrawerSection>
-            <DrawerSection title="Owner" collapsible={false} layout="form">
+            </SheetSection>
+            <SheetSection title="Owner" collapsible={false} layout="form">
               <FieldGroup>
                 <FieldLabel>Handled by</FieldLabel>
                 <Dropdown
@@ -396,7 +396,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
                   options={handledByOptions(meta.owners, base)}
                 />
               </FieldGroup>
-            </DrawerSection>
+            </SheetSection>
           </form>
         </DialogBody>
         <DialogFooter>

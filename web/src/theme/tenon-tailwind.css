@@ -268,11 +268,14 @@
   --breakpoint-3xl: 1768px;
 }
 
-/* Tenon's entrances: a scrim fading in, and a dialog fading in from a
- * little smaller. `animate-overlay-in` and `animate-dialog-in`. */
+/* Tenon's entrances: a scrim fading in, a dialog fading in from a little
+ * smaller, and a sheet sliding in from the right. `animate-overlay-in` and
+ * `animate-dialog-in`; `animate-sheet-scrim-in` and `animate-sheet-in`. */
 @theme {
   --animate-overlay-in: overlay-in 180ms ease forwards;
   --animate-dialog-in: dialog-in 220ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  --animate-sheet-scrim-in: overlay-in 150ms ease;
+  --animate-sheet-in: sheet-in 180ms ease;
   @keyframes overlay-in {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -280,5 +283,9 @@
   @keyframes dialog-in {
     from { opacity: 0; transform: scale(0.965); }
     to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes sheet-in {
+    from { transform: translateX(103%); }
+    to { transform: none; }
   }
 }

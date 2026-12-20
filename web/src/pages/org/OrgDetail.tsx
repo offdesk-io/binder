@@ -1,4 +1,5 @@
-import { DrawerField, DrawerFieldRow, DrawerFields, useDrawerTools } from '@tiagopedras/tenon'
+import { SheetField, SheetFieldRow, SheetFields } from '@/components/ui/sheet-fields'
+import { useSheetTools } from '@/components/ui/sheet'
 import { StepSlider } from '@/components/ui/step-slider'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -82,7 +83,7 @@ interface Props {
 /** One organisation: its header and sections, drawn for its own page or for the drawer. */
 export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChanged, onDeleted }: Props) {
   const phone = useIsPhone()
-  const toolsSlot = useDrawerTools()
+  const toolsSlot = useSheetTools()
   const navigate = useNavigate()
   const { meta } = useSession()
   const contacts = useApi(() => api.contacts(org.id), [org.id])
@@ -200,20 +201,20 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     <Section id="overview" title="Overview">
       {frame === 'drawer' && (
         <>
-          <DrawerFieldRow>
-            <DrawerField label="Type">{label(org.kind)}</DrawerField>
-            <DrawerField label="Handled by">{ownerName(meta.owners, org.owner_email)}</DrawerField>
-          </DrawerFieldRow>
-          <DrawerFieldRow>
-            <DrawerField label="Website">{siteLink || empty}</DrawerField>
-            <DrawerField label="Phone">{orgPhone || empty}</DrawerField>
-          </DrawerFieldRow>
-          <DrawerFieldRow>
-            <DrawerField label="Introduced by">
+          <SheetFieldRow>
+            <SheetField label="Type">{label(org.kind)}</SheetField>
+            <SheetField label="Handled by">{ownerName(meta.owners, org.owner_email)}</SheetField>
+          </SheetFieldRow>
+          <SheetFieldRow>
+            <SheetField label="Website">{siteLink || empty}</SheetField>
+            <SheetField label="Phone">{orgPhone || empty}</SheetField>
+          </SheetFieldRow>
+          <SheetFieldRow>
+            <SheetField label="Introduced by">
               {org.introduced_by ? <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link> : empty}
-            </DrawerField>
-            <DrawerField label="Tags">{org.tags.length ? org.tags.map((t) => <Badge key={t}>{t}</Badge>) : empty}</DrawerField>
-          </DrawerFieldRow>
+            </SheetField>
+            <SheetField label="Tags">{org.tags.length ? org.tags.map((t) => <Badge key={t}>{t}</Badge>) : empty}</SheetField>
+          </SheetFieldRow>
         </>
       )}
       {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <Empty>No summary yet.</Empty>}
@@ -253,7 +254,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
   if (frame === 'drawer') {
     // The tools go up into the drawer's head so they stay put while the body scrolls. They are still this
-    // component's own elements (a portal keeps their state, handlers and context here); outside a Drawer there is
+    // component's own elements (a portal keeps their state, handlers and context here); outside a Sheet there is
     // no slot, and they stay in the body.
     const tools = (
       <>
@@ -278,7 +279,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               </AlertActions>
             </Alert>
           )}
-          <DrawerField label="Kind">
+          <SheetField label="Kind">
             <StepSlider
               aria-label="Kind"
               steps={kindSteps(org.kind)}
@@ -287,8 +288,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               selectOnNarrow
               onChange={(k) => void changeKind(k)}
             />
-          </DrawerField>
-          <DrawerField label="Stage">
+          </SheetField>
+          <SheetField label="Stage">
             <StepSlider
               aria-label="Status"
               steps={statusesOf(meta, org.kind).map((st) => ({ value: st, label: label(st) }))}
@@ -297,8 +298,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               selectOnNarrow
               onChange={(st) => void changeStatus(st)}
             />
-          </DrawerField>
-          <DrawerFields
+          </SheetField>
+          <SheetFields
             side={(
               <>
                 {nextSteps}
@@ -319,7 +320,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <IntroducedSection org={org} />
             {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
-          </DrawerFields>
+          </SheetFields>
         </div>
         {forms}
       </FrameContext.Provider>

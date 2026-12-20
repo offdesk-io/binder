@@ -44,7 +44,8 @@ function inLayout(path = '/partners') {
 }
 
 const asReferrers = () => localStorage.setItem('binder.partners.kind', 'referrer')
-const table = (name: string) => screen.getByRole('table', { name })
+// The page sits behind the drawer, which hides it from the accessibility tree while open.
+const table = (name: string) => screen.getByRole('table', { name, hidden: true })
 const stageNames = (name: string) =>
   within(table(name)).getAllByRole('rowheader').map((h) => h.querySelector('.tn-custom-stage-name')?.textContent)
 
@@ -160,7 +161,7 @@ test('adding a referrer from the Partners view switches to Referrers', async () 
   await user.type(form.getByLabelText(/^Name/), 'Zed')
   await user.click(form.getByRole('button', { name: 'Save' }))
   expect(await screen.findByRole('dialog', { name: 'Zed' })).toBeInTheDocument()
-  expect(screen.getByRole('radio', { name: 'Referrers' })).toBeChecked()
+  expect(screen.getByRole('radio', { name: 'Referrers', hidden: true })).toBeChecked()
   expect(within(table('Referrers by stage')).getByRole('link', { name: 'Zed', hidden: true })).toBeInTheDocument()
 })
 
@@ -168,7 +169,7 @@ test('an ?org= link to a referrer switches to Referrers', async () => {
   stubFetch({ ...routes, ...detail(rita) })
   renderApp(<PartnersPage />, '/partners?org=rita')
   expect(await screen.findByRole('dialog', { name: 'Rita Example' })).toBeInTheDocument()
-  await waitFor(() => expect(screen.getByRole('radio', { name: 'Referrers' })).toBeChecked())
+  await waitFor(() => expect(screen.getByRole('radio', { name: 'Referrers', hidden: true })).toBeChecked())
 })
 
 test('+ Add new on Partners opens the New form as a partner', async () => {

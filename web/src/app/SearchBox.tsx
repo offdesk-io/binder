@@ -28,7 +28,7 @@ export function SearchBox() {
         if ((e.target as HTMLElement).isContentEditable) return
       }
       if (document.querySelector('[data-slot="dialog-content"]')) return
-      if (document.querySelector('[data-drawer]')) return
+      if (document.querySelector('[data-slot="sheet-content"]')) return
       e.preventDefault()
       input.current?.focus()
     }

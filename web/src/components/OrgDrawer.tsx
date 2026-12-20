@@ -1,4 +1,4 @@
-import { Drawer } from '@tiagopedras/tenon'
+import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { api } from '../api/endpoints'
@@ -35,7 +35,7 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
       && (!el.dataset.orgStageKind || el.dataset.orgStageKind === org.data?.kind)) ??
     document.getElementById('main')
   return (
-    <Drawer open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">
+    <Sheet open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">
       {org.error && !org.data ? (
         <div className="tn-stack">
           <Alert variant="destructive"><AlertTitle>Could not open this record</AlertTitle><AlertDescription>{org.error.message}</AlertDescription></Alert>
@@ -58,6 +58,6 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
           }}
         />
       )}
-    </Drawer>
+    </Sheet>
   )
 }

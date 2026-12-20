@@ -581,7 +581,10 @@ test('a column\'s add button opens the form with that status and the page\'s kin
   // One request carries the kind and the stage; there is no second save.
   expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Cobalt', kind: 'lead', status: 'contacted' })
   expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
-  await waitFor(() => expect(within(columnOf('Contacted')).getByRole('link', { name: 'Cobalt' })).toBeInTheDocument())
+  // The new one opens in the drawer, which hides the page behind from the accessibility tree.
+  await screen.findByRole('dialog', { name: 'Cobalt' })
+  const column = screen.getByRole('heading', { name: 'Contacted', level: 2, hidden: true }).closest('.tenon-column') as HTMLElement
+  expect(within(column).getByRole('link', { name: 'Cobalt', hidden: true })).toBeInTheDocument()
 })
 
 // Segments and the Won column

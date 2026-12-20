@@ -1,6 +1,6 @@
-import { Card } from '@tiagopedras/tenon'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
+import { ItemCard } from '@/components/ui/item-card'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/endpoints'
 import type { KeyPerson, Org } from '../../api/types'
@@ -64,7 +64,7 @@ export function PeopleView({ find, owner = '', orgs, orgsError }: { find: string
     return (
       <div className="tn-stack">
         {rows.map((p) => (
-          <Card
+          <ItemCard
             key={p.id}
             titleAs="h2"
             title={<Name p={p} />}

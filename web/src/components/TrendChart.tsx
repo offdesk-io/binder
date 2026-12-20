@@ -1,5 +1,5 @@
-import { Column } from '@tiagopedras/tenon'
 import { useId, useState } from 'react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { TrendBy } from '../api/types'
 import { useIsPhone } from '../lib/useIsPhone'
 
@@ -63,65 +63,70 @@ export function TrendChart({ title, by, buckets, series, under }: Props) {
   const ticks = labelled(n, phone ? 6 : 5)
 
   return (
-    <Column className="tn-col-4" titleAs="h2" title={title}>
-      <div className="tn-custom-trend">
-        <p className="tenon-caption tn-custom-faint tn-custom-trend-peak">Top of chart: {peak}</p>
-        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title}, per ${by}`}>
-          <defs>
-            <linearGradient id={fade} className={`tn-custom-chart-${series[0]?.colour}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="currentColor" stopOpacity=".22" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {buckets.map((b, i) => <line key={b} className="tn-custom-trend-grid" x1={f(cx(i))} y1={TOP} x2={f(cx(i))} y2={BASE} />)}
-          <line className="tn-custom-trend-grid" x1="0" y1={BASE} x2={W} y2={BASE} />
-          {shown.filter((s) => s === series[0]).map((s) => (
-            <path key={s.name} className="tn-custom-fill" d={`${curve(s.values)}L${W},${BASE}L0,${BASE}Z`} fill={`url(#${fade})`} />
-          ))}
-          {drawn.map((s) => <path key={s.name} className={`tn-custom-line tn-custom-chart-${s.colour}`} d={curve(s.values)} />)}
-          {drawn.map((s) => s.values.map((v, i) => {
-            if (!v) return null
-            const text = `${s.name}: ${v}, ${when(i)}`
-            return (
-              <g key={`${s.name}${buckets[i]}`}>
-                <circle className={`tn-custom-trend-dot tn-custom-chart-${s.colour}`} cx={f(cx(i))} cy={f(cy(v))} r="2.5" />
-                <circle className="tn-custom-trend-point" cx={f(cx(i))} cy={f(cy(v))} r="8" tabIndex={0} role="img" aria-label={text}>
-                  <title>{text}</title>
-                </circle>
-              </g>
-            )
-          }))}
-        </svg>
-        <div className="tn-custom-trend-x">
-          {ticks.map((i) => {
-            const at = ((i + 0.5) / n) * 100
-            return (
-              <div
-                key={buckets[i]}
-                className={i === n - 1 ? 'tn-custom-trend-tick tn-custom-trend-now' : 'tn-custom-trend-tick'}
-                style={{ left: `${at}%`, transform: `translateX(-${at}%)` }}
+    <Card className="tn-col-4">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="tn-custom-trend">
+          <p className="tenon-caption tn-custom-faint tn-custom-trend-peak">Top of chart: {peak}</p>
+          <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title}, per ${by}`}>
+            <defs>
+              <linearGradient id={fade} className={`tn-custom-chart-${series[0]?.colour}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="currentColor" stopOpacity=".22" />
+                <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {buckets.map((b, i) => <line key={b} className="tn-custom-trend-grid" x1={f(cx(i))} y1={TOP} x2={f(cx(i))} y2={BASE} />)}
+            <line className="tn-custom-trend-grid" x1="0" y1={BASE} x2={W} y2={BASE} />
+            {shown.filter((s) => s === series[0]).map((s) => (
+              <path key={s.name} className="tn-custom-fill" d={`${curve(s.values)}L${W},${BASE}L0,${BASE}Z`} fill={`url(#${fade})`} />
+            ))}
+            {drawn.map((s) => <path key={s.name} className={`tn-custom-line tn-custom-chart-${s.colour}`} d={curve(s.values)} />)}
+            {drawn.map((s) => s.values.map((v, i) => {
+              if (!v) return null
+              const text = `${s.name}: ${v}, ${when(i)}`
+              return (
+                <g key={`${s.name}${buckets[i]}`}>
+                  <circle className={`tn-custom-trend-dot tn-custom-chart-${s.colour}`} cx={f(cx(i))} cy={f(cy(v))} r="2.5" />
+                  <circle className="tn-custom-trend-point" cx={f(cx(i))} cy={f(cy(v))} r="8" tabIndex={0} role="img" aria-label={text}>
+                    <title>{text}</title>
+                  </circle>
+                </g>
+              )
+            }))}
+          </svg>
+          <div className="tn-custom-trend-x">
+            {ticks.map((i) => {
+              const at = ((i + 0.5) / n) * 100
+              return (
+                <div
+                  key={buckets[i]}
+                  className={i === n - 1 ? 'tn-custom-trend-tick tn-custom-trend-now' : 'tn-custom-trend-tick'}
+                  style={{ left: `${at}%`, transform: `translateX(-${at}%)` }}
+                >
+                  <span>{dayLabel(buckets[i])}</span>
+                  <span>({under[i]})</span>
+                </div>
+              )
+            })}
+          </div>
+          <div className="tn-custom-trend-key">
+            {series.map((s) => (
+              <button
+                key={s.name}
+                type="button"
+                aria-pressed={!hidden.includes(s.name)}
+                title="Show or hide this line"
+                onClick={() => setHidden((h) => (h.includes(s.name) ? h.filter((x) => x !== s.name) : [...h, s.name]))}
               >
-                <span>{dayLabel(buckets[i])}</span>
-                <span>({under[i]})</span>
-              </div>
-            )
-          })}
+                <svg viewBox="0 0 28 6" aria-hidden="true"><line className={`tn-custom-line tn-custom-chart-${s.colour}`} x1="2" y1="3" x2="26" y2="3" /></svg>
+                {s.name} <strong>{s.values.reduce((a, b) => a + b, 0)}</strong>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="tn-custom-trend-key">
-          {series.map((s) => (
-            <button
-              key={s.name}
-              type="button"
-              aria-pressed={!hidden.includes(s.name)}
-              title="Show or hide this line"
-              onClick={() => setHidden((h) => (h.includes(s.name) ? h.filter((x) => x !== s.name) : [...h, s.name]))}
-            >
-              <svg viewBox="0 0 28 6" aria-hidden="true"><line className={`tn-custom-line tn-custom-chart-${s.colour}`} x1="2" y1="3" x2="26" y2="3" /></svg>
-              {s.name} <strong>{s.values.reduce((a, b) => a + b, 0)}</strong>
-            </button>
-          ))}
-        </div>
-      </div>
-    </Column>
+      </CardContent>
+    </Card>
   )
 }

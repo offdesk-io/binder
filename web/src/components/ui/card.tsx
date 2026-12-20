@@ -49,4 +49,18 @@ function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot="card-content" className={cn('flex min-w-0 flex-1 flex-col gap-2 p-2', className)} {...props} />
 }
 
-export { Card, CardHeader, CardTitle, CardAction, CardContent }
+/** A figure beside the title, quieter than it and never uppercase: how many things the panel holds. */
+function CardCount({ className, ...props }: React.ComponentProps<'span'>) {
+  return (
+    <span
+      data-slot="card-count"
+      className={cn(
+        'text-[length:var(--tenon-text-label-size)] font-semibold tracking-[var(--tenon-text-body-letter-spacing)] text-faint-foreground normal-case tabular-nums',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Card, CardHeader, CardTitle, CardAction, CardContent, CardCount }

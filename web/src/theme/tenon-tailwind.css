@@ -54,6 +54,7 @@
   --color-destructive-foreground: var(--tenon-text-on-error);
   --color-border: var(--tenon-stroke-default);
   --color-border-hover: var(--tenon-stroke-hovered);
+  --color-border-accent: var(--tenon-stroke-accent);
   --color-input: var(--tenon-stroke-default);
   --color-ring: var(--tenon-stroke-focus);
 
@@ -124,8 +125,11 @@
   --font-serif: var(--tenon-typography-family-serif);
   --font-mono: var(--tenon-typography-family-mono);
   /* The families Tenon's themes give labels and tags, which can differ from body text. */
+  --font-body: var(--tenon-text-body-family);
+  --font-body-sm: var(--tenon-text-body-sm-family);
   --font-label: var(--tenon-text-label-family);
   --font-tag: var(--tenon-text-tag-family);
+  --font-stat: var(--tenon-text-stat-family);
 
   --font-weight-*: initial;
   --font-weight-normal: var(--tenon-typography-weight-regular);
@@ -207,6 +211,14 @@
   --text-tag--line-height: var(--tenon-text-tag-line-height);
   --text-tag--font-weight: var(--tenon-text-tag-weight);
   --text-tag--letter-spacing: var(--tenon-text-tag-letter-spacing);
+  --text-overline-sm: var(--tenon-text-overline-sm-size);
+  --text-overline-sm--line-height: var(--tenon-text-overline-sm-line-height);
+  --text-overline-sm--font-weight: var(--tenon-text-overline-sm-weight);
+  --text-overline-sm--letter-spacing: var(--tenon-text-overline-sm-letter-spacing);
+  --text-stat: var(--tenon-text-stat-size);
+  --text-stat--line-height: var(--tenon-text-stat-line-height);
+  --text-stat--font-weight: var(--tenon-text-stat-weight);
+  --text-stat--letter-spacing: var(--tenon-text-stat-letter-spacing);
   --text-overline: var(--tenon-text-overline-size);
   --text-overline--line-height: var(--tenon-text-overline-line-height);
   --text-overline--font-weight: var(--tenon-text-overline-weight);

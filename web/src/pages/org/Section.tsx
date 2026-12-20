@@ -1,5 +1,6 @@
-import { Column, DrawerSection, type ColumnProps } from '@tiagopedras/tenon'
+import { DrawerSection } from '@tiagopedras/tenon'
 import { createContext, useContext, type ReactNode } from 'react'
+import { Card, CardAction, CardContent, CardCount, CardHeader, CardTitle } from '@/components/ui/card'
 import { readChoice, writeChoice } from '../../lib/remembered'
 
 /** Where an organisation's sections are drawn: on its own page, or in the drawer over a list. */
@@ -10,7 +11,10 @@ export const useFrame = () => useContext(FrameContext)
 const key = (id: string) => `binder.drawer.${id}`
 const FOLD = ['open', 'closed'] as const
 
-interface SectionProps extends Pick<ColumnProps, 'count' | 'titleAfter'> {
+interface SectionProps {
+  count?: number
+  /** Sits right after the title. */
+  titleAfter?: ReactNode
   /** The section's element id (a link like #research points at it), and the key its open state is remembered under
    * in the drawer. */
   id: string
@@ -20,13 +24,27 @@ interface SectionProps extends Pick<ColumnProps, 'count' | 'titleAfter'> {
 }
 
 /**
- * One section of an organisation: a Tenon Column with an h2 on the page, and in the drawer a Tenon DrawerSection
+ * One section of an organisation: a Card with an h2 on the page, and in the drawer a Tenon DrawerSection
  * (a collapsible h3, like Bench's) whose open state is kept per device.
  */
 export function Section({ id, title, action, count, titleAfter, children }: SectionProps) {
   const frame = useFrame()
   if (frame === 'page') {
-    return <Column id={id} titleAs="h2" title={title} action={action} count={count} titleAfter={titleAfter}>{children}</Column>
+    return (
+      <Card id={id}>
+        <CardHeader>
+          <div className="flex min-w-0 items-center gap-2">
+            <CardTitle>{title}</CardTitle>
+            {titleAfter}
+          </div>
+          <CardAction>
+            {count != null && <CardCount>{count}</CardCount>}
+            {action}
+          </CardAction>
+        </CardHeader>
+        <CardContent>{children}</CardContent>
+      </Card>
+    )
   }
   // Only the drawer folds, so only the drawer touches storage. DrawerSection reports a change only when the reader
   // makes one, so drawing a section never writes.

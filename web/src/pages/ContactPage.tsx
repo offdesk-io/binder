@@ -1,4 +1,5 @@
-import { Column, ToggleChip } from '@tiagopedras/tenon'
+import { ToggleChip } from '@tiagopedras/tenon'
+import { Card, CardAction, CardContent, CardCount, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
@@ -104,45 +105,61 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
           {suggestions.error ? (
             <Alert variant="destructive"><AlertDescription>{suggestions.error.message}</AlertDescription></Alert>
           ) : messages && messages.length > 0 && (
-            <Column titleAs="h2" title="Suggested messages" count={messages.length}>
-              <ul className="tn-custom-rows" aria-label="Suggested messages">
-                {messages.map((m) => (
-                  <li key={m.id}><SuggestedMessage message={m} onChanged={() => { suggestions.reload(); history.reload() }} /></li>
-                ))}
-              </ul>
-            </Column>
+            <Card>
+              <CardHeader>
+                <CardTitle>Suggested messages</CardTitle>
+                <CardAction><CardCount>{messages.length}</CardCount></CardAction>
+              </CardHeader>
+              <CardContent>
+                <ul className="tn-custom-rows" aria-label="Suggested messages">
+                  {messages.map((m) => (
+                    <li key={m.id}><SuggestedMessage message={m} onChanged={() => { suggestions.reload(); history.reload() }} /></li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
           )}
-          <Column titleAs="h2" title={`With ${c.name}`}>
-            {history.error ? (
-              <Alert variant="destructive"><AlertDescription>{history.error.message}</AlertDescription></Alert>
-            ) : !history.data ? (
-              <Loading />
-            ) : history.data.length === 0 ? (
-              <Empty variant="boxed">Nothing logged with {c.name} yet.</Empty>
-            ) : (
-              <ol className="tn-custom-rows">
-                {history.data.map((i) => (
-                  <li key={i.id}>
-                    <StepEntry
-                      kind="past" type={i.type} at={i.happened_at} time={clock(i.happened_at)}
-                      meta={ownerName(meta.owners, i.author_email)} text={i.summary}
-                      next={i.next_step ? { text: i.next_step, due: i.next_step_due } : undefined}
-                      people={i.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
-                    />
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Column>
+          <Card>
+            <CardHeader>
+              <CardTitle>{`With ${c.name}`}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {history.error ? (
+                <Alert variant="destructive"><AlertDescription>{history.error.message}</AlertDescription></Alert>
+              ) : !history.data ? (
+                <Loading />
+              ) : history.data.length === 0 ? (
+                <Empty variant="boxed">Nothing logged with {c.name} yet.</Empty>
+              ) : (
+                <ol className="tn-custom-rows">
+                  {history.data.map((i) => (
+                    <li key={i.id}>
+                      <StepEntry
+                        kind="past" type={i.type} at={i.happened_at} time={clock(i.happened_at)}
+                        meta={ownerName(meta.owners, i.author_email)} text={i.summary}
+                        next={i.next_step ? { text: i.next_step, due: i.next_step_due } : undefined}
+                        people={i.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
           <ResearchSection subject={{ kind: 'contact', id: c.id }} orgId={c.org_id} people={people} />
         </div>
         <div className="tn-col-4 tn-stack">
-          <Column titleAs="h2" title="Details">
-            <dl className="tn-custom-facts">
-              {details.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
-            </dl>
-            {c.notes && <p className="tenon-body tn-custom-body">{c.notes}</p>}
-          </Column>
+          <Card>
+            <CardHeader>
+              <CardTitle>Details</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="tn-custom-facts">
+                {details.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
+              </dl>
+              {c.notes && <p className="tenon-body tn-custom-body">{c.notes}</p>}
+            </CardContent>
+          </Card>
         </div>
       </div>
 

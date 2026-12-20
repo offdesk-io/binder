@@ -1,4 +1,4 @@
-import { Card } from '@tiagopedras/tenon'
+import { ItemCard } from '@/components/ui/item-card'
 import { Fragment } from 'react'
 import type { Org } from '../../api/types'
 import { safeHref } from '../../lib/format'
@@ -17,7 +17,7 @@ export function PersonCard({ org }: { org: Org }) {
   ]
   const shown = rows.filter(([, v]) => v)
   return (
-    <Card
+    <ItemCard
       id="person"
       title="Contact details"
       titleAs={frame === 'drawer' ? 'h3' : 'h2'}

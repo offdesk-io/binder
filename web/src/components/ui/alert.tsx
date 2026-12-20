@@ -46,11 +46,11 @@ function Alert({ className, variant, ...props }: React.ComponentProps<'div'> & V
 
 function AlertTitle({ className, ...props }: React.ComponentProps<'div'>) {
   const tone = React.useContext(AlertTone)
-  return <div data-slot="alert-title" className={cn('text-body font-semibold', titleTone[tone], className)} {...props} />
+  return <div data-slot="alert-title" className={cn('font-label text-body font-semibold', titleTone[tone], className)} {...props} />
 }
 
 function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="alert-description" className={cn('text-body-sm leading-relaxed text-muted-foreground', className)} {...props} />
+  return <div data-slot="alert-description" className={cn('font-body-sm text-body-sm leading-relaxed text-muted-foreground', className)} {...props} />
 }
 
 function AlertActions({ className, ...props }: React.ComponentProps<'div'>) {

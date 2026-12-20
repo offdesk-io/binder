@@ -118,10 +118,7 @@ a:hover { text-decoration: underline; }
   letter-spacing: .03em; text-transform: uppercase;
   color: var(--tenon-text-subtle);
 }
-/* A card's title: bold, in ink rather than link blue (the global a:hover still underlines it). These rules are
- * deliberately global: OrgCard is the only Card in the app. Then the chip row under the title. */
-.tenon-card .tenon-card__title { font-weight: 650; }
-.tenon-card__title a, .tenon-card__title a:hover { color: var(--tenon-text-default); }
+/* The chip row under a card's title. */
 .tn-custom-chiprow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tenon-dimension-050); }
 .tn-custom-avatar {
   display: inline-grid; place-items: center;
@@ -336,7 +333,7 @@ a:hover { text-decoration: underline; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* Column and section heads: small, bold, uppercase, tracked. */
+/* The pipeline board's column heads: small, bold, uppercase, tracked. Cards and sections carry the same look in ui/card.tsx. */
 .tenon-column__head {
   padding: 11px 13px 9px; min-height: 41px; gap: 8px;
   font-size: var(--tenon-typography-size-sm); font-weight: 700;
@@ -344,13 +341,6 @@ a:hover { text-decoration: underline; }
 }
 .tenon-column__title { font: inherit; letter-spacing: inherit; margin: 0; }
 .tenon-column__count { font-weight: 600; color: var(--tenon-text-faint); }
-
-/* A Stat's figure in ink, its label small and uppercase. */
-.tenon-stat { color: var(--tenon-text-default); }
-.tenon-stat__eyebrow {
-  font-size: var(--tenon-typography-size-xs); font-weight: 700; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--tenon-text-subtle);
-}
 
 /* Filter chips: the header's pill, with a count per chip. */
 .tn-custom-chips { flex-wrap: wrap; }
@@ -382,11 +372,11 @@ a:hover { text-decoration: underline; }
   border: var(--tenon-dimension-012) solid var(--tenon-stroke-default);
   border-radius: var(--tenon-radius-md);
 }
-.tn-custom-figures > .tenon-stat { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.tn-custom-figures > .tenon-stat + .tenon-stat { border-left: var(--tenon-dimension-012) solid var(--tenon-stroke-subtle); }
+.tn-custom-figures > [data-slot="stat"] { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.tn-custom-figures > [data-slot="stat"] + [data-slot="stat"] { border-left: var(--tenon-dimension-012) solid var(--tenon-stroke-subtle); }
 @media (max-width: 767px) {
   .tn-custom-figures { grid-template-columns: minmax(0, 1fr); }
-  .tn-custom-figures > .tenon-stat + .tenon-stat { border-left: 0; border-top: var(--tenon-dimension-012) solid var(--tenon-stroke-subtle); }
+  .tn-custom-figures > [data-slot="stat"] + [data-slot="stat"] { border-left: 0; border-top: var(--tenon-dimension-012) solid var(--tenon-stroke-subtle); }
 }
 
 /* Home's charts. Each line is solid, in its own Tenon chart colour, and the legend key repeats the colour. Strokes

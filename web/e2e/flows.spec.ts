@@ -157,7 +157,7 @@ test('Partners & referrers shows one group at a time, and the Pipeline holds lea
   await page.screenshot({ path: `${shots}/partners-list-${info.project.name}.png`, fullPage: true })
   expect(await fits()).toBe(true)
   await page.getByRole('radio', { name: 'Board' }).click()
-  const card = page.locator('.tenon-card', { has: page.getByRole('link', { name: referrer }) })
+  const card = page.locator('[data-slot="item-card"]', { has: page.getByRole('link', { name: referrer }) })
   await expect(card.getByText('Works at')).toHaveCount(0)
   await expect(card.getByText('1 introduced')).toBeVisible()
   await card.scrollIntoViewIfNeeded()

@@ -547,7 +547,7 @@ test('a failed move keeps what the drawer saved meanwhile and puts only the stat
   await user.click(within(dialog).getByRole('button', { name: /close/i }))
   release(failing())
   await screen.findByText('Server on fire')
-  const card = within(columnOf('Lead')).getByRole('link', { name: 'Acme' }).closest('.tenon-card') as HTMLElement
+  const card = within(columnOf('Lead')).getByRole('link', { name: 'Acme' }).closest('[data-slot="item-card"]') as HTMLElement
   expect(card).toHaveTextContent('Call Acme')
   expect(within(columnOf('Contacted')).queryByRole('link', { name: 'Acme' })).toBeNull()
 })
@@ -557,8 +557,8 @@ test('Columns cards show no stage tag and open the drawer from anywhere on the c
   stubFetch({ ...routes, ...openAcme })
   await openColumns()
   const lead = columnOf('Lead')
-  for (const card of Array.from(lead.querySelectorAll('.tenon-card'))) expect(card).not.toHaveTextContent(/^Lead|\bLead$/)
-  await user.click(within(lead).getAllByRole('link', { name: 'Acme' })[0].closest('.tenon-card') as HTMLElement)
+  for (const card of Array.from(lead.querySelectorAll('[data-slot="item-card"]'))) expect(card).not.toHaveTextContent(/^Lead|\bLead$/)
+  await user.click(within(lead).getAllByRole('link', { name: 'Acme' })[0].closest('[data-slot="item-card"]') as HTMLElement)
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
 })
 

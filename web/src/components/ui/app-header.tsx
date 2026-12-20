@@ -58,7 +58,7 @@ function AppHeader({
     <header
       data-slot="app-header"
       className={cn(
-        'sticky top-0 z-20 box-border flex h-[var(--tenon-app-header-height)] flex-nowrap items-center gap-x-3.5 gap-y-2.5 border-b border-border bg-card px-4 font-sans text-body text-foreground',
+        'sticky top-0 z-20 box-border flex h-[var(--tenon-app-header-height)] flex-nowrap items-center gap-x-3.5 gap-y-2.5 border-b border-border bg-card px-4 font-body text-body text-foreground',
         'max-md:h-auto max-md:min-h-[var(--tenon-app-header-height)] max-md:flex-wrap max-md:py-2.5',
         className,
       )}

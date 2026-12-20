@@ -1,5 +1,7 @@
-import { Card, Column, Stat } from '@tiagopedras/tenon'
 import { Badge } from '@/components/ui/badge'
+import { Card, CardAction, CardContent, CardCount, CardHeader, CardTitle } from '@/components/ui/card'
+import { ItemCard } from '@/components/ui/item-card'
+import { Stat } from '@/components/ui/stat'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { useState } from 'react'
@@ -32,7 +34,7 @@ function what(a: ActivityItem): string {
 function QuietPerson({ item }: { item: PersonAttention }) {
   const p = item.contact
   return (
-    <Card
+    <ItemCard
       titleAs="h3"
       title={<span className="tn-custom-person-name"><Star /><Link to={`/c/${p.id}`}>{p.name}</Link></span>}
       summary={
@@ -103,88 +105,115 @@ export function HomePage() {
       )}
       <Trends trends={trends} period={period} onPeriod={choosePeriod} />
       <div className="tn-grid tn-custom-split">
-        <Column className={col} titleAs="h2" title="Recent activity">
-          {activity.error ? (
-            <Alert variant="destructive"><AlertDescription>{activity.error.message}</AlertDescription></Alert>
-          ) : !activity.data ? (
-            <Loading />
-          ) : activity.data.length === 0 ? (
-            <Empty>Nothing has happened yet.</Empty>
-          ) : (
-            <ul className="tn-custom-rows">
-              {activity.data.map((a) => (
-                <li key={`${a.kind}${a.id}`}>
-                  <p className="tenon-body">
-                    <ColourDot colour={a.kind === 'status' ? stageColour(a.to_status ?? '') : typeColour(a.type ?? '')} />{' '}
-                    <Link to={`/o/${a.org_slug}${a.kind === 'interaction' ? `#i-${a.id}` : ''}`}>{a.org_name}</Link>
-                    <span className="tn-custom-faint" aria-hidden="true"> · </span>
-                    <span>{what(a)}</span>
-                  </p>
-                  <div className="tenon-caption tn-custom-faint">{ownerName(meta.owners, a.by_email)} · {ago(a.at)}</div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Column>
-        <Column className={col} titleAs="h2" title="Needs attention" count={attention.data?.length}>
-          {attention.error ? (
-            <Alert variant="destructive"><AlertDescription>{attention.error.message}</AlertDescription></Alert>
-          ) : !attention.data ? (
-            <Loading />
-          ) : attention.data.length === 0 ? (
-            <Empty variant="boxed">Nothing needs you today.</Empty>
-          ) : (
-            <>
-              {orgItems?.map((a) => (
-                <OrgCard
-                  key={a.org.id}
-                  org={a.org}
-                  onOpen={(o) => drawer.open(o.slug)}
-                  footer={
-                    <span className="tn-custom-chiprow">
-                      {a.reasons.map((r) => <Badge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</Badge>)}
-                    </span>
-                  }
-                />
-              ))}
-              {personItems?.map((a) => <QuietPerson key={`person${a.contact.id}`} item={a} />)}
-            </>
-          )}
-        </Column>
-        <Column className={col} titleAs="h2" title="Next steps">
-          {steps.error ? (
-            <Alert variant="destructive"><AlertDescription>{steps.error.message}</AlertDescription></Alert>
-          ) : !steps.data ? (
-            <Loading />
-          ) : steps.data.length === 0 ? (
-            <Empty>No steps planned.</Empty>
-          ) : (
-            <ul className="tn-custom-rows">
-              {steps.data.map((st) => (
-                <li key={st.id}>
-                  <p className="tenon-body tn-custom-steps-line">
-                    {st.due ? <DueDate due={st.due} /> : <span className="tn-custom-faint">No date</span>}
-                    {st.start_time && <span className="tenon-caption">{st.start_time}</span>}
-                    <Link to={`/o/${st.org_slug}`} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
-                  </p>
-                  {st.text && <p className="tenon-caption tn-custom-faint">{st.text}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Column>
+        <Card className={col}>
+          <CardHeader>
+            <CardTitle>Recent activity</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {activity.error ? (
+              <Alert variant="destructive"><AlertDescription>{activity.error.message}</AlertDescription></Alert>
+            ) : !activity.data ? (
+              <Loading />
+            ) : activity.data.length === 0 ? (
+              <Empty>Nothing has happened yet.</Empty>
+            ) : (
+              <ul className="tn-custom-rows">
+                {activity.data.map((a) => (
+                  <li key={`${a.kind}${a.id}`}>
+                    <p className="tenon-body">
+                      <ColourDot colour={a.kind === 'status' ? stageColour(a.to_status ?? '') : typeColour(a.type ?? '')} />{' '}
+                      <Link to={`/o/${a.org_slug}${a.kind === 'interaction' ? `#i-${a.id}` : ''}`}>{a.org_name}</Link>
+                      <span className="tn-custom-faint" aria-hidden="true"> · </span>
+                      <span>{what(a)}</span>
+                    </p>
+                    <div className="tenon-caption tn-custom-faint">{ownerName(meta.owners, a.by_email)} · {ago(a.at)}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+        <Card className={col}>
+          <CardHeader>
+            <CardTitle>Needs attention</CardTitle>
+            <CardAction>{attention.data?.length != null && <CardCount>{attention.data?.length}</CardCount>}</CardAction>
+          </CardHeader>
+          <CardContent>
+            {attention.error ? (
+              <Alert variant="destructive"><AlertDescription>{attention.error.message}</AlertDescription></Alert>
+            ) : !attention.data ? (
+              <Loading />
+            ) : attention.data.length === 0 ? (
+              <Empty variant="boxed">Nothing needs you today.</Empty>
+            ) : (
+              <>
+                {orgItems?.map((a) => (
+                  <OrgCard
+                    key={a.org.id}
+                    org={a.org}
+                    onOpen={(o) => drawer.open(o.slug)}
+                    footer={
+                      <span className="tn-custom-chiprow">
+                        {a.reasons.map((r) => <Badge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</Badge>)}
+                      </span>
+                    }
+                  />
+                ))}
+                {personItems?.map((a) => <QuietPerson key={`person${a.contact.id}`} item={a} />)}
+              </>
+            )}
+          </CardContent>
+        </Card>
+        <Card className={col}>
+          <CardHeader>
+            <CardTitle>Next steps</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {steps.error ? (
+              <Alert variant="destructive"><AlertDescription>{steps.error.message}</AlertDescription></Alert>
+            ) : !steps.data ? (
+              <Loading />
+            ) : steps.data.length === 0 ? (
+              <Empty>No steps planned.</Empty>
+            ) : (
+              <ul className="tn-custom-rows">
+                {steps.data.map((st) => (
+                  <li key={st.id}>
+                    <p className="tenon-body tn-custom-steps-line">
+                      {st.due ? <DueDate due={st.due} /> : <span className="tn-custom-faint">No date</span>}
+                      {st.start_time && <span className="tenon-caption">{st.start_time}</span>}
+                      <Link to={`/o/${st.org_slug}`} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
+                    </p>
+                    {st.text && <p className="tenon-caption tn-custom-faint">{st.text}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
         {messages.error ? (
-          <Column className={quarter} titleAs="h2" title="Costs one message, already written">
-            <Alert variant="destructive"><AlertDescription>{messages.error.message}</AlertDescription></Alert>
-          </Column>
+          <Card className={quarter}>
+            <CardHeader>
+              <CardTitle>Costs one message, already written</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Alert variant="destructive"><AlertDescription>{messages.error.message}</AlertDescription></Alert>
+            </CardContent>
+          </Card>
         ) : hasMessages && (
-          <Column className={quarter} titleAs="h2" title="Costs one message, already written" count={msgs.length}>
-            <ul className="tn-custom-rows" aria-label="Suggested messages">
-              {msgs.map((m) => (
-                <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
-              ))}
-            </ul>
-          </Column>
+          <Card className={quarter}>
+            <CardHeader>
+              <CardTitle>Costs one message, already written</CardTitle>
+              <CardAction><CardCount>{msgs.length}</CardCount></CardAction>
+            </CardHeader>
+            <CardContent>
+              <ul className="tn-custom-rows" aria-label="Suggested messages">
+                {msgs.map((m) => (
+                  <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
         )}
       </div>
       <OrgDrawer

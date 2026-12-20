@@ -1,4 +1,4 @@
-import { AppHeader } from '@tiagopedras/tenon'
+import { AppHeader } from '@/components/ui/app-header'
 import { Button } from '@/components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'

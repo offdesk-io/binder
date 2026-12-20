@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { renderApp } from '../test/render'
-import { AppHeader } from '@tiagopedras/tenon'
+import { AppHeader } from '@/components/ui/app-header'
 import { NavLink } from 'react-router-dom'
 
 const link = ({ tab, className, children }: { tab: { to: string; end?: boolean }; className: string; children: React.ReactNode }) => (

@@ -226,7 +226,7 @@ test('a lead dragged to Won on the Board becomes a client', async ({ page, reque
   await page.goto('/leads')
   await page.getByRole('radio', { name: 'Board' }).click()
   const card = page.locator('[draggable="true"]', { has: page.getByRole('link', { name }) })
-  const wonBody = page.locator('[data-board-column="won"] .tenon-column__body')
+  const wonBody = page.locator('[data-board-column="won"] [data-slot=board-column-body]')
   // Seven columns are wider than the screen, so the drag is sent as events rather than pointer moves: a real
   // pointer would need the board to scroll while it drags.
   const dataTransfer = await page.evaluateHandle(() => new DataTransfer())
@@ -242,7 +242,7 @@ test('a lead dragged to Won on the Board becomes a client', async ({ page, reque
 test('the Board scrolls sideways and snaps to a column on a phone', async ({ page }, info) => {
   await page.goto('/leads')
   await page.getByRole('radio', { name: 'Board' }).click()
-  const board = page.locator('.tenon-board')
+  const board = page.locator('[data-slot=board]')
   await expect(board).toBeVisible()
   const wide = await board.evaluate((el) => el.scrollWidth > el.clientWidth)
   expect(wide).toBe(true)

@@ -183,7 +183,7 @@ test('+ Add new on Partners opens the New form as a partner', async () => {
 const dt = () => ({ setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: '', dropEffect: '' })
 const board = (name: string) => screen.getByLabelText(name)
 const columnOf = (name: string, column: string) =>
-  within(board(name)).getByRole('heading', { name: column, level: 3 }).closest('.tenon-column') as HTMLElement
+  within(board(name)).getByRole('heading', { name: column, level: 3 }).closest('[data-slot=board-column]') as HTMLElement
 
 async function openBoards(more: Parameters<typeof stubFetch>[0] = {}) {
   localStorage.setItem('binder.partners.view', 'columns')
@@ -195,7 +195,7 @@ async function openBoards(more: Parameters<typeof stubFetch>[0] = {}) {
 
 function drag(card: string, name: string, to: string) {
   const el = screen.getByRole('link', { name: card }).closest('[draggable="true"]') as HTMLElement
-  const body = columnOf(name, to).querySelector('.tenon-column__body') as HTMLElement
+  const body = columnOf(name, to).querySelector('[data-slot=board-column-body]') as HTMLElement
   fireEvent.dragStart(el, { dataTransfer: dt() })
   fireEvent.dragOver(body, { dataTransfer: dt() })
   fireEvent.drop(body, { dataTransfer: dt() })

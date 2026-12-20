@@ -319,15 +319,6 @@ a:hover { text-decoration: underline; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* The pipeline board's column heads: small, bold, uppercase, tracked. Cards and sections carry the same look in ui/card.tsx. */
-.tenon-column__head {
-  padding: 11px 13px 9px; min-height: 41px; gap: 8px;
-  font-size: var(--tenon-typography-size-sm); font-weight: 700;
-  letter-spacing: .03em; text-transform: uppercase;
-}
-.tenon-column__title { font: inherit; letter-spacing: inherit; margin: 0; }
-.tenon-column__count { font-weight: 600; color: var(--tenon-text-faint); }
-
 /* Filter chips: the header's pill, with a count per chip. */
 .tn-custom-chips { flex-wrap: wrap; }
 .tn-custom-chips .tn-custom-pill-tab { border: 0; background: transparent; cursor: pointer; font: inherit; font-size: var(--tenon-typography-size-sm); font-weight: 560; }

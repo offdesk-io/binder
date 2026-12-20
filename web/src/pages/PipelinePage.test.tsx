@@ -376,8 +376,8 @@ async function openColumns() {
 }
 
 /** The column a stage's heading belongs to, and its body, where drops land. */
-const columnOf = (name: string) => screen.getByRole('heading', { name, level: 2 }).closest('.tenon-column') as HTMLElement
-const bodyOf = (name: string) => columnOf(name).querySelector('.tenon-column__body') as HTMLElement
+const columnOf = (name: string) => screen.getByRole('heading', { name, level: 2 }).closest('[data-slot=board-column]') as HTMLElement
+const bodyOf = (name: string) => columnOf(name).querySelector('[data-slot=board-column-body]') as HTMLElement
 
 function drag(card: string, to: string) {
   const el = screen.getByRole('link', { name: card }).closest('[draggable="true"]') as HTMLElement
@@ -583,7 +583,7 @@ test('a column\'s add button opens the form with that status and the page\'s kin
   expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
   // The new one opens in the drawer, which hides the page behind from the accessibility tree.
   await screen.findByRole('dialog', { name: 'Cobalt' })
-  const column = screen.getByRole('heading', { name: 'Contacted', level: 2, hidden: true }).closest('.tenon-column') as HTMLElement
+  const column = screen.getByRole('heading', { name: 'Contacted', level: 2, hidden: true }).closest('[data-slot=board-column]') as HTMLElement
   expect(within(column).getByRole('link', { name: 'Cobalt', hidden: true })).toBeInTheDocument()
 })
 

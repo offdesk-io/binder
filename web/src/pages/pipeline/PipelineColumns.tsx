@@ -1,4 +1,4 @@
-import { BoardView, ColumnAdd, type BoardMove } from '@tiagopedras/tenon'
+import { Board, ColumnAdd, type BoardMove } from '@/components/ui/board'
 import type { Org } from '../../api/types'
 import { OrgCard } from '../../components/OrgCard'
 import { label, moneyShort } from '../../lib/format'
@@ -23,16 +23,15 @@ interface Props {
   onAdd?: (status: string) => void
 }
 
-/** The Pipeline as Tenon's BoardView: one column per stage, each holding its organisations as cards. On a phone the
+/** The Pipeline as a Board: one column per stage, each holding its organisations as cards. On a phone the
  * columns sit side by side and the board scrolls sideways, snapping to a column. Dragging a card to another column
  * changes its status; keyboard users move a held card with the arrow keys or change it from the drawer. */
 export function PipelineColumns({ stages, noun, title, columnTitleAs = 'h2', locked, adds = 'organisation', onOpen, onMove, onAdd }: Props) {
   const orgs = stages.flatMap((s) => s.orgs.map((o) => ({ org: o, status: s.status })))
   return (
-    <BoardView
+    <Board
       aria-label={title}
       columnTitleAs={columnTitleAs}
-      reorder={false}
       columns={stages.map((s) => ({
         key: s.status,
         label: label(s.status),

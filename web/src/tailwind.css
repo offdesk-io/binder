@@ -1,0 +1,13 @@
+/* Tailwind, for the screens moved from Tenon's components to shadcn/ui
+ * (components/ui). Loaded after styles.css.
+ *
+ * No preflight while Tenon screens remain: Tailwind's reset would change
+ * every one of them. The utilities sit in no layer, so a class such as
+ * `underline` still beats the bare-element rules in styles.css and
+ * tn-page.css (`a { text-decoration: none }`) by specificity, as it would
+ * in a layer of its own if those files had none. When the last Tenon
+ * component goes, this becomes `@import "tailwindcss"` with preflight. */
+@layer theme;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./theme/tenon-tailwind.css";
+@import "tailwindcss/utilities.css";

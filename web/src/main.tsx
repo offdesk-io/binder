@@ -5,6 +5,7 @@ import '@tiagopedras/tenon/tenon.css'
 import '@tiagopedras/tenon/tenon-react.css'
 import '@tiagopedras/tenon/tn-page.css'
 import './styles.css'
+import './tailwind.css'
 import { App } from './app/App'
 import { BASE } from './lib/base'
 

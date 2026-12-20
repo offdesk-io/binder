@@ -1,4 +1,5 @@
-import { DrawerSection, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { DrawerSection, Modal } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Dropdown } from '@/components/ui/dropdown'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'

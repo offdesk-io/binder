@@ -1,4 +1,5 @@
-import { DrawerField, DrawerFieldRow, DrawerFields, StepSlider, useDrawerTools } from '@tiagopedras/tenon'
+import { DrawerField, DrawerFieldRow, DrawerFields, useDrawerTools } from '@tiagopedras/tenon'
+import { StepSlider } from '@/components/ui/step-slider'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertActions } from '@/components/ui/alert'

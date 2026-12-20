@@ -370,7 +370,6 @@ a:hover { text-decoration: underline; }
 
 /* Home's charts. Each line is solid, in its own Tenon chart colour, and the legend key repeats the colour. Strokes
    keep their width however wide the chart is drawn. */
-.tn-custom-periods { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
 .tn-custom-trend { display: flex; flex-direction: column; gap: var(--tenon-dimension-075); min-width: 0; }
 .tn-custom-trend > svg { display: block; width: 100%; height: auto; }
 .tn-custom-trend-peak { margin: 0; }

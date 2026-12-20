@@ -1,4 +1,4 @@
-import { SegmentedControl } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { useEffect, useRef, useState } from 'react'

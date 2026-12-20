@@ -1,4 +1,4 @@
-import { SegmentedControl } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Dropdown } from '@/components/ui/dropdown'
 import { useState } from 'react'
 import type { Org } from '../api/types'

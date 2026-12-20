@@ -1,4 +1,5 @@
-import { CalendarView, SegmentedControl } from '@tiagopedras/tenon'
+import { CalendarView } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'

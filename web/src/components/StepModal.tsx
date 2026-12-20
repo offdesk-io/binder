@@ -1,4 +1,5 @@
-import { Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Modal } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { ToggleChip } from '@/components/ui/toggle-chip'
 import { Button } from '@/components/ui/button'

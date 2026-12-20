@@ -51,10 +51,10 @@ test('status changes on the organisation page', async ({ page, request }) => {
 
 /** The drawer's Stage control: a native select on the phone, the slider's labelled stops on the desktop. */
 async function pickStage(drawer: Locator, label: string) {
-  await drawer.locator('.tenon-step-slider-pick').first().waitFor() // the record has loaded
-  const select = drawer.locator('select[aria-label="Status"]')
+  const select = drawer.locator('select[aria-label="Status"]') // hidden on the desktop, so not found by role
+  await select.waitFor({ state: 'attached' }) // the record has loaded
   if (await select.isVisible()) await select.selectOption({ label })
-  else await drawer.locator('.tenon-step-slider__stop', { hasText: new RegExp(`^${label}$`) }).click()
+  else await drawer.locator('[data-slot=step-slider-stop]', { hasText: new RegExp(`^${label}$`) }).click()
 }
 
 test('the pipeline moves a lead to the next stage', async ({ page, request }) => {

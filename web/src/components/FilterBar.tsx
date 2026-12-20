@@ -1,4 +1,4 @@
-import { Dropdown, type DropdownOption } from '@tiagopedras/tenon'
+import { Dropdown, type DropdownOption } from '@/components/ui/dropdown'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import type { ReactNode } from 'react'
@@ -29,7 +29,7 @@ export function FilterBar({ left, find, onFind, noun, findDisabled, owner, onAdd
       <div className="tn-custom-filterbar-end">
         <Input type="search" className="w-[200px] max-w-full min-h-0 rounded-default px-2.5 py-1.5 text-sm leading-relaxed max-md:w-full max-md:flex-[1_1_100%]" aria-label={`Filter ${noun}`} placeholder={`Filter ${noun}…`}
           value={find} onChange={(e) => onFind(e.target.value)} disabled={findDisabled} />
-        <Dropdown className="tn-custom-filter" aria-label="Handled by" value={owner.value} onChange={owner.onChange}
+        <Dropdown className="w-auto min-w-[9rem] max-md:flex-1" aria-label="Handled by" value={owner.value} onChange={owner.onChange}
           options={owner.options} disabled={owner.disabled} />
         <Button size="sm" variant="secondary" onClick={onAdd} disabled={addDisabled} title={addTitle}>+ Add new</Button>
       </div>

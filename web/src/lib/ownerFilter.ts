@@ -1,4 +1,4 @@
-import type { DropdownOption } from '@tiagopedras/tenon'
+import type { DropdownOption } from '@/components/ui/dropdown'
 import type { Org, Owner } from '../api/types'
 import { ownerName } from './owners'
 import { useUrlState } from './useUrlState'

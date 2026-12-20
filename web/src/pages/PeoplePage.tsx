@@ -1,4 +1,5 @@
-import { Dropdown, SegmentedControl } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@tiagopedras/tenon'
+import { Dropdown } from '@/components/ui/dropdown'
 import { useState } from 'react'
 import type { Org } from '../api/types'
 import { useNewOrg } from '../app/newOrg'
@@ -46,7 +47,7 @@ export function PeoplePage() {
           <SegmentedControl aria-label="View" value={peopleMode} onChange={(m) => choosePeopleMode(m)}
             options={[{ value: 'people', label: 'People' }, { value: 'thanks', label: 'Thanks' }]} />
           {thanks && (
-            <Dropdown className="tn-custom-filter" aria-label="Year" value={yearText} onChange={setYear}
+            <Dropdown className="w-auto min-w-[9rem]" aria-label="Year" value={yearText} onChange={setYear}
               options={yearOptions.map((y) => ({ value: y, label: y }))} />
           )}
         </>}

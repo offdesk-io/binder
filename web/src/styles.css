@@ -68,8 +68,6 @@ a:hover { text-decoration: underline; }
 
 /* A view's title and the controls that belong to it, wrapping together. */
 .tn-custom-title { min-width: 0; overflow-wrap: anywhere; }
-.tn-custom-status { display: inline-flex; width: auto; min-width: 11rem; max-width: 100%; }
-.tn-custom-filter { width: auto; min-width: 9rem; }
 
 /* Colour. A stage, type or due colour comes from a Badge or Card prop. These are the few places a prop cannot reach.
  * The stage and type colour arrives in --tn-stage and --tn-dot, set from lib/colour.ts. */
@@ -319,7 +317,6 @@ a:hover { text-decoration: underline; }
 @media (max-width: 767px) {
   .tn-custom-main { padding: var(--tenon-dimension-200) var(--tenon-dimension-200) calc(56px + var(--tenon-dimension-500)); }
   .tn-custom-main:has(.tn-custom-bar) { padding-bottom: calc(112px + var(--tenon-dimension-400)); }
-  .tn-custom-status { min-width: 0; flex: 1 1 100%; }
 }
 
 /* Visually hidden, still read by screen readers: the page's own h1. */
@@ -355,7 +352,6 @@ a:hover { text-decoration: underline; }
 /* On a phone the right side goes under the chips: the filter box on a full-width line, then Handled by and Add new. */
 @media (max-width: 767px) {
   .tn-custom-filterbar-end { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0; }
-  .tn-custom-filterbar-end .tn-custom-filter { flex: 1; }
 }
 
 /* Home's figures: one raised panel, three figures side by side. */

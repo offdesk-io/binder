@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Drawer, Dropdown } from '@tiagopedras/tenon'
+import { Drawer } from '@tiagopedras/tenon'
+import { Dropdown } from '@/components/ui/dropdown'
 import { useState } from 'react'
 import { expect, test, vi } from 'vitest'
 

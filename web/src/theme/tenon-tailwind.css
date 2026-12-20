@@ -40,6 +40,7 @@
   --color-popover-foreground: var(--tenon-text-default);
   --color-primary: var(--tenon-background-accent);
   --color-primary-hover: var(--tenon-background-accent-hovered);
+  --color-primary-active: var(--tenon-background-accent-active);
   --color-primary-foreground: var(--tenon-text-on-accent);
   --color-secondary: var(--tenon-background-neutral);
   --color-secondary-hover: var(--tenon-background-neutral-hovered);
@@ -48,9 +49,11 @@
   --color-muted-foreground: var(--tenon-text-subtle);
   --color-accent: var(--tenon-background-hovered);
   --color-accent-foreground: var(--tenon-text-default);
+  --color-active: var(--tenon-background-active);
   --color-destructive: var(--tenon-background-error);
   --color-destructive-foreground: var(--tenon-text-on-error);
   --color-border: var(--tenon-stroke-default);
+  --color-border-hover: var(--tenon-stroke-hovered);
   --color-input: var(--tenon-stroke-default);
   --color-ring: var(--tenon-stroke-focus);
 

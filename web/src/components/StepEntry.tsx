@@ -1,4 +1,4 @@
-import { Button } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { typeColour } from '../lib/colour'

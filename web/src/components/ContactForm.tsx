@@ -1,4 +1,5 @@
-import { Button, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'

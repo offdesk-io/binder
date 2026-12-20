@@ -1,4 +1,5 @@
-import { Button, Drawer } from '@tiagopedras/tenon'
+import { Drawer } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { api } from '../api/endpoints'
 import type { Org } from '../api/types'

@@ -1,4 +1,4 @@
-import { Button } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 
 /** Two clicks to delete: the first asks, the second deletes. No browser dialog. */

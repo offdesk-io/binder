@@ -1,4 +1,5 @@
-import { Button, Column, LinkButton, ToggleChip } from '@tiagopedras/tenon'
+import { Column, ToggleChip } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
@@ -86,9 +87,9 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
             )}
             <Button variant="primary" size="sm" onClick={() => setLogging(true)}>Add</Button>
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
-            {meta.ai && <LinkButton variant="ghost" size="sm" href="#research">Research</LinkButton>}
-            {c.phone && <LinkButton variant="ghost" size="sm" href={`tel:${c.phone}`}>Call</LinkButton>}
-            {c.email && <LinkButton variant="ghost" size="sm" href={`mailto:${c.email}`}>Email</LinkButton>}
+            {meta.ai && <Button asChild variant="ghost" size="sm"><a href="#research">Research</a></Button>}
+            {c.phone && <Button asChild variant="ghost" size="sm"><a href={`tel:${c.phone}`}>Call</a></Button>}
+            {c.email && <Button asChild variant="ghost" size="sm"><a href={`mailto:${c.email}`}>Email</a></Button>}
           </div>
         </div>
         <p className="tenon-caption tn-custom-faint">

@@ -1,4 +1,4 @@
-import { LinkButton } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import type { KeyPerson } from '../../api/types'
 import { safeHref } from '../../lib/format'
 
@@ -9,15 +9,15 @@ export function ReachButtons({ c }: { c: Pick<KeyPerson, 'name' | 'email' | 'pho
   return (
     <span className="tn-custom-reach">
       {c.email && (
-        <LinkButton size="sm" variant="secondary" href={`mailto:${c.email}`} aria-label={`Email ${c.name}`}>Email</LinkButton>
+        <Button asChild variant="secondary" size="sm"><a href={`mailto:${c.email}`} aria-label={`Email ${c.name}`}>Email</a></Button>
       )}
       {c.phone && (
-        <LinkButton size="sm" variant="secondary" href={`tel:${c.phone}`} aria-label={`Call ${c.name}`}>Call</LinkButton>
+        <Button asChild variant="secondary" size="sm"><a href={`tel:${c.phone}`} aria-label={`Call ${c.name}`}>Call</a></Button>
       )}
       {linkedin && (
-        <LinkButton size="sm" variant="secondary" href={linkedin} target="_blank" rel="noreferrer" aria-label={`${c.name} on LinkedIn`}>
+        <Button asChild variant="secondary" size="sm"><a href={linkedin} target="_blank" rel="noreferrer" aria-label={`${c.name} on LinkedIn`}>
           LinkedIn
-        </LinkButton>
+        </a></Button>
       )}
     </span>
   )

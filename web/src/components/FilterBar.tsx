@@ -1,4 +1,5 @@
-import { Button, Dropdown, Input, type DropdownOption } from '@tiagopedras/tenon'
+import { Dropdown, Input, type DropdownOption } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import type { ReactNode } from 'react'
 import type { OwnerValue } from '../lib/ownerFilter'
 

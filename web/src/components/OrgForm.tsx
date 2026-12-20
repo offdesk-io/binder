@@ -1,4 +1,5 @@
-import { Button, DrawerSection, Dropdown, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { DrawerSection, Dropdown, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'

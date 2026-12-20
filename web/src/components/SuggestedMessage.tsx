@@ -1,4 +1,4 @@
-import { Button } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'

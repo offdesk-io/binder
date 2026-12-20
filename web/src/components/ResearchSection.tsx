@@ -1,4 +1,5 @@
-import { Button, Spinner } from '@tiagopedras/tenon'
+import { Spinner } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import { Alert, AlertTitle, AlertDescription, AlertActions } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { useEffect, useRef, useState } from 'react'

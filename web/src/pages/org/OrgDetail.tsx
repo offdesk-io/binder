@@ -1,4 +1,5 @@
-import { Button, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, useDrawerTools } from '@tiagopedras/tenon'
+import { DrawerField, DrawerFieldRow, DrawerFields, StepSlider, useDrawerTools } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertActions } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
@@ -256,7 +257,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     const tools = (
       <>
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
-        <Link className="tenon-button tenon-button--ghost tenon-button--sm" to={`/o/${org.slug}`}>Open page</Link>
+        <Button asChild size="sm" variant="ghost"><Link to={`/o/${org.slug}`}>Open page</Link></Button>
       </>
     )
     return (
@@ -336,9 +337,9 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <div className="tn-cluster">
               {!phone && <Button size="sm" variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
-              {meta.ai && <LinkButton size="sm" variant="ghost" href="#research">Research</LinkButton>}
-              {!phone && primary?.phone && <LinkButton size="sm" variant="ghost" href={`tel:${primary.phone}`}>Call {primary.name}</LinkButton>}
-              {primary?.email && <LinkButton size="sm" variant="ghost" href={`mailto:${primary.email}`}>Email {primary.name}</LinkButton>}
+              {meta.ai && <Button asChild variant="ghost" size="sm"><a href="#research">Research</a></Button>}
+              {!phone && primary?.phone && <Button asChild variant="ghost" size="sm"><a href={`tel:${primary.phone}`}>Call {primary.name}</a></Button>}
+              {primary?.email && <Button asChild variant="ghost" size="sm"><a href={`mailto:${primary.email}`}>Email {primary.name}</a></Button>}
             </div>
           </div>
           {caption}
@@ -363,7 +364,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
         {phone && (
           <div className="tn-custom-bar">
             <Button variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>
-            {primary?.phone && <LinkButton variant="secondary" href={`tel:${primary.phone}`}>Call</LinkButton>}
+            {primary?.phone && <Button asChild variant="secondary"><a href={`tel:${primary.phone}`}>Call</a></Button>}
           </div>
         )}
 

@@ -37,7 +37,7 @@ test('Edit and Open page sit in the drawer head, Add in the Next steps and Timel
   const body = dialog.querySelector('.tenon-drawer__body') as HTMLElement
   const open = await within(head).findByRole('link', { name: 'Open page' })
   expect(open).toHaveAttribute('href', '/o/acme')
-  expect(open).toHaveClass('tenon-button')
+  expect(open).toHaveAttribute('data-slot', 'button')
   for (const name of ['Edit']) {
     expect(within(head).getByRole('button', { name })).toBeInTheDocument()
     expect(within(body).queryByRole('button', { name })).toBeNull()

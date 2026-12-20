@@ -61,7 +61,7 @@ export function PersonName({ value, error, onChange, onPick }: Props) {
     setHits([])
   }
 
-  // The Modal closes on Escape from a capturing listener on the document, so this one sits a step before it.
+  // The Dialog (Radix) closes on Escape from a capturing listener on the document, so this one sits a step before it, on the window.
   useEffect(() => {
     if (!open) return
     const onKey = (e: globalThis.KeyboardEvent) => {

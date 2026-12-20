@@ -1,4 +1,4 @@
-import { Modal } from '@tiagopedras/tenon'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { ToggleChip } from '@/components/ui/toggle-chip'
@@ -283,91 +283,87 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
   }
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={editing ? (kind === 'next' ? 'Edit next step' : 'Edit past step') : 'Add'}
-      subtitle={subtitle}
-      size="md"
-      onSubmit={() => void save()}
-      footer={
-        <>
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogContent size="md" onSubmitKey={() => void save()}>
+        <DialogHeader title={editing ? (kind === 'next' ? 'Edit next step' : 'Edit past step') : 'Add'} subtitle={subtitle} />
+        <DialogBody>
+          <form id="step-form" className="tn-stack" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
+            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+            {!editing && (
+              <SegmentedControl
+                aria-label="Kind of step"
+                value={kind}
+                onChange={(k) => switchKind(k as StepKind)}
+                options={[{ value: 'next', label: 'Next step' }, { value: 'past', label: 'Past step' }]}
+              />
+            )}
+            {SHOW_SUMMARISE && kind === 'past' && !base && meta.ai && (
+              <>
+                <div className="tn-cluster">
+                  <ToggleChip pressed={pasting} onClick={() => setPasting((p) => !p)}>Paste and summarise</ToggleChip>
+                </div>
+                {pasting && (
+                  <div className="tn-custom-paste">
+                    <Field
+                      label="Pasted text"
+                      multiline
+                      rows={6}
+                      hint="An email, notes or a transcript. It is summarised into the fields below and not kept."
+                      value={paste}
+                      onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPaste(e.target.value)}
+                    />
+                    <Button variant="secondary" size="sm" disabled={summarising || !paste.trim()} onClick={() => void summarise()}>
+                      {summarising ? 'Summarising…' : 'Summarise'}
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+            {filled && <Alert variant="info"><AlertDescription>Filled in from the pasted text. Check it, then save.</AlertDescription></Alert>}
+            <FieldGroup>
+              <FieldLabel>Type</FieldLabel>
+              <SegmentedControl
+                aria-label="Type"
+                value={form.type}
+                onChange={(type) => setForm((f) => ({ ...f, type }))}
+                options={(kind === 'next' ? meta.step_types : meta.interaction_types).map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
+              />
+            </FieldGroup>
+            {people.length > 0 && (
+              <FieldGroup>
+                <FieldLabel>People</FieldLabel>
+                <div className="tn-cluster" role="group" aria-label="People">
+                  {people.map((c) => (
+                    <ToggleChip key={c.id} pressed={form.contact_ids.includes(c.id)} onClick={() => toggle(c.id)}>
+                      {c.name}
+                    </ToggleChip>
+                  ))}
+                </div>
+              </FieldGroup>
+            )}
+            <div className="tn-custom-step-fields">
+              <Field label="Date" type="date" required={kind === 'past'} error={fieldErrors.date} value={form.date} onChange={set('date')} />
+              <Field label="Time" type="time" error={fieldErrors.time} value={form.time} onChange={set('time')} />
+            </div>
+            <Field
+              label={kind === 'past' ? 'What happened' : "What's next"}
+              multiline
+              rows={4}
+              required
+              error={fieldErrors.summary}
+              value={form.summary}
+              onChange={set('summary')}
+              autoFocus
+            />
+          </form>
+        </DialogBody>
+        <DialogFooter>
           {editing && <ConfirmDelete what={kind === 'next' ? 'step' : 'log'} onConfirm={() => void remove()} />}
           <span className="tn-custom-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" form="step-form" disabled={busy}>Save</Button>
-        </>
-      }
-    >
-      <form id="step-form" className="tn-stack" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
-        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-        {!editing && (
-          <SegmentedControl
-            aria-label="Kind of step"
-            value={kind}
-            onChange={(k) => switchKind(k as StepKind)}
-            options={[{ value: 'next', label: 'Next step' }, { value: 'past', label: 'Past step' }]}
-          />
-        )}
-        {SHOW_SUMMARISE && kind === 'past' && !base && meta.ai && (
-          <>
-            <div className="tn-cluster">
-              <ToggleChip pressed={pasting} onClick={() => setPasting((p) => !p)}>Paste and summarise</ToggleChip>
-            </div>
-            {pasting && (
-              <div className="tn-custom-paste">
-                <Field
-                  label="Pasted text"
-                  multiline
-                  rows={6}
-                  hint="An email, notes or a transcript. It is summarised into the fields below and not kept."
-                  value={paste}
-                  onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPaste(e.target.value)}
-                />
-                <Button variant="secondary" size="sm" disabled={summarising || !paste.trim()} onClick={() => void summarise()}>
-                  {summarising ? 'Summarising…' : 'Summarise'}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-        {filled && <Alert variant="info"><AlertDescription>Filled in from the pasted text. Check it, then save.</AlertDescription></Alert>}
-        <FieldGroup>
-          <FieldLabel>Type</FieldLabel>
-          <SegmentedControl
-            aria-label="Type"
-            value={form.type}
-            onChange={(type) => setForm((f) => ({ ...f, type }))}
-            options={(kind === 'next' ? meta.step_types : meta.interaction_types).map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
-          />
-        </FieldGroup>
-        {people.length > 0 && (
-          <FieldGroup>
-            <FieldLabel>People</FieldLabel>
-            <div className="tn-cluster" role="group" aria-label="People">
-              {people.map((c) => (
-                <ToggleChip key={c.id} pressed={form.contact_ids.includes(c.id)} onClick={() => toggle(c.id)}>
-                  {c.name}
-                </ToggleChip>
-              ))}
-            </div>
-          </FieldGroup>
-        )}
-        <div className="tn-custom-step-fields">
-          <Field label="Date" type="date" required={kind === 'past'} error={fieldErrors.date} value={form.date} onChange={set('date')} />
-          <Field label="Time" type="time" error={fieldErrors.time} value={form.time} onChange={set('time')} />
-        </div>
-        <Field
-          label={kind === 'past' ? 'What happened' : "What's next"}
-          multiline
-          rows={4}
-          required
-          error={fieldErrors.summary}
-          value={form.summary}
-          onChange={set('summary')}
-          autoFocus
-        />
-      </form>
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

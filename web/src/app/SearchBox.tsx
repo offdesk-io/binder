@@ -27,7 +27,7 @@ export function SearchBox() {
         if (e.target.closest('input, textarea, select')) return
         if ((e.target as HTMLElement).isContentEditable) return
       }
-      if (document.querySelector('.tenon-modal')) return
+      if (document.querySelector('[data-slot="dialog-content"]')) return
       if (document.querySelector('[data-drawer]')) return
       e.preventDefault()
       input.current?.focus()

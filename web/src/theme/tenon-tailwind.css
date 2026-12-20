@@ -267,3 +267,18 @@
   --breakpoint-2xl: 1440px;
   --breakpoint-3xl: 1768px;
 }
+
+/* Tenon's entrances: a scrim fading in, and a dialog fading in from a
+ * little smaller. `animate-overlay-in` and `animate-dialog-in`. */
+@theme {
+  --animate-overlay-in: overlay-in 180ms ease forwards;
+  --animate-dialog-in: dialog-in 220ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  @keyframes overlay-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes dialog-in {
+    from { opacity: 0; transform: scale(0.965); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}

@@ -32,3 +32,6 @@ if (!window.ResizeObserver) {
     disconnect() {}
   } as unknown as typeof ResizeObserver
 }
+
+// jsdom has no scrollIntoView, which cmdk calls to keep the chosen row in view.
+if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {}

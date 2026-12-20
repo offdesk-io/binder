@@ -1,4 +1,5 @@
-import { DrawerSection, Modal } from '@tiagopedras/tenon'
+import { DrawerSection } from '@tiagopedras/tenon'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Dropdown } from '@/components/ui/dropdown'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -303,111 +304,108 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
   }
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={base ? `Edit ${base.name}` : referrer ? 'Add person' : 'New organisation'}
-      size="md"
-      onSubmit={() => void save()}
-      footer={
-        <>
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogContent size="md" onSubmitKey={() => void save()}>
+        <DialogHeader title={base ? `Edit ${base.name}` : referrer ? 'Add person' : 'New organisation'} />
+        <DialogBody>
+          <form id="org-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
+            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+            {!base && (
+              <FieldGroup>
+                <FieldLabel>Company or person</FieldLabel>
+                <SegmentedControl aria-label="Company or person" value={referrer ? 'person' : 'company'} onChange={chooseNewAs} options={NEW_AS} />
+              </FieldGroup>
+            )}
+            <DrawerSection title="General" collapsible={false} layout="form">
+              {!base && referrer ? (
+                <>
+                  <PersonName value={form.name} error={nameError} onChange={typeName} onPick={(h) => void copyContact(h)} />
+                  {picked && picked.name === form.name && (
+                    <p className="tenon-caption tn-custom-faint tn-custom-also" role="status">Also a contact at {picked.company}</p>
+                  )}
+                </>
+              ) : (
+                <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
+              )}
+              <Field label="Summary" multiline rows={3} value={form.summary} onChange={set('summary')} />
+              {referrer && <Field label="Works at" value={form.works_at} onChange={set('works_at')} />}
+            </DrawerSection>
+            <DrawerSection title="Details" collapsible={false} layout="form">
+              {(base || !referrer) && (
+                <FieldGroup>
+                  <FieldLabel>Kind</FieldLabel>
+                  <SegmentedControl
+                    aria-label="Kind"
+                    value={form.kind}
+                    onChange={(kind) => setForm((f) => ({ ...f, kind }))}
+                    options={kindOptions(base?.kind === 'referrer')}
+                  />
+                </FieldGroup>
+              )}
+              {!referrer && (
+                <>
+                  <FieldGroup>
+                    <FieldLabel>Sector</FieldLabel>
+                    <Dropdown
+                      aria-label="Sector"
+                      value={form.sector}
+                      onChange={(v) => setForm((f) => ({ ...f, sector: v }))}
+                      options={sectorOptions(meta.sectors, base)}
+                    />
+                  </FieldGroup>
+                  <Field label="Size" value={form.size} onChange={set('size')} />
+                </>
+              )}
+              <Field label="Location" value={form.location} onChange={set('location')} />
+              <Field label="Source" hint="How they came to us" value={form.source} onChange={set('source')} />
+              <Field label="Tags" hint="Separated by commas" value={form.tags} onChange={set('tags')} />
+              {!referrer && <Field label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />}
+              {isIntroduced(form.kind) && (
+                <FieldGroup>
+                  <FieldLabel>Introduced by</FieldLabel>
+                  <Dropdown
+                    aria-label="Introduced by"
+                    value={form.introduced_by}
+                    onChange={(v) => setForm((f) => ({ ...f, introduced_by: v }))}
+                    options={introducerOptions(introducers, base)}
+                  />
+                </FieldGroup>
+              )}
+            </DrawerSection>
+            <DrawerSection title="Contact" collapsible={false} layout="form">
+              {referrer ? (
+                <>
+                  <Field label="Email" type="email" value={form.person_email} onChange={set('person_email')} />
+                  <Field label="Phone" type="tel" value={form.person_phone} onChange={set('person_phone')} />
+                  <Field label="LinkedIn" value={form.person_linkedin} onChange={set('person_linkedin')} />
+                </>
+              ) : (
+                <>
+                  <Field label="Website" value={form.website} onChange={set('website')} />
+                  <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
+                </>
+              )}
+            </DrawerSection>
+            <DrawerSection title="Owner" collapsible={false} layout="form">
+              <FieldGroup>
+                <FieldLabel>Handled by</FieldLabel>
+                <Dropdown
+                  aria-label="Handled by"
+                  value={form.owner_email}
+                  onChange={(v) => setForm((f) => ({ ...f, owner_email: v }))}
+                  options={handledByOptions(meta.owners, base)}
+                />
+              </FieldGroup>
+            </DrawerSection>
+          </form>
+        </DialogBody>
+        <DialogFooter>
           {base && onDeleted && <ConfirmDelete what={base.kind === 'referrer' ? 'person' : 'organisation'} onConfirm={() => void remove()} />}
           <span className="tn-custom-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" form="org-form" disabled={busy || picking}>Save</Button>
-        </>
-      }
-    >
-      <form id="org-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
-        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-        {!base && (
-          <FieldGroup>
-            <FieldLabel>Company or person</FieldLabel>
-            <SegmentedControl aria-label="Company or person" value={referrer ? 'person' : 'company'} onChange={chooseNewAs} options={NEW_AS} />
-          </FieldGroup>
-        )}
-        <DrawerSection title="General" collapsible={false} layout="form">
-          {!base && referrer ? (
-            <>
-              <PersonName value={form.name} error={nameError} onChange={typeName} onPick={(h) => void copyContact(h)} />
-              {picked && picked.name === form.name && (
-                <p className="tenon-caption tn-custom-faint tn-custom-also" role="status">Also a contact at {picked.company}</p>
-              )}
-            </>
-          ) : (
-            <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
-          )}
-          <Field label="Summary" multiline rows={3} value={form.summary} onChange={set('summary')} />
-          {referrer && <Field label="Works at" value={form.works_at} onChange={set('works_at')} />}
-        </DrawerSection>
-        <DrawerSection title="Details" collapsible={false} layout="form">
-          {(base || !referrer) && (
-            <FieldGroup>
-              <FieldLabel>Kind</FieldLabel>
-              <SegmentedControl
-                aria-label="Kind"
-                value={form.kind}
-                onChange={(kind) => setForm((f) => ({ ...f, kind }))}
-                options={kindOptions(base?.kind === 'referrer')}
-              />
-            </FieldGroup>
-          )}
-          {!referrer && (
-            <>
-              <FieldGroup>
-                <FieldLabel>Sector</FieldLabel>
-                <Dropdown
-                  aria-label="Sector"
-                  value={form.sector}
-                  onChange={(v) => setForm((f) => ({ ...f, sector: v }))}
-                  options={sectorOptions(meta.sectors, base)}
-                />
-              </FieldGroup>
-              <Field label="Size" value={form.size} onChange={set('size')} />
-            </>
-          )}
-          <Field label="Location" value={form.location} onChange={set('location')} />
-          <Field label="Source" hint="How they came to us" value={form.source} onChange={set('source')} />
-          <Field label="Tags" hint="Separated by commas" value={form.tags} onChange={set('tags')} />
-          {!referrer && <Field label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />}
-          {isIntroduced(form.kind) && (
-            <FieldGroup>
-              <FieldLabel>Introduced by</FieldLabel>
-              <Dropdown
-                aria-label="Introduced by"
-                value={form.introduced_by}
-                onChange={(v) => setForm((f) => ({ ...f, introduced_by: v }))}
-                options={introducerOptions(introducers, base)}
-              />
-            </FieldGroup>
-          )}
-        </DrawerSection>
-        <DrawerSection title="Contact" collapsible={false} layout="form">
-          {referrer ? (
-            <>
-              <Field label="Email" type="email" value={form.person_email} onChange={set('person_email')} />
-              <Field label="Phone" type="tel" value={form.person_phone} onChange={set('person_phone')} />
-              <Field label="LinkedIn" value={form.person_linkedin} onChange={set('person_linkedin')} />
-            </>
-          ) : (
-            <>
-              <Field label="Website" value={form.website} onChange={set('website')} />
-              <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
-            </>
-          )}
-        </DrawerSection>
-        <DrawerSection title="Owner" collapsible={false} layout="form">
-          <FieldGroup>
-            <FieldLabel>Handled by</FieldLabel>
-            <Dropdown
-              aria-label="Handled by"
-              value={form.owner_email}
-              onChange={(v) => setForm((f) => ({ ...f, owner_email: v }))}
-              options={handledByOptions(meta.owners, base)}
-            />
-          </FieldGroup>
-        </DrawerSection>
-      </form>
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

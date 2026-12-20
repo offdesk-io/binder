@@ -111,7 +111,7 @@ test('slash is ignored while a modal is open', async () => {
   renderApp(
     <>
       <Layout />
-      <div className="tenon-modal" />
+      <div data-slot="dialog-content" />
     </>,
   )
   await user.keyboard('/')

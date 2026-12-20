@@ -1,4 +1,5 @@
-import { Spinner, Tag } from '@tiagopedras/tenon'
+import { Spinner } from '@tiagopedras/tenon'
+import { Badge } from '@/components/ui/badge'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { useEffect } from 'react'
@@ -39,10 +40,10 @@ function TaskLine({ task, finished }: { task: BenchTask; finished: boolean }) {
     <li>
       <div className="tn-cluster">
         <a className={task.cancelled ? 'tn-custom-muted' : undefined} href={href} target="_blank" rel="noopener noreferrer">{task.title}</a>
-        {!finished && <Tag tone={taskTone(task.state)}>{task.state}</Tag>}
+        {!finished && <Badge variant={taskTone(task.state)}>{task.state}</Badge>}
       </div>
       {finished ? (
-        <div><Tag tone={taskTone(task.state)}>{text}</Tag></div>
+        <div><Badge variant={taskTone(task.state)}>{text}</Badge></div>
       ) : (
         text && <div className="tenon-caption tn-custom-faint">{text}</div>
       )}

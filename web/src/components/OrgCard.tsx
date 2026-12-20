@@ -1,4 +1,5 @@
-import { Card, Tag, type CardProps } from '@tiagopedras/tenon'
+import { Card, type CardProps } from '@tiagopedras/tenon'
+import { Badge } from '@/components/ui/badge'
 import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../app/session'
@@ -66,11 +67,11 @@ export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, ..
         <span className="tn-custom-chiprow">
           {referrer ? (
             <>
-              {org.introduced.length > 0 && <Tag>{org.introduced.length} introduced</Tag>}
-              {org.last_contact && <Tag>{ago(org.last_contact)}</Tag>}
+              {org.introduced.length > 0 && <Badge>{org.introduced.length} introduced</Badge>}
+              {org.last_contact && <Badge>{ago(org.last_contact)}</Badge>}
             </>
           ) : (
-            org.value_estimate != null && <Tag>{moneyShort(org.value_estimate)}</Tag>
+            org.value_estimate != null && <Badge>{moneyShort(org.value_estimate)}</Badge>
           )}
           {handler}
         </span>

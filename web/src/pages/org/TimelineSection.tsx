@@ -1,4 +1,5 @@
-import { Button, Tag } from '@tiagopedras/tenon'
+import { Button } from '@tiagopedras/tenon'
+import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { useEffect } from 'react'
@@ -69,7 +70,7 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
                   <StepEntry
                     kind="past"
                     type={null}
-                    tag={<Tag>Bench</Tag>}
+                    tag={<Badge>Bench</Badge>}
                     at={i.at.slice(0, 10)}
                     meta={i.by_email ? ownerName(owners, i.by_email) : undefined}
                     text={<>Finished in Bench: <a href={safeHref(i.url) ?? undefined} target="_blank" rel="noopener noreferrer">{i.title}</a></>}

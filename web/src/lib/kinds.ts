@@ -1,4 +1,4 @@
-import type { TagTone } from '@tiagopedras/tenon'
+import type { BadgeTone } from '@/components/ui/badge'
 import type { Kind, Meta } from '../api/types'
 
 /** The statuses a kind moves between, from `/api/meta`. */
@@ -15,8 +15,8 @@ export const KIND_LABEL: Record<Kind, string> = {
   referrer: 'Referrer',
 }
 
-/** A kind's Tenon tone. Partners and referrers carry their own so a search hit says what it is at a glance. */
-export const KIND_TONE: Record<Kind, TagTone> = {
+/** A kind's Badge tone. Partners and referrers carry their own so a search hit says what it is at a glance. */
+export const KIND_TONE: Record<Kind, BadgeTone> = {
   lead: 'neutral',
   client: 'success',
   partner: 'info',

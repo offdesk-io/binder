@@ -1,4 +1,5 @@
-import { Button, Column, LinkButton, Tag, ToggleChip } from '@tiagopedras/tenon'
+import { Button, Column, LinkButton, ToggleChip } from '@tiagopedras/tenon'
+import { Badge } from '@/components/ui/badge'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { Fragment, useState, type ReactNode } from 'react'
@@ -64,7 +65,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
       ['Phone', c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>],
       ['LinkedIn', c.linkedin_url && (linkedin ? <a href={linkedin} target="_blank" rel="noreferrer">Profile</a> : c.linkedin_url)],
       ['Prefers', c.preferred_channel && channelLabel(c.preferred_channel)],
-      ['Relationship', c.relationship && <Tag tone={relationshipTone(c.relationship)}>{label(c.relationship)}</Tag>],
+      ['Relationship', c.relationship && <Badge variant={relationshipTone(c.relationship)}>{label(c.relationship)}</Badge>],
       ['Talk to', c.is_primary && 'Yes, the one to talk to'],
       ['Postal address', c.postal_address && <span className="tn-custom-address">{c.postal_address}</span>],
     ] as [string, ReactNode][]

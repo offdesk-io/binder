@@ -1,4 +1,5 @@
-import { Button, Tag } from '@tiagopedras/tenon'
+import { Button } from '@tiagopedras/tenon'
+import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { useState } from 'react'
@@ -41,8 +42,8 @@ export function PeopleSection({ orgId, contacts, onChanged }: { orgId: number; c
                     {(c.connector || c.is_referrer) && <Star />}
                     <Link to={`/c/${c.id}`}>{c.name}</Link>
                   </span>
-                  {c.is_primary && <Tag tone="accent">Talk to</Tag>}
-                  {c.relationship && <Tag tone={relationshipTone(c.relationship)}>{label(c.relationship)}</Tag>}
+                  {c.is_primary && <Badge variant="accent">Talk to</Badge>}
+                  {c.relationship && <Badge variant={relationshipTone(c.relationship)}>{label(c.relationship)}</Badge>}
                 </div>
                 <div className="tenon-caption tn-custom-faint">{[c.role, c.email, c.phone, c.preferred_channel && `Prefers ${channelLabel(c.preferred_channel)}`].filter(Boolean).join(' · ')}</div>
                 <Button className="tn-custom-person-edit" size="sm" variant="ghost" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>Edit</Button>

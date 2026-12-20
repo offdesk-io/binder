@@ -70,16 +70,8 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-status { display: inline-flex; width: auto; min-width: 11rem; max-width: 100%; }
 .tn-custom-filter { width: auto; min-width: 9rem; }
 
-/* Colour. A stage, type or due colour comes from a Tag or Card prop. These are the few places a prop cannot reach.
+/* Colour. A stage, type or due colour comes from a Badge or Card prop. These are the few places a prop cannot reach.
  * The stage and type colour arrives in --tn-stage and --tn-dot, set from lib/colour.ts. */
-
-/* A categorical Tag. Tenon draws a chart colour as text on the neutral chip, and in light mode six of the ten
- * fail AA there. On the raised surface each reaches AA in both themes, so the chip sits on the raised surface
- * with a hairline edge and the colour stays in the text and the dot. */
-.tn-custom-chart.tn-custom-chart {
-  background: var(--tenon-background-raised);
-  box-shadow: inset 0 0 0 1px var(--tenon-stroke-default);
-}
 
 /* A dot in a stage or type colour, for a column head, a segment or an activity line. Decorative: the label beside it is the meaning. */
 .tn-custom-dot {
@@ -155,7 +147,7 @@ a.tenon-button:hover { text-decoration: none; }
 /* Figures keep their case: €12.5k, not €12.5K. */
 .tn-custom-stage-figures { font-weight: 600; color: var(--tenon-text-faint); text-transform: none; }
 .tn-custom-pipeline-table .tn-custom-stage-step { white-space: normal; }
-.tn-custom-stage-step .tenon-tag { margin-left: var(--tenon-dimension-050); }
+.tn-custom-stage-step [data-slot="badge"] { margin-left: var(--tenon-dimension-050); }
 /* On a phone each organisation is one cell on two lines: name and sector, then the rest small and muted. */
 .tn-custom-pipeline-table td.tn-custom-stage-item { white-space: normal; }
 .tn-custom-stage-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
@@ -248,7 +240,7 @@ a.tenon-button:hover { text-decoration: none; }
 .tn-custom-line-time { font-variant-numeric: tabular-nums; }
 /* In a narrow day every pixel counts: a snug card and a small tag leave the text more of the line. */
 .tn-custom-step--compact.tn-custom-event { padding: var(--tenon-dimension-050) var(--tenon-dimension-075); gap: var(--tenon-dimension-050); }
-.tn-custom-line .tenon-tag { padding-inline: var(--tenon-dimension-075); font-size: var(--tenon-typography-size-xs); }
+.tn-custom-line [data-slot="badge"] { padding-inline: var(--tenon-dimension-075); font-size: var(--tenon-typography-size-xs); }
 .tn-custom-step-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tenon-dimension-100); }
 
 /* A fixed action bar at the foot of the organisation page on a phone. */

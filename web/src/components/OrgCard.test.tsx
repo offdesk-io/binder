@@ -122,7 +122,7 @@ test('with openOnCard, a modified click on the name still follows the link', asy
 
 test('the stage tag shows unless showStatus is off', () => {
   const { unmount } = renderApp(<OrgCard org={acme} />)
-  expect(screen.getByText('Lead', { selector: '.tenon-tag *, .tenon-tag' })).toBeInTheDocument()
+  expect(screen.getByText('Lead')).toBeInTheDocument()
   unmount()
   renderApp(<OrgCard org={acme} showStatus={false} />)
   expect(screen.queryByText('Lead')).toBeNull()

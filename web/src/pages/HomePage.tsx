@@ -1,4 +1,5 @@
-import { Card, Column, Stat, Tag } from '@tiagopedras/tenon'
+import { Card, Column, Stat } from '@tiagopedras/tenon'
+import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { useState } from 'react'
@@ -42,7 +43,7 @@ function QuietPerson({ item }: { item: PersonAttention }) {
       }
       footer={
         <span className="tn-custom-chiprow">
-          {item.reasons.map((r) => <Tag key={r} tone={REASON_TONE[r]}>{REASON_TEXT[r]}</Tag>)}
+          {item.reasons.map((r) => <Badge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</Badge>)}
         </span>
       }
     />
@@ -141,7 +142,7 @@ export function HomePage() {
                   onOpen={(o) => drawer.open(o.slug)}
                   footer={
                     <span className="tn-custom-chiprow">
-                      {a.reasons.map((r) => <Tag key={r} tone={REASON_TONE[r]}>{REASON_TEXT[r]}</Tag>)}
+                      {a.reasons.map((r) => <Badge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</Badge>)}
                     </span>
                   }
                 />

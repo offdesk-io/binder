@@ -1,20 +1,20 @@
-import type { TagChart, TagTone } from '@tiagopedras/tenon'
+import type { BadgeChart, BadgeTone } from '@/components/ui/badge'
 import { todayIso } from './format'
 
 /**
- * What colour means in Binder, in one place. Every colour is a Tenon prop or a Tenon semantic token:
+ * What colour means in Binder, in one place. Every colour is a Badge tone or a Tenon semantic token:
  * a `tone` (status colour), a `chart` (one categorical colour per stage or type), or the token that paints
  * a mark such as a dot or a card's stripe. The text label always stays beside the colour.
  */
 export interface Colour {
-  tone?: TagTone
-  chart?: TagChart
+  tone?: BadgeTone
+  chart?: BadgeChart
   /** A Tenon token for a mark that is only a colour: a dot, a stripe, a status rule. */
   mark: string
 }
 
-const chart = (n: TagChart): Colour => ({ chart: n, mark: `var(--tenon-chart-${n})` })
-const tone = (t: TagTone, mark: string): Colour => ({ tone: t, mark })
+const chart = (n: BadgeChart): Colour => ({ chart: n, mark: `var(--tenon-chart-${n})` })
+const tone = (t: BadgeTone, mark: string): Colour => ({ tone: t, mark })
 const NEUTRAL = tone('neutral', 'var(--tenon-text-faint)')
 
 /**
@@ -68,18 +68,18 @@ export function typeColour(type: string): Colour {
 }
 
 /** A contact's relationship: cold is cool, warm is amber, strong is green. */
-export const RELATIONSHIP: Record<string, TagTone> = {
+export const RELATIONSHIP: Record<string, BadgeTone> = {
   cold: 'info',
   warm: 'warning',
   strong: 'success',
 }
 
-export function relationshipTone(relationship: string): TagTone {
+export function relationshipTone(relationship: string): BadgeTone {
   return RELATIONSHIP[relationship] ?? 'neutral'
 }
 
 /** A next step's date: past due is urgent, due within three days is soon, anything later is on track. */
-export function dueTone(due: string | null | undefined, now: Date = new Date()): TagTone {
+export function dueTone(due: string | null | undefined, now: Date = new Date()): BadgeTone {
   if (!due) return 'neutral'
   if (due < todayIso(now)) return 'urgent'
   if (due <= todayIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3))) return 'soon'
@@ -88,15 +88,15 @@ export function dueTone(due: string | null | undefined, now: Date = new Date()):
 
 /** The attention reasons on Home. A missed next step is urgent; going quiet or stuck, or a key person gone quiet, is a
  * warning. */
-export const REASON_TONE: Record<string, TagTone> = {
+export const REASON_TONE: Record<string, BadgeTone> = {
   overdue: 'urgent',
   quiet: 'warning',
   stuck: 'warning',
   quiet_connector: 'warning',
 }
 
-/** A Bench column as a Tag: Doing is running, Reviewing is accent, Done is success, and Cancelled is muted. */
-export const TASK_TONE: Record<string, TagTone> = {
+/** A Bench column as a Badge: Doing is running, Reviewing is accent, Done is success, and Cancelled is muted. */
+export const TASK_TONE: Record<string, BadgeTone> = {
   Doing: 'running',
   Reviewing: 'accent',
   'To do': 'info',
@@ -105,6 +105,6 @@ export const TASK_TONE: Record<string, TagTone> = {
   Cancelled: 'neutral',
 }
 
-export function taskTone(state: string): TagTone {
+export function taskTone(state: string): BadgeTone {
   return TASK_TONE[state] ?? 'neutral'
 }

@@ -66,7 +66,7 @@ test('a row has no background card and no tag, only a dot, the time and the titl
   const row = await entry('Today Co')
   expect(row).toHaveClass('tn-custom-calrow')
   expect(row.querySelector('.tn-custom-dot')).not.toBeNull()
-  expect(row.querySelector('.tenon-tag')).toBeNull()
+  expect(row.querySelector('[data-slot="badge"]')).toBeNull()
   expect(row.querySelector('.tn-custom-calrow-time')).not.toBeNull()
   // A faded logged item keeps its dot.
   expect((await entry('Past Co')).querySelector('.tn-custom-dot')).not.toBeNull()

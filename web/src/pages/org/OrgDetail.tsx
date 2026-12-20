@@ -1,4 +1,5 @@
-import { Button, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
+import { Button, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, useDrawerTools } from '@tiagopedras/tenon'
+import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertActions } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { createPortal } from 'react-dom'
@@ -38,7 +39,7 @@ function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
     ['Size', org.size],
     ['Location', org.location],
     ['Source', org.source],
-    ['Tags', org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : null],
+    ['Tags', org.tags.length ? org.tags.map((t) => <Badge key={t}>{t}</Badge>) : null],
   ]
   // In the drawer Tags has its own slot above these, so it is not listed twice.
   return all.filter(([k, v]) => v && !(inDrawer && k === 'Tags'))
@@ -209,7 +210,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <DrawerField label="Introduced by">
               {org.introduced_by ? <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link> : empty}
             </DrawerField>
-            <DrawerField label="Tags">{org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : empty}</DrawerField>
+            <DrawerField label="Tags">{org.tags.length ? org.tags.map((t) => <Badge key={t}>{t}</Badge>) : empty}</DrawerField>
           </DrawerFieldRow>
         </>
       )}

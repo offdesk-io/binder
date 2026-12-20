@@ -67,6 +67,9 @@
   --color-disabled-foreground: var(--tenon-text-disabled);
   --color-skeleton: var(--tenon-background-skeleton);
   --color-overlay: var(--tenon-background-overlay);
+  --color-accent-text: var(--tenon-text-accent);
+  --color-status-over: var(--tenon-status-over);
+  --color-status-soon: var(--tenon-status-soon);
   --color-subtle: var(--tenon-stroke-subtle);
   --color-strong: var(--tenon-stroke-strong);
   --color-white: var(--tenon-color-base-white);
@@ -194,6 +197,10 @@
   --text-label--line-height: var(--tenon-text-label-line-height);
   --text-label--font-weight: var(--tenon-text-label-weight);
   --text-label--letter-spacing: var(--tenon-text-label-letter-spacing);
+  --text-tag: var(--tenon-text-tag-size);
+  --text-tag--line-height: var(--tenon-text-tag-line-height);
+  --text-tag--font-weight: var(--tenon-text-tag-weight);
+  --text-tag--letter-spacing: var(--tenon-text-tag-letter-spacing);
   --text-overline: var(--tenon-text-overline-size);
   --text-overline--line-height: var(--tenon-text-overline-line-height);
   --text-overline--font-weight: var(--tenon-text-overline-weight);

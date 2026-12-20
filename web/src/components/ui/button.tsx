@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
   [
-    'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-default border border-transparent py-0 font-sans text-label leading-none whitespace-nowrap no-underline hover:no-underline',
+    'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-default border border-transparent py-0 font-label text-label leading-none whitespace-nowrap no-underline hover:no-underline',
     'transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground',
     'aria-disabled:cursor-not-allowed aria-disabled:border-transparent aria-disabled:bg-disabled aria-disabled:text-disabled-foreground',

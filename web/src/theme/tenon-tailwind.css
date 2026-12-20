@@ -123,6 +123,9 @@
   --font-sans: var(--tenon-typography-family-sans);
   --font-serif: var(--tenon-typography-family-serif);
   --font-mono: var(--tenon-typography-family-mono);
+  /* The families Tenon's themes give labels and tags, which can differ from body text. */
+  --font-label: var(--tenon-text-label-family);
+  --font-tag: var(--tenon-text-tag-family);
 
   --font-weight-*: initial;
   --font-weight-normal: var(--tenon-typography-weight-regular);

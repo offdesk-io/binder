@@ -10,7 +10,7 @@ export type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'error' |
 export type BadgeChart = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-full px-2 py-px font-sans text-tag whitespace-nowrap [text-transform:var(--tenon-text-transform-tag)]',
+  'inline-flex items-center gap-1 rounded-full px-2 py-px font-tag text-tag whitespace-nowrap [text-transform:var(--tenon-text-transform-tag)]',
   {
     variants: {
       variant: {

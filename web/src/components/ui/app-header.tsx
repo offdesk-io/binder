@@ -27,7 +27,7 @@ export interface AppHeaderLinkProps {
 }
 
 const TAB =
-  'inline-flex items-center gap-1.5 rounded-default px-3 py-1 font-sans text-sm font-semibold whitespace-nowrap text-muted-foreground no-underline hover:text-foreground hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-raised'
+  'inline-flex items-center gap-1.5 rounded-default px-3 py-1 font-label text-sm font-semibold whitespace-nowrap text-muted-foreground no-underline hover:text-foreground hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-raised'
 
 const plainLink = ({ tab, className, current, children }: AppHeaderLinkProps) => (
   <a href={tab.to} className={className} aria-current={current ? 'page' : undefined}>{children}</a>

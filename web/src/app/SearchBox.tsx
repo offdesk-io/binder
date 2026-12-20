@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Input } from '@/components/ui/input'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 /** The global search. `/` anywhere outside a field focuses it; typing opens
@@ -70,9 +71,10 @@ export function SearchBox() {
   }, [text, pathname])
 
   return (
-    <input
+    <Input
       ref={input}
-      className="tenon-field__control tn-custom-search"
+      size="field"
+      className="inline-block"
       type="search"
       aria-label="Search"
       placeholder="Search   /"

@@ -1,4 +1,5 @@
-import { DrawerSection, Dropdown, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { DrawerSection, Dropdown, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
@@ -318,10 +319,10 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
       <form id="org-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
         {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         {!base && (
-          <div className="tenon-field">
-            <span className="tenon-field__label">Company or person</span>
+          <FieldGroup>
+            <FieldLabel>Company or person</FieldLabel>
             <SegmentedControl aria-label="Company or person" value={referrer ? 'person' : 'company'} onChange={chooseNewAs} options={NEW_AS} />
-          </div>
+          </FieldGroup>
         )}
         <DrawerSection title="General" collapsible={false} layout="form">
           {!base && referrer ? (
@@ -339,27 +340,27 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
         </DrawerSection>
         <DrawerSection title="Details" collapsible={false} layout="form">
           {(base || !referrer) && (
-            <div className="tenon-field">
-              <span className="tenon-field__label">Kind</span>
+            <FieldGroup>
+              <FieldLabel>Kind</FieldLabel>
               <SegmentedControl
                 aria-label="Kind"
                 value={form.kind}
                 onChange={(kind) => setForm((f) => ({ ...f, kind }))}
                 options={kindOptions(base?.kind === 'referrer')}
               />
-            </div>
+            </FieldGroup>
           )}
           {!referrer && (
             <>
-              <div className="tenon-field">
-                <span className="tenon-field__label">Sector</span>
+              <FieldGroup>
+                <FieldLabel>Sector</FieldLabel>
                 <Dropdown
                   aria-label="Sector"
                   value={form.sector}
                   onChange={(v) => setForm((f) => ({ ...f, sector: v }))}
                   options={sectorOptions(meta.sectors, base)}
                 />
-              </div>
+              </FieldGroup>
               <Field label="Size" value={form.size} onChange={set('size')} />
             </>
           )}
@@ -368,15 +369,15 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
           <Field label="Tags" hint="Separated by commas" value={form.tags} onChange={set('tags')} />
           {!referrer && <Field label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />}
           {isIntroduced(form.kind) && (
-            <div className="tenon-field">
-              <span className="tenon-field__label">Introduced by</span>
+            <FieldGroup>
+              <FieldLabel>Introduced by</FieldLabel>
               <Dropdown
                 aria-label="Introduced by"
                 value={form.introduced_by}
                 onChange={(v) => setForm((f) => ({ ...f, introduced_by: v }))}
                 options={introducerOptions(introducers, base)}
               />
-            </div>
+            </FieldGroup>
           )}
         </DrawerSection>
         <DrawerSection title="Contact" collapsible={false} layout="form">
@@ -394,15 +395,15 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
           )}
         </DrawerSection>
         <DrawerSection title="Owner" collapsible={false} layout="form">
-          <div className="tenon-field">
-            <span className="tenon-field__label">Handled by</span>
+          <FieldGroup>
+            <FieldLabel>Handled by</FieldLabel>
             <Dropdown
               aria-label="Handled by"
               value={form.owner_email}
               onChange={(v) => setForm((f) => ({ ...f, owner_email: v }))}
               options={handledByOptions(meta.owners, base)}
             />
-          </div>
+          </FieldGroup>
         </DrawerSection>
       </form>
     </Modal>

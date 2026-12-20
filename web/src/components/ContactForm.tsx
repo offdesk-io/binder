@@ -1,4 +1,5 @@
-import { Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useState, type ChangeEvent } from 'react'
@@ -160,25 +161,25 @@ export function ContactForm({ open, orgId, contact, onClose, onSaved, onDeleted 
           <option value="">Not sure</option>
           {meta.channels.map((c) => <option key={c} value={c}>{channelLabel(c)}</option>)}
         </Field>
-        <div className="tenon-field">
-          <span className="tenon-field__label">Relationship</span>
+        <FieldGroup>
+          <FieldLabel>Relationship</FieldLabel>
           <SegmentedControl
             aria-label="Relationship"
             value={form.relationship}
             onChange={(relationship) => setForm((f) => ({ ...f, relationship }))}
             options={[{ value: '', label: 'Not sure' }, ...meta.relationships.map((r) => ({ value: r, label: label(r) }))]}
           />
-        </div>
-        <div className="tenon-field">
-          <label className="tenon-field__label tn-custom-check">
+        </FieldGroup>
+        <FieldGroup>
+          <FieldLabel as="label" className="tn-custom-check">
             <input
               type="checkbox"
               checked={form.is_primary}
               onChange={(e) => setForm((f) => ({ ...f, is_primary: e.target.checked }))}
             />
             Who to talk to
-          </label>
-        </div>
+          </FieldLabel>
+        </FieldGroup>
         <Field label="Postal address" multiline rows={3} maxLength={1000} value={form.postal_address}
           onChange={set('postal_address')} hint="For the year-end thanks" />
         <Field label="Notes" multiline rows={3} value={form.notes} onChange={set('notes')} />

@@ -1,4 +1,4 @@
-import { Field } from '@tiagopedras/tenon'
+import { Field } from '@/components/ui/field'
 import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { api } from '../api/endpoints'
 import type { SearchHit } from '../api/types'

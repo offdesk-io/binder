@@ -1,4 +1,4 @@
-import { Field } from '@tiagopedras/tenon'
+import { Field } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { api } from '../api/endpoints'

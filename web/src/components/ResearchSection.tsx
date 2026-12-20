@@ -1,5 +1,6 @@
 import { Spinner } from '@tiagopedras/tenon'
 import { Button } from '@/components/ui/button'
+import { FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Alert, AlertTitle, AlertDescription, AlertActions } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { useEffect, useRef, useState } from 'react'
@@ -130,8 +131,8 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
             )
           )}
           {list.length > 1 && (
-            <div className="tenon-field">
-              <span className="tenon-field__label">Runs</span>
+            <FieldGroup>
+              <FieldLabel>Runs</FieldLabel>
               <ul className="tn-custom-runs">
                 {list.map((r) => (
                   <li key={r.id}>
@@ -141,7 +142,7 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
                   </li>
                 ))}
               </ul>
-            </div>
+            </FieldGroup>
           )}
         </div>
       )}

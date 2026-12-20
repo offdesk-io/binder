@@ -1,4 +1,4 @@
-import { ToggleChip } from '@tiagopedras/tenon'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 import { Card, CardAction, CardContent, CardCount, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'

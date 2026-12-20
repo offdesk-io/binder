@@ -67,6 +67,9 @@
   --color-inverse: var(--tenon-background-inverse);
   --color-inverse-foreground: var(--tenon-text-inverse);
   --color-input-background: var(--tenon-background-input);
+  --color-input-background-hover: var(--tenon-background-input-hovered);
+  --color-input-background-active: var(--tenon-background-input-active);
+  --color-icon-subtle: var(--tenon-icon-subtle);
   --color-disabled: var(--tenon-background-disabled);
   --color-disabled-foreground: var(--tenon-text-disabled);
   --color-skeleton: var(--tenon-background-skeleton);
@@ -128,6 +131,8 @@
   --font-body: var(--tenon-text-body-family);
   --font-body-sm: var(--tenon-text-body-sm-family);
   --font-label: var(--tenon-text-label-family);
+  --font-overline: var(--tenon-text-overline-family);
+  --font-caption: var(--tenon-text-caption-family);
   --font-tag: var(--tenon-text-tag-family);
   --font-stat: var(--tenon-text-stat-family);
 

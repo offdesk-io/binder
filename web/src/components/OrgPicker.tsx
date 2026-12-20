@@ -1,4 +1,5 @@
-import { Input, ListView, Modal } from '@tiagopedras/tenon'
+import { ListView, Modal } from '@tiagopedras/tenon'
+import { Input } from '@/components/ui/input'
 import { useEffect, useState } from 'react'
 import type { Org } from '../api/types'
 import { label } from '../lib/format'

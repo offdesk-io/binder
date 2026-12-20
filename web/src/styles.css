@@ -107,11 +107,6 @@ a:hover { text-decoration: underline; }
 .tn-custom-grow { flex: 1; }
 .tn-custom-loading { display: flex; justify-content: center; padding: var(--tenon-dimension-400); }
 
-/* A page's own filter box: Tenon's Input, narrower and at the chip row's height. */
-.tn-custom-find {
-  width: 200px; max-width: 100%; min-height: 0; padding: 6px 10px;
-  border-radius: var(--tenon-radius-default); font-size: var(--tenon-typography-size-sm);
-}
 /* A card's sector label: small, bold, uppercase, in the muted text colour. */
 .tn-custom-sector {
   font-size: var(--tenon-typography-size-xs); font-weight: 700;
@@ -359,9 +354,7 @@ a:hover { text-decoration: underline; }
 .tn-custom-filterbar-end { display: flex; align-items: center; gap: 6px 10px; margin-left: auto; }
 /* On a phone the right side goes under the chips: the filter box on a full-width line, then Handled by and Add new. */
 @media (max-width: 767px) {
-  .tn-custom-find { width: 100%; }
   .tn-custom-filterbar-end { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0; }
-  .tn-custom-filterbar-end .tn-custom-find { flex: 1 1 100%; }
   .tn-custom-filterbar-end .tn-custom-filter { flex: 1; }
 }
 

@@ -1,4 +1,6 @@
-import { Field, Modal, SegmentedControl, ToggleChip } from '@tiagopedras/tenon'
+import { Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
@@ -329,18 +331,18 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
           </>
         )}
         {filled && <Alert variant="info"><AlertDescription>Filled in from the pasted text. Check it, then save.</AlertDescription></Alert>}
-        <div className="tenon-field">
-          <span className="tenon-field__label">Type</span>
+        <FieldGroup>
+          <FieldLabel>Type</FieldLabel>
           <SegmentedControl
             aria-label="Type"
             value={form.type}
             onChange={(type) => setForm((f) => ({ ...f, type }))}
             options={(kind === 'next' ? meta.step_types : meta.interaction_types).map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
           />
-        </div>
+        </FieldGroup>
         {people.length > 0 && (
-          <div className="tenon-field">
-            <span className="tenon-field__label">People</span>
+          <FieldGroup>
+            <FieldLabel>People</FieldLabel>
             <div className="tn-cluster" role="group" aria-label="People">
               {people.map((c) => (
                 <ToggleChip key={c.id} pressed={form.contact_ids.includes(c.id)} onClick={() => toggle(c.id)}>
@@ -348,7 +350,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
                 </ToggleChip>
               ))}
             </div>
-          </div>
+          </FieldGroup>
         )}
         <div className="tn-custom-step-fields">
           <Field label="Date" type="date" required={kind === 'past'} error={fieldErrors.date} value={form.date} onChange={set('date')} />

@@ -1,4 +1,4 @@
-import { Input } from '@tiagopedras/tenon'
+import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
 import { useRef, useState } from 'react'

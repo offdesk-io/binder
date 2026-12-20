@@ -1,5 +1,7 @@
-import { Alert, Column, ColumnEmpty } from '@tiagopedras/tenon'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Empty } from '@/components/ui/empty'
 import { api } from '../api/endpoints'
 import type { SearchHit } from '../api/types'
 import { Loading } from '../components/Loading'
@@ -28,9 +30,9 @@ export function hitLink(h: SearchHit): string {
 /** The API wraps each match in \u0002 and \u0003, which never occur in typed text. */
 export function Snippet({ text }: { text: string }) {
   return (
-    <span className="tn-custom-faint">
+    <span className="text-faint-foreground">
       {text.split(/(\u0002[^\u0003]*\u0003)/).map((part, i) =>
-        part.startsWith('\u0002') && part.endsWith('\u0003') ? <mark key={i} className="tn-custom-mark">{part.slice(1, -1)}</mark> : part,
+        part.startsWith('\u0002') && part.endsWith('\u0003') ? <mark key={i} className="rounded-default bg-warning-subtle text-inherit">{part.slice(1, -1)}</mark> : part,
       )}
     </span>
   )
@@ -42,40 +44,45 @@ export function SearchPage() {
   const hits = useApi(() => (q ? api.search(q) : Promise.resolve([] as SearchHit[])), [q], { keep: true })
   const drawer = useOrgDrawer()
 
-  if (!q) return <ColumnEmpty>Type in the search box to find organisations, people and notes.</ColumnEmpty>
-  if (hits.error) return <Alert tone="error">{hits.error.message}</Alert>
+  if (!q) return <Empty>Type in the search box to find organisations, people and notes.</Empty>
+  if (hits.error) return <Alert variant="destructive"><AlertDescription>{hits.error.message}</AlertDescription></Alert>
   if (!hits.data) return <Loading />
-  if (hits.data.length === 0) return <ColumnEmpty>No matches for “{q}”.</ColumnEmpty>
+  if (hits.data.length === 0) return <Empty>No matches for “{q}”.</Empty>
 
   return (
-    <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Search</h1>
+    <div className="flex min-w-0 flex-col gap-4 *:min-w-0">
+      <h1 className="sr-only">Search</h1>
       {GROUPS.map((g) => {
         const list = hits.data!.filter((h) => h.kind === g.kind)
         if (list.length === 0) return null
         return (
-          <Column key={g.kind} titleAs="h2" title={g.title}>
-            <ul className="tn-custom-rows">
-              {list.map((h) => (
-                <li key={`${h.kind}${h.id}`}>
-                  <div className="tn-cluster">
-                    {h.kind === 'org' ? (
-                      <Link to={hitLink(h)} data-org-open={h.org_slug} onClick={(e) => openInPlace(e, () => drawer.open(h.org_slug))}>{h.title}</Link>
-                    ) : (
-                      <span className="tn-custom-person-name">
-                        {h.key_person && <Star />}
-                        <Link to={hitLink(h)}>{h.title}</Link>
-                      </span>
-                    )}
-                    {h.kind !== 'org' && <span className="tn-custom-faint">· {h.org_name}</span>}
-                    {(h.org_kind === 'partner' || h.org_kind === 'referrer') && <KindTag kind={h.org_kind} />}
-                    <StatusTag status={h.org_status} />
-                  </div>
-                  <div><Snippet text={h.snippet} /></div>
-                </li>
-              ))}
-            </ul>
-          </Column>
+          <Card key={g.kind}>
+            <CardHeader>
+              <CardTitle>{g.title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="m-0 flex list-none flex-col p-0">
+                {list.map((h) => (
+                  <li key={`${h.kind}${h.id}`} className="min-w-0 border-t border-subtle py-3 [overflow-wrap:anywhere] first:border-t-0 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {h.kind === 'org' ? (
+                        <Link to={hitLink(h)} data-org-open={h.org_slug} onClick={(e) => openInPlace(e, () => drawer.open(h.org_slug))}>{h.title}</Link>
+                      ) : (
+                        <span className="inline-flex items-baseline gap-1">
+                          {h.key_person && <Star />}
+                          <Link to={hitLink(h)}>{h.title}</Link>
+                        </span>
+                      )}
+                      {h.kind !== 'org' && <span className="text-faint-foreground">· {h.org_name}</span>}
+                      {(h.org_kind === 'partner' || h.org_kind === 'referrer') && <KindTag kind={h.org_kind} />}
+                      <StatusTag status={h.org_status} />
+                    </div>
+                    <div><Snippet text={h.snippet} /></div>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
         )
       })}
       <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={() => hits.reload()} onDeleted={() => hits.reload()} />

@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import { typeColour } from '../lib/colour'
 import { ColourDot } from './ColourTag'
 
@@ -26,15 +27,37 @@ interface Props {
  * title's own font, then the title, one line cut short with an ellipsis. No background and no tags. The title is the
  * button that opens the record, stretched over the whole row; the tick of a next step sits above it. */
 export function CalendarRow({ type, time, title, text, overdue, past, onDone, doneLabel, openKey, onOpen }: Props) {
-  const classes = ['tn-custom-calrow', past && 'tn-custom-calrow--past', overdue && 'tn-custom-calrow--overdue']
   return (
-    <article className={classes.filter(Boolean).join(' ')} title={text ? `${title}: ${text}` : title}>
+    <article
+      data-slot="calendar-row"
+      data-past={past ? '' : undefined}
+      data-overdue={overdue ? '' : undefined}
+      className={cn(
+        'group/row relative flex w-full min-w-0 cursor-pointer items-center gap-1 py-0.5 text-[length:var(--tenon-typography-size-sm)] font-normal whitespace-nowrap text-foreground',
+        '[&>*:not([data-slot=calendar-row-open])]:flex-none',
+        past && 'text-muted-foreground',
+        overdue && 'text-error-text',
+      )}
+      title={text ? `${title}: ${text}` : title}
+    >
       {onDone && (
-        <input type="checkbox" className="tn-custom-calrow-check" checked={false} aria-label={doneLabel ?? 'Mark done'} onChange={onDone} />
+        <input type="checkbox" className="relative z-1 m-0 cursor-pointer" checked={false} aria-label={doneLabel ?? 'Mark done'} onChange={onDone} />
       )}
       <ColourDot colour={typeColour(type ?? '')} />
-      {time && <span className="tn-custom-calrow-time">{time}</span>}
-      <button type="button" className="tn-custom-calrow-open" data-org-open={openKey} onClick={onOpen}>{title}</button>
+      {time && <span data-slot="calendar-row-time" className="[font:inherit]">{time}</span>}
+      <button
+        type="button"
+        data-slot="calendar-row-open"
+        data-org-open={openKey}
+        onClick={onOpen}
+        className={cn(
+          'min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden [border:0] bg-transparent p-0 text-left [font:inherit] text-inherit text-ellipsis group-hover/row:underline',
+          // Stretched over the whole row, which is where its focus ring is drawn.
+          "after:absolute after:inset-0 after:rounded-default after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring focus-visible:after:outline-solid",
+        )}
+      >
+        {title}
+      </button>
       {overdue && <span className="tn-custom-sr-only">Overdue</span>}
     </article>
   )

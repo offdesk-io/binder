@@ -1,8 +1,9 @@
-import { CalendarView } from '@tiagopedras/tenon'
+import { CalendarView } from '@/components/ui/calendar-view'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty } from '@/components/ui/empty'
+import { cn } from '@/lib/utils'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -142,7 +143,7 @@ export function CalendarPage() {
   const onWheel = useRef((_e: WheelEvent) => {})
   onWheel.current = (e) => {
     if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
-    const list = e.target instanceof Element ? e.target.closest('.tenon-calendar-view__items') : null
+    const list = e.target instanceof Element ? e.target.closest('[data-slot="calendar-day-items"]') : null
     if (list && list.scrollHeight > list.clientHeight) return
     const now = Date.now()
     if (now - lastWheel.current > WHEEL_PAUSE_MS) stepped.current = false
@@ -231,21 +232,21 @@ export function CalendarPage() {
     }
   }, [])
 
-  // A step dragged in from the no-date column lands on a day of the grid. Tenon's own drag only knows its own items, so
-  // the drop is read here, off the day's cell.
-  const lit = useRef<Element | null>(null)
-  const unlight = () => { lit.current?.classList.remove('tenon-calendar-view__day--drop'); lit.current = null }
+  // A step dragged in from the no-date column lands on a day of the grid. The calendar's own drag only knows its own
+  // items, so the drop is read here, off the day's cell, which is lit with the same data-drop the calendar uses.
+  const lit = useRef<HTMLElement | null>(null)
+  const unlight = () => { if (lit.current) delete lit.current.dataset.drop; lit.current = null }
   const dayOf = (e: DragEvent) => {
     if (!e.dataTransfer.types.includes(STEP_MIME)) return null
     const cell = (e.target as Element).closest?.('td[data-day]')
-    return cell && !cell.classList.contains('tenon-calendar-view__day--outside') ? cell as HTMLElement : null
+    return cell instanceof HTMLElement && !('outside' in cell.dataset) ? cell : null
   }
   const dragOver = (e: DragEvent) => {
     const cell = dayOf(e)
     if (!cell) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
-    if (lit.current !== cell) { unlight(); cell.classList.add('tenon-calendar-view__day--drop'); lit.current = cell }
+    if (lit.current !== cell) { unlight(); cell.dataset.drop = ''; lit.current = cell }
   }
   const drop = (e: DragEvent) => {
     const cell = dayOf(e)
@@ -259,7 +260,13 @@ export function CalendarPage() {
   return (
     <div className="tn-stack">
       <h1 className="tn-custom-sr-only">Calendar</h1>
-      <div ref={page} className="tn-stack tn-custom-calpage">
+      {/* From a large laptop up the month fills the window under the top bars (--tn-cal-top is measured above), less
+          .tn-custom-main's bottom padding, so the document is exactly one window tall. */}
+      <div
+        ref={page}
+        data-slot="calendar-page"
+        className="tn-stack min-[1200px]:h-[calc(100dvh-var(--tn-cal-top,9rem)-var(--tenon-dimension-600))] min-[1200px]:min-h-[28rem]"
+      >
         <FilterBar
           left={<>
             <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
@@ -276,18 +283,26 @@ export function CalendarPage() {
         {feed.error ? (
           <Alert variant="destructive"><AlertDescription>{feed.error.message}</AlertDescription></Alert>
         ) : (
-          <div className={undated.length > 0 ? 'tn-custom-calbody tn-custom-calbody--aside' : 'tn-custom-calbody'}>
-            <div className="tn-stack tn-custom-calmain">
+          // The month, and the steps with no date in a narrow column to its right (below it on a phone).
+          <div
+            data-slot="calendar-body"
+            data-aside={undated.length > 0 ? '' : undefined}
+            className={cn(
+              'grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1200px]:min-h-0 min-[1200px]:flex-[1_1_auto] min-[1200px]:items-stretch',
+              undated.length > 0 && 'md:grid-cols-[minmax(0,1fr)_16rem]',
+            )}
+          >
+            <div className="tn-stack min-w-0 min-[1200px]:h-full min-[1200px]:min-h-0">
               {/* The month is drawn at once and filled when the answer is in. */}
               {phone ? (
                 <DayList month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
               ) : (
-                <div ref={grid} className="tn-custom-calgrid" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
+                <div ref={grid} data-slot="calendar-grid" className="min-[1200px]:h-full min-[1200px]:min-h-0" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
                   <CalendarView
                     items={items}
                     months={[month]}
                     today={today}
-                    layout="stack"
+                    fill
                     getKey={key}
                     getDate={(i) => i.date}
                     getTime={itemTime}

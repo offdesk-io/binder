@@ -1,5 +1,7 @@
+import { RiAddLine, RiMoonLine, RiSunLine } from '@remixicon/react'
 import { AppHeader } from '@/components/ui/app-header'
 import { Button } from '@/components/ui/button'
+import { useTheme } from '@/components/theme-provider'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { OrgForm } from '../components/OrgForm'
@@ -36,6 +38,7 @@ function Nav() {
 
 export function Layout() {
   const { me } = useSession()
+  const { setTheme } = useTheme()
   const phone = useIsPhone()
   // Inside the Offdesk shell, the shell shows the person and Sign out; the wordmark stays in Binder's own bar.
   const embedded = isEmbedded()
@@ -53,7 +56,7 @@ export function Layout() {
     <>
       <a className="tn-skip-link" href="#main">Skip to content</a>
       <AppHeader
-        brand={<Link to="/" aria-label="Binder, home"><Wordmark className="tn-custom-wordmark" /></Link>}
+        brand={<Link to="/" aria-label="Binder, home"><Wordmark className="block h-[1.05rem] w-auto overflow-visible" /></Link>}
         tabs={phone ? undefined : NAV}
         renderLink={({ tab, className, children }) => (
           <NavLink to={tab.to} end={tab.end} className={className}>{children}</NavLink>
@@ -63,8 +66,20 @@ export function Layout() {
         signOut={!embedded}
         actions={
           <>
-            <Button size="sm" variant="secondary" onClick={() => context.open()}>New</Button>
-            {!embedded && !phone && <span className="tenon-caption tn-custom-me">{me.name}</span>}
+            <Button size="sm" onClick={() => context.open()}>
+              <RiAddLine data-icon="inline-start" />
+              New
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Switch between light and dark"
+              onClick={() => setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark')}
+            >
+              <RiSunLine className="hidden dark:block" />
+              <RiMoonLine className="dark:hidden" />
+            </Button>
+            {!embedded && !phone && <span className="text-sm whitespace-nowrap text-muted-foreground">{me.name}</span>}
           </>
         }
       />

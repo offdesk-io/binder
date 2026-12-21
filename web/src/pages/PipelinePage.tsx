@@ -1,6 +1,6 @@
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -124,7 +124,7 @@ export function PipelinePage() {
       {notice && <Alert variant="success"><AlertDescription>{notice}</AlertDescription></Alert>}
       {moveError && <Alert variant="destructive"><AlertDescription>{moveError}</AlertDescription></Alert>}
       {groups.every((g) => g.orgs.length === 0) ? (
-        <Empty>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</Empty>
+        <EmptyNote>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</EmptyNote>
       ) : view === 'board' ? (
         <PipelineColumns stages={groups} noun="leads" title="Leads by stage" locked="won"
           onOpen={(o) => drawer.open(o.slug)} onMove={moveTo}

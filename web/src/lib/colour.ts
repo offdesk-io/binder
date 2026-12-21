@@ -1,8 +1,8 @@
-import type { BadgeChart, BadgeTone } from '@/components/ui/badge'
+import type { BadgeChart, BadgeTone } from '@/components/ui/tone-badge'
 import { todayIso } from './format'
 
 /**
- * What colour means in Binder, in one place. Every colour is a Badge tone or a Tenon semantic token:
+ * What colour means in Binder, in one place. Every colour is a ToneBadge tone or a Tenon semantic token:
  * a `tone` (status colour), a `chart` (one categorical colour per stage or type), or the token that paints
  * a mark such as a dot or a card's stripe. The text label always stays beside the colour.
  */
@@ -95,7 +95,7 @@ export const REASON_TONE: Record<string, BadgeTone> = {
   quiet_connector: 'warning',
 }
 
-/** A Bench column as a Badge: Doing is running, Reviewing is accent, Done is success, and Cancelled is muted. */
+/** A Bench column as a ToneBadge: Doing is running, Reviewing is accent, Done is success, and Cancelled is muted. */
 export const TASK_TONE: Record<string, BadgeTone> = {
   Doing: 'running',
   Reviewing: 'accent',

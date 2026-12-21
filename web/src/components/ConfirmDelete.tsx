@@ -7,6 +7,6 @@ export function ConfirmDelete({ what, onConfirm }: { what: string; onConfirm: ()
   return asked ? (
     <Button variant="destructive" size="sm" onClick={onConfirm}>Delete this {what}</Button>
   ) : (
-    <Button variant="danger" size="sm" onClick={() => setAsked(true)}>Delete</Button>
+    <Button variant="destructive" size="sm" onClick={() => setAsked(true)}>Delete</Button>
   )
 }

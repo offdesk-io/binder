@@ -31,7 +31,7 @@ export function FilterBar({ left, find, onFind, noun, findDisabled, owner, onAdd
           value={find} onChange={(e) => onFind(e.target.value)} disabled={findDisabled} />
         <Dropdown className="w-auto min-w-[9rem] max-md:flex-1" aria-label="Handled by" value={owner.value} onChange={owner.onChange}
           options={owner.options} disabled={owner.disabled} />
-        <Button size="sm" variant="secondary" onClick={onAdd} disabled={addDisabled} title={addTitle}>+ Add new</Button>
+        <Button size="sm" variant="outline" onClick={onAdd} disabled={addDisabled} title={addTitle}>+ Add new</Button>
       </div>
     </div>
   )

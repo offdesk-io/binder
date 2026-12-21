@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Panel, PanelContent, PanelHeader, PanelTitle } from '@/components/ui/panel'
 import type { TrendBy } from '../api/types'
 import { useIsPhone } from '../lib/useIsPhone'
 
@@ -63,11 +63,11 @@ export function TrendChart({ title, by, buckets, series, under }: Props) {
   const ticks = labelled(n, phone ? 6 : 5)
 
   return (
-    <Card className="tn-col-4">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Panel className="tn-col-4">
+      <PanelHeader>
+        <PanelTitle>{title}</PanelTitle>
+      </PanelHeader>
+      <PanelContent>
         <div className="tn-custom-trend">
           <p className="tenon-caption tn-custom-faint tn-custom-trend-peak">Top of chart: {peak}</p>
           <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title}, per ${by}`}>
@@ -126,7 +126,7 @@ export function TrendChart({ title, by, buckets, series, under }: Props) {
             ))}
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </PanelContent>
+    </Panel>
   )
 }

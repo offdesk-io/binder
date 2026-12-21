@@ -1,4 +1,4 @@
-import { Field } from '@/components/ui/field'
+import { FormField } from '@/components/ui/form-field'
 import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { api } from '../api/endpoints'
@@ -16,8 +16,8 @@ function FeedLink({ label, hint, url }: { label: string; hint: string; url: stri
   }
   return (
     <div className="tn-cluster">
-      <Field label={label} hint={hint} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
-      <Button size="sm" variant="secondary" onClick={() => void copy()} aria-label={`Copy the ${label} link`}>
+      <FormField label={label} hint={hint} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+      <Button size="sm" variant="outline" onClick={() => void copy()} aria-label={`Copy the ${label} link`}>
         {copied ? 'Copied' : 'Copy'}
       </Button>
     </div>

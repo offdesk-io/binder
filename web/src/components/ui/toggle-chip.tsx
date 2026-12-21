@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-/* A small filter button that is either applied or not, as Tenon's ToggleChip
- * drew it. `pressed` sets aria-pressed; a pressed chip takes the warning tint. */
+/* A small filter button that is either applied or not, drawn as the theme's
+ * outline Toggle. `pressed` sets aria-pressed; a pressed chip is filled. */
 
 function ToggleChip({
   pressed,
@@ -19,8 +19,8 @@ function ToggleChip({
       type={type}
       aria-pressed={pressed}
       className={cn(
-        'cursor-pointer rounded-default border border-border bg-card px-3 py-1 font-label text-[length:var(--tenon-text-label-size)] leading-[var(--tenon-text-label-line-height)] font-[number:var(--tenon-text-label-weight)] whitespace-nowrap text-muted-foreground hover:border-faint-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
-        pressed && 'border-[color-mix(in_srgb,var(--tenon-text-warning)_40%,transparent)] bg-warning-subtle text-warning-text',
+        'inline-flex h-7 cursor-pointer items-center rounded-2xl border border-border bg-background px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 dark:bg-transparent',
+        pressed && 'border-transparent bg-secondary text-foreground hover:bg-secondary',
         className,
       )}
       {...props}

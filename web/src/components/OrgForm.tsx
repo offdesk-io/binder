@@ -1,8 +1,8 @@
 import { SheetSection } from '@/components/ui/sheet-section'
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/dialog'
+import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Dropdown } from '@/components/ui/dropdown'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
@@ -304,17 +304,17 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent size="md" onSubmitKey={() => void save()}>
-        <DialogHeader title={base ? `Edit ${base.name}` : referrer ? 'Add person' : 'New organisation'} />
-        <DialogBody>
+    <Modal open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <ModalContent size="md" onSubmitKey={() => void save()}>
+        <ModalHeader title={base ? `Edit ${base.name}` : referrer ? 'Add person' : 'New organisation'} />
+        <ModalBody>
           <form id="org-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
             {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
             {!base && (
-              <FieldGroup>
-                <FieldLabel>Company or person</FieldLabel>
+              <FormFieldGroup>
+                <FormFieldLabel>Company or person</FormFieldLabel>
                 <SegmentedControl aria-label="Company or person" value={referrer ? 'person' : 'company'} onChange={chooseNewAs} options={NEW_AS} />
-              </FieldGroup>
+              </FormFieldGroup>
             )}
             <SheetSection title="General" collapsible={false} layout="form">
               {!base && referrer ? (
@@ -325,87 +325,87 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
                   )}
                 </>
               ) : (
-                <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
+                <FormField label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
               )}
-              <Field label="Summary" multiline rows={3} value={form.summary} onChange={set('summary')} />
-              {referrer && <Field label="Works at" value={form.works_at} onChange={set('works_at')} />}
+              <FormField label="Summary" multiline rows={3} value={form.summary} onChange={set('summary')} />
+              {referrer && <FormField label="Works at" value={form.works_at} onChange={set('works_at')} />}
             </SheetSection>
             <SheetSection title="Details" collapsible={false} layout="form">
               {(base || !referrer) && (
-                <FieldGroup>
-                  <FieldLabel>Kind</FieldLabel>
+                <FormFieldGroup>
+                  <FormFieldLabel>Kind</FormFieldLabel>
                   <SegmentedControl
                     aria-label="Kind"
                     value={form.kind}
                     onChange={(kind) => setForm((f) => ({ ...f, kind }))}
                     options={kindOptions(base?.kind === 'referrer')}
                   />
-                </FieldGroup>
+                </FormFieldGroup>
               )}
               {!referrer && (
                 <>
-                  <FieldGroup>
-                    <FieldLabel>Sector</FieldLabel>
+                  <FormFieldGroup>
+                    <FormFieldLabel>Sector</FormFieldLabel>
                     <Dropdown
                       aria-label="Sector"
                       value={form.sector}
                       onChange={(v) => setForm((f) => ({ ...f, sector: v }))}
                       options={sectorOptions(meta.sectors, base)}
                     />
-                  </FieldGroup>
-                  <Field label="Size" value={form.size} onChange={set('size')} />
+                  </FormFieldGroup>
+                  <FormField label="Size" value={form.size} onChange={set('size')} />
                 </>
               )}
-              <Field label="Location" value={form.location} onChange={set('location')} />
-              <Field label="Source" hint="How they came to us" value={form.source} onChange={set('source')} />
-              <Field label="Tags" hint="Separated by commas" value={form.tags} onChange={set('tags')} />
-              {!referrer && <Field label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />}
+              <FormField label="Location" value={form.location} onChange={set('location')} />
+              <FormField label="Source" hint="How they came to us" value={form.source} onChange={set('source')} />
+              <FormField label="Tags" hint="Separated by commas" value={form.tags} onChange={set('tags')} />
+              {!referrer && <FormField label="Value (€)" type="number" min={0} value={form.value} onChange={set('value')} />}
               {isIntroduced(form.kind) && (
-                <FieldGroup>
-                  <FieldLabel>Introduced by</FieldLabel>
+                <FormFieldGroup>
+                  <FormFieldLabel>Introduced by</FormFieldLabel>
                   <Dropdown
                     aria-label="Introduced by"
                     value={form.introduced_by}
                     onChange={(v) => setForm((f) => ({ ...f, introduced_by: v }))}
                     options={introducerOptions(introducers, base)}
                   />
-                </FieldGroup>
+                </FormFieldGroup>
               )}
             </SheetSection>
             <SheetSection title="Contact" collapsible={false} layout="form">
               {referrer ? (
                 <>
-                  <Field label="Email" type="email" value={form.person_email} onChange={set('person_email')} />
-                  <Field label="Phone" type="tel" value={form.person_phone} onChange={set('person_phone')} />
-                  <Field label="LinkedIn" value={form.person_linkedin} onChange={set('person_linkedin')} />
+                  <FormField label="Email" type="email" value={form.person_email} onChange={set('person_email')} />
+                  <FormField label="Phone" type="tel" value={form.person_phone} onChange={set('person_phone')} />
+                  <FormField label="LinkedIn" value={form.person_linkedin} onChange={set('person_linkedin')} />
                 </>
               ) : (
                 <>
-                  <Field label="Website" value={form.website} onChange={set('website')} />
-                  <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
+                  <FormField label="Website" value={form.website} onChange={set('website')} />
+                  <FormField label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
                 </>
               )}
             </SheetSection>
             <SheetSection title="Owner" collapsible={false} layout="form">
-              <FieldGroup>
-                <FieldLabel>Handled by</FieldLabel>
+              <FormFieldGroup>
+                <FormFieldLabel>Handled by</FormFieldLabel>
                 <Dropdown
                   aria-label="Handled by"
                   value={form.owner_email}
                   onChange={(v) => setForm((f) => ({ ...f, owner_email: v }))}
                   options={handledByOptions(meta.owners, base)}
                 />
-              </FieldGroup>
+              </FormFieldGroup>
             </SheetSection>
           </form>
-        </DialogBody>
-        <DialogFooter>
+        </ModalBody>
+        <ModalFooter>
           {base && onDeleted && <ConfirmDelete what={base.kind === 'referrer' ? 'person' : 'organisation'} onConfirm={() => void remove()} />}
           <span className="tn-custom-grow" />
-          <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form="org-form" disabled={busy || picking}>Save</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+          <Button variant="default" type="submit" form="org-form" disabled={busy || picking}>Save</Button>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   )
 }

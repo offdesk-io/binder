@@ -1,10 +1,10 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { Card, CardAction, CardContent, CardCount, CardHeader, CardTitle } from '@/components/ui/card'
-import { Empty } from '@/components/ui/empty'
+import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
+import { EmptyNote } from '@/components/ui/empty-note'
 
 /* A board of columns, each a stack of cards, that cards are dragged between:
- * Tenon's BoardView with the parts Binder's pipeline uses, drawn with Card.
+ * Tenon's BoardView with the parts Binder's pipeline uses, drawn with Panel.
  * The board never reorders inside a column: a drop goes last and the app's
  * sort places it, and a drop back into its own column does nothing.
  *
@@ -457,7 +457,7 @@ function Board<T>({
                   {renderCard(item, ctx)}
                 </div>
               )
-            }) : <Empty>{col.empty ?? 'Nothing here'}</Empty>}
+            }) : <EmptyNote>{col.empty ?? 'Nothing here'}</EmptyNote>}
           </BoardColumn>
         )
       })}
@@ -478,11 +478,11 @@ interface BoardColumnProps extends Omit<React.ComponentProps<'section'>, 'title'
   bodyProps?: React.HTMLAttributes<HTMLDivElement>
 }
 
-/** One column: a Card 288px wide (the screen less 32px on a phone), its head the stage, its body the cards, and a
+/** One column: a Panel 288px wide (the screen less 32px on a phone), its head the stage, its body the cards, and a
  * footer under the body. */
 function BoardColumn({ title, titleAs, count, muted, footer, drop, bodyProps, className, children, ...props }: BoardColumnProps) {
   return (
-    <Card
+    <Panel
       data-slot="board-column"
       data-drop={drop}
       className={cn(
@@ -491,11 +491,11 @@ function BoardColumn({ title, titleAs, count, muted, footer, drop, bodyProps, cl
       )}
       {...props}
     >
-      <CardHeader className={cn(muted && 'text-faint-foreground')}>
-        <CardTitle as={titleAs}>{title}</CardTitle>
-        {count != null && <CardAction><CardCount className="font-semibold">{count}</CardCount></CardAction>}
-      </CardHeader>
-      <CardContent
+      <PanelHeader className={cn(muted && 'text-faint-foreground')}>
+        <PanelTitle as={titleAs}>{title}</PanelTitle>
+        {count != null && <PanelAction><PanelCount className="font-semibold">{count}</PanelCount></PanelAction>}
+      </PanelHeader>
+      <PanelContent
         {...bodyProps}
         data-slot="board-column-body"
         className={cn(
@@ -507,9 +507,9 @@ function BoardColumn({ title, titleAs, count, muted, footer, drop, bodyProps, cl
         )}
       >
         {children}
-      </CardContent>
+      </PanelContent>
       {footer ? <div data-slot="board-column-footer" className="px-2 pb-2.5">{footer}</div> : null}
-    </Card>
+    </Panel>
   )
 }
 

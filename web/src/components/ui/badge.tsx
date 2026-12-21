@@ -1,62 +1,51 @@
-import * as React from 'react'
-import { cva, type VariantProps } from 'class-variance-authority'
-import { cn } from '@/lib/utils'
-
-/* shadcn/ui's Badge with Tenon's Tag look: a pill in a status tone, or in one
- * of the ten chart colours as text on the neutral chip. `urgent` and `soon`
- * are Tenon's due-date tones. */
-
-export type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'error' | 'info' | 'running' | 'urgent' | 'soon'
-export type BadgeChart = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-full px-2 py-px font-tag text-tag whitespace-nowrap [text-transform:var(--tenon-text-transform-tag)]',
+  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-2xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
-        neutral: 'bg-secondary text-muted-foreground',
-        accent: 'bg-selected text-accent-text',
-        success: 'bg-success-subtle text-success-text',
-        warning: 'bg-warning-subtle text-warning-text',
-        error: 'bg-error-subtle text-error-text',
-        info: 'bg-info-subtle text-info-text',
-        running: 'bg-running-subtle text-running-text',
-        urgent: 'bg-secondary text-status-over',
-        soon: 'bg-secondary text-status-soon',
-        'chart-1': 'bg-secondary text-chart-1',
-        'chart-2': 'bg-secondary text-chart-2',
-        'chart-3': 'bg-secondary text-chart-3',
-        'chart-4': 'bg-secondary text-chart-4',
-        'chart-5': 'bg-secondary text-chart-5',
-        'chart-6': 'bg-secondary text-chart-6',
-        'chart-7': 'bg-secondary text-chart-7',
-        'chart-8': 'bg-secondary text-chart-8',
-        'chart-9': 'bg-secondary text-chart-9',
-        'chart-10': 'bg-secondary text-chart-10',
+        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        secondary:
+          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+        destructive:
+          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+        outline:
+          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+        ghost:
+          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
+        link: "text-primary underline-offset-4 hover:underline",
       },
     },
-    defaultVariants: { variant: 'neutral' },
-  },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
 )
-
-/** The variant for a tone or a chart colour. A chart colour wins, as it does in Tenon's Tag. */
-function badgeVariant(tone?: BadgeTone, chart?: BadgeChart): NonNullable<VariantProps<typeof badgeVariants>['variant']> {
-  return chart ? (`chart-${chart}` as const) : (tone ?? 'neutral')
-}
 
 function Badge({
   className,
-  variant,
-  dot,
-  children,
+  variant = "default",
+  render,
   ...props
-}: React.ComponentProps<'span'> & VariantProps<typeof badgeVariants> & { dot?: boolean }) {
-  return (
-    <span data-slot="badge" data-variant={variant ?? 'neutral'} className={cn(badgeVariants({ variant }), className)} {...props}>
-      {dot && <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-current" />}
-      {children}
-    </span>
-  )
+}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+  return useRender({
+    defaultTagName: "span",
+    props: mergeProps<"span">(
+      {
+        className: cn(badgeVariants({ variant }), className),
+      },
+      props
+    ),
+    render,
+    state: {
+      slot: "badge",
+      variant,
+    },
+  })
 }
 
-export { Badge, badgeVariant }
+export { Badge, badgeVariants }

@@ -1,6 +1,6 @@
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/dialog'
+import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
 import { ToggleChip } from '@/components/ui/toggle-chip'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -283,10 +283,10 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent size="md" onSubmitKey={() => void save()}>
-        <DialogHeader title={editing ? (kind === 'next' ? 'Edit next step' : 'Edit past step') : 'Add'} subtitle={subtitle} />
-        <DialogBody>
+    <Modal open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <ModalContent size="md" onSubmitKey={() => void save()}>
+        <ModalHeader title={editing ? (kind === 'next' ? 'Edit next step' : 'Edit past step') : 'Add'} subtitle={subtitle} />
+        <ModalBody>
           <form id="step-form" className="tn-stack" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
             {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
             {!editing && (
@@ -304,7 +304,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
                 </div>
                 {pasting && (
                   <div className="tn-custom-paste">
-                    <Field
+                    <FormField
                       label="Pasted text"
                       multiline
                       rows={6}
@@ -312,7 +312,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
                       value={paste}
                       onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPaste(e.target.value)}
                     />
-                    <Button variant="secondary" size="sm" disabled={summarising || !paste.trim()} onClick={() => void summarise()}>
+                    <Button variant="outline" size="sm" disabled={summarising || !paste.trim()} onClick={() => void summarise()}>
                       {summarising ? 'Summarising…' : 'Summarise'}
                     </Button>
                   </div>
@@ -320,18 +320,18 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
               </>
             )}
             {filled && <Alert variant="info"><AlertDescription>Filled in from the pasted text. Check it, then save.</AlertDescription></Alert>}
-            <FieldGroup>
-              <FieldLabel>Type</FieldLabel>
+            <FormFieldGroup>
+              <FormFieldLabel>Type</FormFieldLabel>
               <SegmentedControl
                 aria-label="Type"
                 value={form.type}
                 onChange={(type) => setForm((f) => ({ ...f, type }))}
                 options={(kind === 'next' ? meta.step_types : meta.interaction_types).map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
               />
-            </FieldGroup>
+            </FormFieldGroup>
             {people.length > 0 && (
-              <FieldGroup>
-                <FieldLabel>People</FieldLabel>
+              <FormFieldGroup>
+                <FormFieldLabel>People</FormFieldLabel>
                 <div className="tn-cluster" role="group" aria-label="People">
                   {people.map((c) => (
                     <ToggleChip key={c.id} pressed={form.contact_ids.includes(c.id)} onClick={() => toggle(c.id)}>
@@ -339,13 +339,13 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
                     </ToggleChip>
                   ))}
                 </div>
-              </FieldGroup>
+              </FormFieldGroup>
             )}
             <div className="tn-custom-step-fields">
-              <Field label="Date" type="date" required={kind === 'past'} error={fieldErrors.date} value={form.date} onChange={set('date')} />
-              <Field label="Time" type="time" error={fieldErrors.time} value={form.time} onChange={set('time')} />
+              <FormField label="Date" type="date" required={kind === 'past'} error={fieldErrors.date} value={form.date} onChange={set('date')} />
+              <FormField label="Time" type="time" error={fieldErrors.time} value={form.time} onChange={set('time')} />
             </div>
-            <Field
+            <FormField
               label={kind === 'past' ? 'What happened' : "What's next"}
               multiline
               rows={4}
@@ -356,14 +356,14 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
               autoFocus
             />
           </form>
-        </DialogBody>
-        <DialogFooter>
+        </ModalBody>
+        <ModalFooter>
           {editing && <ConfirmDelete what={kind === 'next' ? 'step' : 'log'} onConfirm={() => void remove()} />}
           <span className="tn-custom-grow" />
-          <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form="step-form" disabled={busy}>Save</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+          <Button variant="default" type="submit" form="step-form" disabled={busy}>Save</Button>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   )
 }

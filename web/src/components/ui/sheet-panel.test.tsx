@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Sheet } from '@/components/ui/sheet'
+import { SheetPanel } from '@/components/ui/sheet-panel'
 import { Dropdown } from '@/components/ui/dropdown'
 import { useState } from 'react'
 import { expect, test, vi } from 'vitest'
@@ -10,9 +10,9 @@ function Harness({ onClose = () => {} }: { onClose?: () => void }) {
   return (
     <>
       <button onClick={() => setOpen(true)}>Open it</button>
-      <Sheet open={open} title="Acme" onClose={() => { setOpen(false); onClose() }} actions={<button>Log</button>}>
+      <SheetPanel open={open} title="Acme" onClose={() => { setOpen(false); onClose() }} actions={<button>Log</button>}>
         <button>Inside</button>
-      </Sheet>
+      </SheetPanel>
     </>
   )
 }
@@ -90,10 +90,10 @@ test('a button that renders after opening is still trapped', async () => {
   function Late() {
     const [more, setMore] = useState(false)
     return (
-      <Sheet open title="Late" onClose={() => {}}>
+      <SheetPanel open title="Late" onClose={() => {}}>
         {more ? <button>Later</button> : <p>Nothing yet</p>}
         <input type="checkbox" aria-label="toggle" onChange={() => setMore(true)} />
-      </Sheet>
+      </SheetPanel>
     )
   }
   render(<><button>Outside</button><Late /></>)
@@ -109,9 +109,9 @@ test('Escape inside an open Dropdown closes the menu, not the sheet', async () =
   const user = userEvent.setup()
   const onClose = vi.fn()
   render(
-    <Sheet open title="D" onClose={onClose}>
+    <SheetPanel open title="D" onClose={onClose}>
       <Dropdown aria-label="Pick" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]} />
-    </Sheet>,
+    </SheetPanel>,
   )
   await user.click(screen.getByRole('button', { name: /Pick|Alpha/ }))
   expect(screen.getByRole('menuitemradio', { name: 'Beta' })).toBeInTheDocument()
@@ -130,9 +130,9 @@ test('an opener removed while open does not throw, and returnFocus is honoured',
       <>
         {!gone && <button onClick={() => setOpen(true)}>Open it</button>}
         <button>Elsewhere</button>
-        <Sheet open={open} title="T" onClose={() => setOpen(false)} returnFocus={give} actions={<button onClick={() => setGone(true)}>Drop</button>}>
+        <SheetPanel open={open} title="T" onClose={() => setOpen(false)} returnFocus={give} actions={<button onClick={() => setGone(true)}>Drop</button>}>
           <p>x</p>
-        </Sheet>
+        </SheetPanel>
       </>
     )
   }
@@ -144,7 +144,8 @@ test('an opener removed while open does not throw, and returnFocus is honoured',
   expect(document.body).toHaveFocus()
   unmount()
 
-  render(<H give={() => screen.getByRole('button', { name: 'Elsewhere' })} />)
+  // Asked while the panel is still up, when the page behind it is hidden from the accessibility tree.
+  render(<H give={() => screen.getByRole('button', { name: 'Elsewhere', hidden: true })} />)
   await user.click(screen.getByRole('button', { name: 'Open it' }))
   await user.keyboard('{Escape}')
   expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus()
@@ -154,22 +155,22 @@ test('the page does not scroll while it is open, and does again after', async ()
   const user = userEvent.setup()
   render(<Harness />)
   await user.click(screen.getByRole('button', { name: 'Open it' }))
-  expect(document.body).toHaveAttribute('data-scroll-locked')
+  expect(document.body.style.overflowY).toBe('hidden')
   await user.keyboard('{Escape}')
-  expect(document.body).not.toHaveAttribute('data-scroll-locked')
+  await waitFor(() => expect(document.body.style.overflowY).not.toBe('hidden'))
 })
 
 test('Escape while an input method is composing leaves it open', () => {
-  render(<Sheet open title="IME" onClose={() => { throw new Error('closed') }}><input aria-label="Name" /></Sheet>)
+  render(<SheetPanel open title="IME" onClose={() => { throw new Error('closed') }}><input aria-label="Name" /></SheetPanel>)
   fireEvent.keyDown(screen.getByRole('textbox', { name: 'Name' }), { key: 'Escape', isComposing: true })
   expect(screen.getByRole('dialog')).toBeInTheDocument()
 })
 
 function Sized({ onWidthChange }: { onWidthChange?: (w: number) => void }) {
   return (
-    <Sheet open title="W" onClose={() => {}} resizable storageKey="test-sheet-width" onWidthChange={onWidthChange}>
+    <SheetPanel open title="W" onClose={() => {}} resizable storageKey="test-sheet-width" onWidthChange={onWidthChange}>
       <p>x</p>
-    </Sheet>
+    </SheetPanel>
   )
 }
 
@@ -180,6 +181,8 @@ test('the handle moves the width from the keyboard, keeps it, and puts it back w
   const { unmount } = render(<Sized onWidthChange={onWidthChange} />)
   const grip = screen.getByRole('separator', { name: 'Resize the panel' })
   expect(grip).toHaveAttribute('aria-valuenow', '440')
+  // The panel takes focus as it opens; the handle is focused after that.
+  await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
   grip.focus()
   await user.keyboard('{ArrowLeft}')
   expect(grip).toHaveAttribute('aria-valuenow', '456')
@@ -194,6 +197,7 @@ test('the handle moves the width from the keyboard, keeps it, and puts it back w
   render(<Sized />)
   const again = screen.getByRole('separator')
   expect(again).toHaveAttribute('aria-valuenow', '340')
+  await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
   again.focus()
   await user.keyboard('{End}')
   expect(again).toHaveAttribute('aria-valuenow', '1200')
@@ -202,18 +206,18 @@ test('the handle moves the width from the keyboard, keeps it, and puts it back w
   localStorage.removeItem('test-sheet-width')
 })
 
-test('a Dialog opened from inside takes Escape first, and focus comes back into the sheet', async () => {
+test('a Modal opened from inside takes Escape first, and focus comes back into the sheet', async () => {
   const user = userEvent.setup()
-  const { Dialog, DialogContent, DialogHeader } = await import('@/components/ui/dialog')
+  const { Modal, ModalContent, ModalHeader } = await import('@/components/ui/modal')
   function Nested() {
     const [form, setForm] = useState(false)
     return (
-      <Sheet open title="S" onClose={() => { throw new Error('sheet closed') }}>
+      <SheetPanel open title="S" onClose={() => { throw new Error('sheet closed') }}>
         <button onClick={() => setForm(true)}>Edit</button>
-        <Dialog open={form} onOpenChange={setForm}>
-          <DialogContent><DialogHeader title="Form" /></DialogContent>
-        </Dialog>
-      </Sheet>
+        <Modal open={form} onOpenChange={setForm}>
+          <ModalContent><ModalHeader title="Form" /></ModalContent>
+        </Modal>
+      </SheetPanel>
     )
   }
   render(<Nested />)

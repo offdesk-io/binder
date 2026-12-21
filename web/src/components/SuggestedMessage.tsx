@@ -62,10 +62,10 @@ export function SuggestedMessage({ message: m, showOrg, onChanged }: Props) {
       {m.draft && <p className="tenon-caption tn-custom-faint">Draft, read it before sending.</p>}
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       <div className="tn-cluster">
-        <Button size="sm" variant="secondary" onClick={() => void copy()} aria-label={`Copy the message${showOrg ? ` for ${m.org_name}` : ''}`}>
+        <Button size="sm" variant="outline" onClick={() => void copy()} aria-label={`Copy the message${showOrg ? ` for ${m.org_name}` : ''}`}>
           {copied ? 'Copied' : 'Copy'}
         </Button>
-        <Button size="sm" variant="primary" disabled={busy} onClick={() => void close(api.suggestionSent)}
+        <Button size="sm" variant="default" disabled={busy} onClick={() => void close(api.suggestionSent)}
           aria-label={`Mark sent${showOrg ? ` for ${m.org_name}` : ''}`}>Mark sent</Button>
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => void close(api.dismissSuggestion)}
           aria-label={`Dismiss the message${showOrg ? ` for ${m.org_name}` : ''}`}>Dismiss</Button>

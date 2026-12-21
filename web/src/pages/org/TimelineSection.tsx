@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { ToneBadge } from '@/components/ui/tone-badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { Contact, TimelineInteraction, TimelineItem } from '../../api/types'
@@ -41,14 +41,14 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
     <Section
       id="timeline"
       title="Timeline"
-      action={onAdd && <Button size="sm" variant="primary" onClick={onAdd} aria-label="Add past step">Add</Button>}
+      action={onAdd && <Button size="sm" variant="default" onClick={onAdd} aria-label="Add past step">Add</Button>}
     >
       {items.error ? (
         <Alert variant="destructive"><AlertDescription>{items.error.message}</AlertDescription></Alert>
       ) : !items.data ? (
         <Loading />
       ) : items.data.length === 0 ? (
-        <Empty variant="boxed">Nothing logged yet.</Empty>
+        <EmptyNote variant="boxed">Nothing logged yet.</EmptyNote>
       ) : (
         <>
           <ol className="tn-custom-rows">
@@ -70,7 +70,7 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
                   <StepEntry
                     kind="past"
                     type={null}
-                    tag={<Badge>Bench</Badge>}
+                    tag={<ToneBadge>Bench</ToneBadge>}
                     at={i.at.slice(0, 10)}
                     meta={i.by_email ? ownerName(owners, i.by_email) : undefined}
                     text={<>Finished in Bench: <a href={safeHref(i.url) ?? undefined} target="_blank" rel="noopener noreferrer">{i.title}</a></>}

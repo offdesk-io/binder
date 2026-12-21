@@ -1,25 +1,26 @@
 import * as React from 'react'
+import { RiArrowDownSLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-/* A pick from a list, as Tenon's Dropdown drew it, on the Dropdown Menu: a
- * button showing the current choice with a chevron that turns when open,
- * and a menu of radio items under it, as wide as the button. Options with the
- * same `group` sit under one heading.
+/* A pick from a list, on the Dropdown Menu: a button showing the current
+ * choice with a chevron that turns when open, and a menu of radio items under
+ * it, as wide as the button. Options with the same `group` sit under one
+ * heading.
  *
  * It is a menu, not a Select, because the value can be '' (Anyone) and an
  * option can carry an avatar. Enter, Space, Down or Up opens it on the first
  * item, the arrows move round the list, Escape, Tab or a pick closes it and
  * puts focus back on the button, and a click outside closes it and still
- * lands.
- * It is not modal, so the page around it stays live, as Tenon's was. */
+ * lands. It is not modal, so the page around it stays live. */
 
 interface DropdownOption<V extends string = string> {
   value: V
@@ -49,47 +50,61 @@ function Dropdown<V extends string = string>({
   ...rest
 }: DropdownProps<V>) {
   const [open, setOpen] = React.useState(false)
+  const trigger = React.useRef<HTMLButtonElement>(null)
   const current = options.find((o) => o.value === value)
 
-  let lastGroup: string | undefined
+  // Options in runs that share a group, each run under its heading.
+  const runs: { group?: string; options: DropdownOption<V>[] }[] = []
+  for (const o of options) {
+    const last = runs[runs.length - 1]
+    if (last && last.group === o.group) last.options.push(o)
+    else runs.push({ group: o.group, options: [o] })
+  }
+
+  const item = (o: DropdownOption<V>) => (
+    <DropdownMenuRadioItem key={o.value} value={o.value} data-value={o.value} closeOnClick>
+      {o.icon}
+      <span>{o.label}</span>
+    </DropdownMenuRadioItem>
+  )
+
   return (
     <div data-slot="dropdown" className={cn('relative w-full', className)} {...rest}>
       <DropdownMenu open={open && !disabled} onOpenChange={setOpen} modal={false}>
         <DropdownMenuTrigger
+          ref={trigger}
           aria-label={label}
           disabled={disabled}
-          // The menu opens on Up as well as Down, as Tenon's did.
+          // The menu opens on Up as well as Down.
           onKeyDown={(e) => { if (e.key === 'ArrowUp' && !open) { e.preventDefault(); setOpen(true) } }}
           className={cn(
-            'box-border flex min-h-[33px] w-full cursor-pointer items-center gap-[7px] rounded-default border border-border bg-background px-[9px] py-[5px] text-left font-label text-[length:var(--tenon-text-label-size)] text-foreground',
-            'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-default disabled:text-faint-foreground',
-            "after:ml-auto after:text-[length:var(--tenon-text-label-size)] after:text-faint-foreground after:[transition:transform_120ms] after:content-['▾'] data-[state=open]:after:[transform:rotate(180deg)] disabled:after:content-none",
+            'group/dropdown flex h-8 w-full items-center gap-2 rounded-2xl border border-border bg-background px-2.5 text-left text-sm whitespace-nowrap outline-none',
+            'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30',
           )}
         >
           {current?.icon}
-          <span>{current?.label ?? ''}</span>
+          <span className="min-w-0 truncate">{current?.label ?? ''}</span>
+          <RiArrowDownSLine
+            aria-hidden="true"
+            className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-data-[popup-open]/dropdown:rotate-180 group-disabled/dropdown:hidden"
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          align="start"
-          loop
-          // Tab shuts the menu and leaves focus on the button, where Radix alone would keep it in the menu.
-          onKeyDown={(e) => { if (e.key === 'Tab') setOpen(false) }}
-          className="w-(--radix-dropdown-menu-trigger-width)"
+          // Tab shuts the menu and leaves focus on the button.
+          onKeyDown={(e) => { if (e.key === 'Tab') { e.preventDefault(); setOpen(false); trigger.current?.focus() } }}
+          className="max-h-[min(var(--available-height),240px)]"
         >
-          <DropdownMenuRadioGroup value={value} onValueChange={(v) => { if (v !== value) onChange(v as V) }}>
-            {options.map((o) => {
-              const heading = o.group !== undefined && o.group !== lastGroup ? o.group : null
-              lastGroup = o.group
-              return (
-                <React.Fragment key={o.value}>
-                  {heading && <DropdownMenuLabel>{heading}</DropdownMenuLabel>}
-                  <DropdownMenuRadioItem value={o.value} data-value={o.value}>
-                    {o.icon}
-                    <span>{o.label}</span>
-                  </DropdownMenuRadioItem>
-                </React.Fragment>
-              )
-            })}
+          <DropdownMenuRadioGroup value={value} onValueChange={(v: V) => { if (v !== value) onChange(v) }}>
+            {runs.map((run, i) =>
+              run.group === undefined ? (
+                <React.Fragment key={i}>{run.options.map(item)}</React.Fragment>
+              ) : (
+                <DropdownMenuGroup key={i}>
+                  <DropdownMenuLabel>{run.group}</DropdownMenuLabel>
+                  {run.options.map(item)}
+                </DropdownMenuGroup>
+              ),
+            )}
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -24,7 +24,7 @@ if (!window.matchMedia) {
     }) as MediaQueryList
 }
 
-// jsdom has no ResizeObserver, which Radix's Slider measures its thumb with.
+// jsdom has no ResizeObserver, which Radix's Slider and Base UI's popups measure with.
 if (!window.ResizeObserver) {
   window.ResizeObserver = class {
     observe() {}
@@ -35,3 +35,8 @@ if (!window.ResizeObserver) {
 
 // jsdom has no scrollIntoView, which cmdk calls to keep the chosen row in view.
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {}
+
+// Base UI opens a menu clicked with a mouse on the next animation frame. jsdom's frames are 16ms apart, longer than
+// user-event's pause after a click, so frames run on the next task here instead.
+window.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(performance.now()), 0) as unknown as number
+window.cancelAnimationFrame = (id: number) => clearTimeout(id)

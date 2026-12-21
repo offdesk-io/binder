@@ -1,4 +1,4 @@
-import { Field } from '@/components/ui/field'
+import { FormField } from '@/components/ui/form-field'
 import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { api } from '../api/endpoints'
 import type { SearchHit } from '../api/types'
@@ -25,7 +25,7 @@ interface Props {
 }
 
 /**
- * A person's name, completed from the contacts at every company. Tenon has no combobox, so this is its Field with a
+ * A person's name, completed from the contacts at every company. Tenon has no combobox, so this is its FormField with a
  * list under it: arrows move, Enter or a click picks, Escape closes the list and leaves the form open. The list opens
  * only on typing, and a failed search offers nothing.
  */
@@ -93,7 +93,7 @@ export function PersonName({ value, error, onChange, onPick }: Props) {
 
   return (
     <div className="tn-custom-suggest">
-      <Field
+      <FormField
         label="Name"
         required
         error={error}

@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import type { KeyPerson } from '../../api/types'
 import { safeHref } from '../../lib/format'
 
@@ -9,15 +9,15 @@ export function ReachButtons({ c }: { c: Pick<KeyPerson, 'name' | 'email' | 'pho
   return (
     <span className="tn-custom-reach">
       {c.email && (
-        <Button asChild variant="secondary" size="sm"><a href={`mailto:${c.email}`} aria-label={`Email ${c.name}`}>Email</a></Button>
+        <a data-slot="button" href={`mailto:${c.email}`} aria-label={`Email ${c.name}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Email</a>
       )}
       {c.phone && (
-        <Button asChild variant="secondary" size="sm"><a href={`tel:${c.phone}`} aria-label={`Call ${c.name}`}>Call</a></Button>
+        <a data-slot="button" href={`tel:${c.phone}`} aria-label={`Call ${c.name}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Call</a>
       )}
       {linkedin && (
-        <Button asChild variant="secondary" size="sm"><a href={linkedin} target="_blank" rel="noreferrer" aria-label={`${c.name} on LinkedIn`}>
+        <a data-slot="button" href={linkedin} target="_blank" rel="noreferrer" aria-label={`${c.name} on LinkedIn`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
           LinkedIn
-        </a></Button>
+        </a>
       )}
     </span>
   )

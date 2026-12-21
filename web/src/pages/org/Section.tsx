@@ -1,6 +1,6 @@
 import { SheetSection } from '@/components/ui/sheet-section'
 import { createContext, useContext, type ReactNode } from 'react'
-import { Card, CardAction, CardContent, CardCount, CardHeader, CardTitle } from '@/components/ui/card'
+import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
 import { readChoice, writeChoice } from '../../lib/remembered'
 
 /** Where an organisation's sections are drawn: on its own page, or in the drawer over a list. */
@@ -24,26 +24,26 @@ interface SectionProps {
 }
 
 /**
- * One section of an organisation: a Card with an h2 on the page, and in the drawer a SheetSection
+ * One section of an organisation: a Panel with an h2 on the page, and in the drawer a SheetSection
  * (a collapsible h3, like Bench's) whose open state is kept per device.
  */
 export function Section({ id, title, action, count, titleAfter, children }: SectionProps) {
   const frame = useFrame()
   if (frame === 'page') {
     return (
-      <Card id={id}>
-        <CardHeader>
+      <Panel id={id}>
+        <PanelHeader>
           <div className="flex min-w-0 items-center gap-2">
-            <CardTitle>{title}</CardTitle>
+            <PanelTitle>{title}</PanelTitle>
             {titleAfter}
           </div>
-          <CardAction>
-            {count != null && <CardCount>{count}</CardCount>}
+          <PanelAction>
+            {count != null && <PanelCount>{count}</PanelCount>}
             {action}
-          </CardAction>
-        </CardHeader>
-        <CardContent>{children}</CardContent>
-      </Card>
+          </PanelAction>
+        </PanelHeader>
+        <PanelContent>{children}</PanelContent>
+      </Panel>
     )
   }
   // Only the drawer folds, so only the drawer touches storage. SheetSection reports a change only when the reader

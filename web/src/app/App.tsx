@@ -1,4 +1,4 @@
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -26,7 +26,7 @@ function Moved({ to }: { to: string }) {
 }
 
 function NotFound() {
-  return <Empty>There is nothing at this address.</Empty>
+  return <EmptyNote>There is nothing at this address.</EmptyNote>
 }
 
 /** Whether the record a remembered page shows is still there. Only a 404 says no: any other failure is left for the

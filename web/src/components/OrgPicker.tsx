@@ -1,4 +1,4 @@
-import { Dialog, DialogBody, DialogContent, DialogHeader } from '@/components/ui/dialog'
+import { Modal, ModalBody, ModalContent, ModalHeader } from '@/components/ui/modal'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandItemMeta, CommandItemTitle, CommandList } from '@/components/ui/command'
 import { useEffect, useState } from 'react'
 import type { Org } from '../api/types'
@@ -25,10 +25,10 @@ export function OrgPicker({ open, orgs, onPick, onClose }: Props) {
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent size="sm">
-        <DialogHeader title="Add a next step" subtitle="Which organisation is it for?" />
-        <DialogBody>
+    <Modal open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <ModalContent size="sm">
+        <ModalHeader title="Add a next step" subtitle="Which organisation is it for?" />
+        <ModalBody>
           <Command label="Find an organisation" shouldFilter={false}>
             <CommandInput placeholder="Find an organisation…" autoFocus
               value={find} onValueChange={setFind} />
@@ -44,8 +44,8 @@ export function OrgPicker({ open, orgs, onPick, onClose }: Props) {
               ))}
             </CommandList>
           </Command>
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+        </ModalBody>
+      </ModalContent>
+    </Modal>
   )
 }

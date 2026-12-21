@@ -1,10 +1,10 @@
 import { SheetField, SheetFieldRow, SheetFields } from '@/components/ui/sheet-fields'
-import { useSheetTools } from '@/components/ui/sheet'
+import { useSheetTools } from '@/components/ui/sheet-panel'
 import { StepSlider } from '@/components/ui/step-slider'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { ToneBadge } from '@/components/ui/tone-badge'
 import { Alert, AlertDescription, AlertActions } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -42,7 +42,7 @@ function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
     ['Size', org.size],
     ['Location', org.location],
     ['Source', org.source],
-    ['Tags', org.tags.length ? org.tags.map((t) => <Badge key={t}>{t}</Badge>) : null],
+    ['Tags', org.tags.length ? org.tags.map((t) => <ToneBadge key={t}>{t}</ToneBadge>) : null],
   ]
   // In the drawer Tags has its own slot above these, so it is not listed twice.
   return all.filter(([k, v]) => v && !(inDrawer && k === 'Tags'))
@@ -213,11 +213,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <SheetField label="Introduced by">
               {org.introduced_by ? <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link> : empty}
             </SheetField>
-            <SheetField label="Tags">{org.tags.length ? org.tags.map((t) => <Badge key={t}>{t}</Badge>) : empty}</SheetField>
+            <SheetField label="Tags">{org.tags.length ? org.tags.map((t) => <ToneBadge key={t}>{t}</ToneBadge>) : empty}</SheetField>
           </SheetFieldRow>
         </>
       )}
-      {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <Empty>No summary yet.</Empty>}
+      {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <EmptyNote>No summary yet.</EmptyNote>}
       <dl className="tn-custom-facts">
         {facts(org, frame === 'drawer').map(([k, v]) => (
           <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
@@ -259,7 +259,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     const tools = (
       <>
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
-        <Button asChild size="sm" variant="ghost"><Link to={`/o/${org.slug}`}>Open page</Link></Button>
+        <Link data-slot="button" to={`/o/${org.slug}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open page</Link>
       </>
     )
     return (
@@ -275,7 +275,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <Alert variant="warning">
               <AlertDescription>{moved}</AlertDescription>
               <AlertActions>
-                <Button size="sm" variant="secondary" onClick={() => setMoved(undefined)}>Dismiss</Button>
+                <Button size="sm" variant="outline" onClick={() => setMoved(undefined)}>Dismiss</Button>
               </AlertActions>
             </Alert>
           )}
@@ -337,11 +337,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               <StatusPicker org={org} aria="Status" onChange={(s) => void changeStatus(s)} disabled={busy} />
             </div>
             <div className="tn-cluster">
-              {!phone && <Button size="sm" variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
+              {!phone && <Button size="sm" variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
-              {meta.ai && <Button asChild variant="ghost" size="sm"><a href="#research">Research</a></Button>}
-              {!phone && primary?.phone && <Button asChild variant="ghost" size="sm"><a href={`tel:${primary.phone}`}>Call {primary.name}</a></Button>}
-              {primary?.email && <Button asChild variant="ghost" size="sm"><a href={`mailto:${primary.email}`}>Email {primary.name}</a></Button>}
+              {meta.ai && <a data-slot="button" href="#research" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Research</a>}
+              {!phone && primary?.phone && <a data-slot="button" href={`tel:${primary.phone}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Call {primary.name}</a>}
+              {primary?.email && <a data-slot="button" href={`mailto:${primary.email}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Email {primary.name}</a>}
             </div>
           </div>
           {caption}
@@ -365,8 +365,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
         {phone && (
           <div className="tn-custom-bar">
-            <Button variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>
-            {primary?.phone && <Button asChild variant="secondary"><a href={`tel:${primary.phone}`}>Call</a></Button>}
+            <Button variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>
+            {primary?.phone && <a data-slot="button" href={`tel:${primary.phone}`} className={buttonVariants({ variant: 'outline' })}>Call</a>}
           </div>
         )}
 

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { ToneBadge } from '@/components/ui/tone-badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -92,9 +92,9 @@ export function BriefView({ run, orgId, people }: Props) {
                   <div className="tn-cluster">
                     {c ? <Link to={`/c/${c.id}`}>{p.name}</Link> : <span>{p.name}</span>}
                     {p.role && <span className="tn-custom-faint">· {p.role}</span>}
-                    {c && <Badge>In Binder</Badge>}
+                    {c && <ToneBadge>In Binder</ToneBadge>}
                     {!c && people.data && !referrer && (
-                      <Button size="sm" variant="secondary" disabled={adding} onClick={() => void add(p)} aria-label={`Add ${p.name}`}>
+                      <Button size="sm" variant="outline" disabled={adding} onClick={() => void add(p)} aria-label={`Add ${p.name}`}>
                         Add?
                       </Button>
                     )}

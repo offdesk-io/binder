@@ -1,5 +1,5 @@
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { ItemCard } from '@/components/ui/item-card'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/endpoints'
@@ -55,9 +55,9 @@ export function PeopleView({ find, owner = '', orgs, orgsError }: { find: string
   const rows = peopleByOwner(people.data, orgs ?? [], owner).filter((p) => matchesPerson(p, find))
   if (rows.length === 0) {
     return (
-      <Empty>
+      <EmptyNote>
         {find.trim() || owner ? 'Nobody matches this filter.' : 'No key people yet. Star someone as a key connector on their page, or add a referrer.'}
-      </Empty>
+      </EmptyNote>
     )
   }
   if (phone) {

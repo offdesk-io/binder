@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { expect, test, vi } from 'vitest'
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/dialog'
+import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
 import { Dropdown } from '@/components/ui/dropdown'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 
@@ -11,16 +11,16 @@ function Box({ autoFocus = false, onSubmitKey, children }: { autoFocus?: boolean
   return (
     <>
       <button onClick={() => setOpen(true)}>Open</button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent onSubmitKey={onSubmitKey}>
-          <DialogHeader title="Edit" subtitle="A quieter line" />
-          <DialogBody>
+      <Modal open={open} onOpenChange={setOpen}>
+        <ModalContent onSubmitKey={onSubmitKey}>
+          <ModalHeader title="Edit" subtitle="A quieter line" />
+          <ModalBody>
             <input aria-label="Name" autoFocus={autoFocus} />
             {children}
-          </DialogBody>
-          <DialogFooter><button>Save</button></DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ModalBody>
+          <ModalFooter><button>Save</button></ModalFooter>
+        </ModalContent>
+      </Modal>
     </>
   )
 }
@@ -116,12 +116,12 @@ test('a dialog opened from a picker that has closed gives focus back to what ope
     return (
       <>
         <button onClick={() => setStep('picker')}>Add</button>
-        <Dialog open={step === 'picker'} onOpenChange={(o) => { if (!o) setStep('none') }}>
-          <DialogContent><DialogHeader title="Picker" /><DialogBody><button onClick={() => setStep('form')}>Acme</button></DialogBody></DialogContent>
-        </Dialog>
-        <Dialog open={step === 'form'} onOpenChange={(o) => { if (!o) setStep('none') }}>
-          <DialogContent><DialogHeader title="Form" /></DialogContent>
-        </Dialog>
+        <Modal open={step === 'picker'} onOpenChange={(o) => { if (!o) setStep('none') }}>
+          <ModalContent><ModalHeader title="Picker" /><ModalBody><button onClick={() => setStep('form')}>Acme</button></ModalBody></ModalContent>
+        </Modal>
+        <Modal open={step === 'form'} onOpenChange={(o) => { if (!o) setStep('none') }}>
+          <ModalContent><ModalHeader title="Form" /></ModalContent>
+        </Modal>
       </>
     )
   }

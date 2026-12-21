@@ -1,7 +1,7 @@
-import { Spinner } from '@tiagopedras/tenon'
-import { Badge } from '@/components/ui/badge'
+import { Spinner } from '@/components/ui/spinner'
+import { ToneBadge } from '@/components/ui/tone-badge'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect } from 'react'
 import { api } from '../../api/endpoints'
 import type { BenchTask } from '../../api/types'
@@ -40,10 +40,10 @@ function TaskLine({ task, finished }: { task: BenchTask; finished: boolean }) {
     <li>
       <div className="tn-cluster">
         <a className={task.cancelled ? 'tn-custom-muted' : undefined} href={href} target="_blank" rel="noopener noreferrer">{task.title}</a>
-        {!finished && <Badge variant={taskTone(task.state)}>{task.state}</Badge>}
+        {!finished && <ToneBadge variant={taskTone(task.state)}>{task.state}</ToneBadge>}
       </div>
       {finished ? (
-        <div><Badge variant={taskTone(task.state)}>{text}</Badge></div>
+        <div><ToneBadge variant={taskTone(task.state)}>{text}</ToneBadge></div>
       ) : (
         text && <div className="tenon-caption tn-custom-faint">{text}</div>
       )}
@@ -91,14 +91,14 @@ export function WorkSection({ orgId, slug, noun = 'organisation', reloadMs = WOR
           )}
           {tasks.length === 0 && !error && !readAt && (
             <p className="tn-cluster tenon-body tn-custom-muted">
-              <Spinner variant="ring" size="sm" label="Reading Bench" />
+              <Spinner aria-label="Reading Bench" />
               Reading Bench…
             </p>
           )}
           {tasks.length === 0 && !error && readAt && (
-            <Empty>
+            <EmptyNote>
               No Bench tasks are tagged with this {noun} yet. Add <code className="tenon-code">[lead:: {slug}]</code> to a task in Bench to link it.
-            </Empty>
+            </EmptyNote>
           )}
           {open.length > 0 && (
             <ul className="tn-custom-tight">

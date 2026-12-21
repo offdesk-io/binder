@@ -2,17 +2,17 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
-/* shadcn/ui's Alert with Tenon's tones and look. Warnings and errors are
- * announced (role "alert"); the quieter tones are a status, as in Tenon. */
+/* shadcn/ui's Alert, with Binder's tones. Warnings and errors are announced
+ * (role "alert"); the quieter tones are a status. */
 
-const alertVariants = cva('flex flex-col gap-1 rounded-lg border px-3.5 py-3 text-foreground', {
+const alertVariants = cva('flex w-full flex-col gap-1 rounded-2xl border px-4 py-3 text-sm text-card-foreground', {
   variants: {
     variant: {
-      default: 'border-border bg-muted',
+      default: 'bg-card',
       info: 'border-info-border bg-info-subtle',
       success: 'border-success-border bg-success-subtle',
       warning: 'border-warning-border bg-warning-subtle',
-      destructive: 'border-error-border bg-error-subtle',
+      destructive: 'bg-card',
     },
   },
   defaultVariants: { variant: 'default' },
@@ -23,7 +23,7 @@ const titleTone = {
   info: 'text-info-text',
   success: 'text-success-text',
   warning: 'text-warning-text',
-  destructive: 'text-error-text',
+  destructive: 'text-destructive',
 } as const
 
 type AlertVariant = NonNullable<VariantProps<typeof alertVariants>['variant']>
@@ -46,11 +46,11 @@ function Alert({ className, variant, ...props }: React.ComponentProps<'div'> & V
 
 function AlertTitle({ className, ...props }: React.ComponentProps<'div'>) {
   const tone = React.useContext(AlertTone)
-  return <div data-slot="alert-title" className={cn('font-label text-body font-semibold', titleTone[tone], className)} {...props} />
+  return <div data-slot="alert-title" className={cn('font-medium', titleTone[tone], className)} {...props} />
 }
 
 function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="alert-description" className={cn('font-body-sm text-body-sm leading-relaxed text-muted-foreground', className)} {...props} />
+  return <div data-slot="alert-description" className={cn('text-sm leading-relaxed text-muted-foreground', className)} {...props} />
 }
 
 function AlertActions({ className, ...props }: React.ComponentProps<'div'>) {

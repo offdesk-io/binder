@@ -1,8 +1,8 @@
-import { Spinner } from '@tiagopedras/tenon'
+import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
-import { FieldGroup, FieldLabel } from '@/components/ui/field'
+import { FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
 import { Alert, AlertTitle, AlertDescription, AlertActions } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -47,7 +47,7 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string>()
   const wasRunning = useRef(false)
-  const scrolledFor = useRef<string>()
+  const scrolledFor = useRef<string>(undefined)
 
   const list = runs.data ?? []
   const running = list.some((r) => r.status === 'running')
@@ -92,7 +92,7 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
       id="research"
       title="Research"
       action={meta.ai && (
-        <Button size="sm" variant="secondary" disabled={starting || running} onClick={() => void start()}>
+        <Button size="sm" variant="outline" disabled={starting || running} onClick={() => void start()}>
           {list.some((r) => r.status === 'done') ? 'Research again' : 'Research'}
         </Button>
       )}
@@ -106,7 +106,7 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
         <div className="tn-stack">
           {running && (
             <p className="tn-cluster tenon-body tn-custom-muted">
-              <Spinner variant="ring" size="sm" label="Researching" />
+              <Spinner aria-label="Researching" />
               Researching. It takes a few minutes, and you can leave this page.
             </p>
           )}
@@ -116,7 +116,7 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
               <AlertDescription>{latest.error}</AlertDescription>
               {meta.ai && (
                 <AlertActions>
-                  <Button size="sm" variant="secondary" disabled={starting} onClick={() => void start()}>Retry</Button>
+                  <Button size="sm" variant="outline" disabled={starting} onClick={() => void start()}>Retry</Button>
                 </AlertActions>
               )}
             </Alert>
@@ -125,24 +125,24 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
             <BriefView run={shown} orgId={orgId} people={people} />
           ) : (
             !running && latest?.status !== 'failed' && (
-              <Empty variant="boxed">
+              <EmptyNote variant="boxed">
                 {meta.ai ? 'No research yet. It searches the web and writes a brief.' : 'No research yet. AI is not set up on this server.'}
-              </Empty>
+              </EmptyNote>
             )
           )}
           {list.length > 1 && (
-            <FieldGroup>
-              <FieldLabel>Runs</FieldLabel>
+            <FormFieldGroup>
+              <FormFieldLabel>Runs</FormFieldLabel>
               <ul className="tn-custom-runs">
                 {list.map((r) => (
                   <li key={r.id}>
-                    <Button size="sm" variant="ghost" pressed={shown?.id === r.id} disabled={!r.brief} onClick={() => setPicked(r.id)}>
+                    <Button size="sm" variant="ghost" aria-pressed={shown?.id === r.id} className="aria-pressed:bg-muted aria-pressed:text-foreground" disabled={!r.brief} onClick={() => setPicked(r.id)}>
                       {runLine(r, meta.owners)}
                     </Button>
                   </li>
                 ))}
               </ul>
-            </FieldGroup>
+            </FormFieldGroup>
           )}
         </div>
       )}

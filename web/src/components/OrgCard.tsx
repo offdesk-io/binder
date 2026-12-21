@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/badge'
+import { ToneBadge } from '@/components/ui/tone-badge'
 import { ItemCard, type ItemCardProps } from '@/components/ui/item-card'
 import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -67,11 +67,11 @@ export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, ..
         <span className="tn-custom-chiprow">
           {referrer ? (
             <>
-              {org.introduced.length > 0 && <Badge>{org.introduced.length} introduced</Badge>}
-              {org.last_contact && <Badge>{ago(org.last_contact)}</Badge>}
+              {org.introduced.length > 0 && <ToneBadge>{org.introduced.length} introduced</ToneBadge>}
+              {org.last_contact && <ToneBadge>{ago(org.last_contact)}</ToneBadge>}
             </>
           ) : (
-            org.value_estimate != null && <Badge>{moneyShort(org.value_estimate)}</Badge>
+            org.value_estimate != null && <ToneBadge>{moneyShort(org.value_estimate)}</ToneBadge>
           )}
           {handler}
         </span>

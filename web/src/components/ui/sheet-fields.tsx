@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { FieldGroup, FieldLabel } from '@/components/ui/field'
+import { FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
 
-/* A sheet's body in two columns, as Tenon's DrawerFields drew it: the
+/* A sheet's body in two columns: the
  * record's own sections on the left and what hangs off it on the right, side
  * by side once the box is 700px wide and stacked under that, in the same
  * order either way. The box is its own container, so a sheet dragged wider
@@ -24,13 +24,13 @@ function SheetFields({ side, className, children, ...props }: React.ComponentPro
   )
 }
 
-/** A label over any control or value: a slider, a link, a row of badges. It wears Field's label. */
+/** A label over any control or value: a slider, a link, a row of badges. It wears FormField's label. */
 function SheetField({ label, children, ...props }: Omit<React.ComponentProps<'div'>, 'title'> & { label: React.ReactNode }) {
   return (
-    <FieldGroup {...props}>
-      <FieldLabel>{label}</FieldLabel>
+    <FormFieldGroup {...props}>
+      <FormFieldLabel>{label}</FormFieldLabel>
       {children}
-    </FieldGroup>
+    </FormFieldGroup>
   )
 }
 

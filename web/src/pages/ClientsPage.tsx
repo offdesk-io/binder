@@ -1,6 +1,6 @@
 import { Dropdown, type DropdownOption } from '@/components/ui/dropdown'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { Link } from 'react-router-dom'
 import { api, type OrgSort } from '../api/endpoints'
 import type { Org } from '../api/types'
@@ -99,7 +99,7 @@ export function ClientsPage() {
       ) : !orgs.data ? (
         <Loading />
       ) : rows.length === 0 ? (
-        <Empty>Nothing matches these filters.</Empty>
+        <EmptyNote>Nothing matches these filters.</EmptyNote>
       ) : phone ? (
         <div className="tn-stack">{rows.map((o) => <OrgCard key={o.id} org={o} onOpen={(x) => drawer.open(x.slug)} />)}</div>
       ) : (

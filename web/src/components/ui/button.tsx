@@ -1,64 +1,52 @@
-import * as React from 'react'
-import { Slot } from '@radix-ui/react-slot'
-import { cva, type VariantProps } from 'class-variance-authority'
-import { cn } from '@/lib/utils'
-
-/* shadcn/ui's Button with Tenon's look and variants. `asChild` hands the
- * look to the child, as in shadcn: a router Link or a plain anchor becomes a
- * link-shaped button. `pressed` is Tenon's toggled-on state and sets
- * aria-pressed, so give it to a button that toggles and leave it undefined
- * on one that does not. Hover and press apply when the control is not
- * disabled, which holds for an anchor too. */
+import { Button as ButtonPrimitive } from "@base-ui/react/button"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  [
-    'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-default border border-transparent py-0 font-label text-label leading-none whitespace-nowrap no-underline hover:no-underline',
-    'transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-    'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground',
-    'aria-disabled:cursor-not-allowed aria-disabled:border-transparent aria-disabled:bg-disabled aria-disabled:text-disabled-foreground',
-  ],
+  "group/button inline-flex shrink-0 items-center justify-center rounded-2xl border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground not-disabled:hover:bg-primary-hover not-disabled:active:bg-primary-active',
-        secondary: 'border-border bg-card text-foreground not-disabled:hover:border-border-hover not-disabled:hover:bg-accent not-disabled:active:bg-active',
-        outline: 'border-border bg-transparent text-muted-foreground not-disabled:hover:border-faint-foreground not-disabled:hover:text-foreground',
-        dashed: 'border-dashed border-border bg-transparent text-muted-foreground not-disabled:hover:border-faint-foreground not-disabled:hover:text-foreground',
-        ghost: 'bg-transparent text-muted-foreground not-disabled:hover:bg-accent not-disabled:hover:text-foreground not-disabled:active:bg-active',
-        danger: 'border-error-border bg-error-subtle text-error-text not-disabled:hover:bg-error not-disabled:hover:text-error-foreground',
-        confirm:
-          'bg-success text-success-foreground not-disabled:hover:bg-[color-mix(in_srgb,var(--tenon-background-success)_88%,var(--tenon-text-default))] not-disabled:active:bg-[color-mix(in_srgb,var(--tenon-background-success)_78%,var(--tenon-text-default))]',
+        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        outline:
+          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-transparent dark:hover:bg-input/30",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+        ghost:
+          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:
-          'bg-error text-error-foreground not-disabled:hover:bg-[color-mix(in_srgb,var(--tenon-background-error)_88%,var(--tenon-text-default))] not-disabled:active:bg-[color-mix(in_srgb,var(--tenon-background-error)_78%,var(--tenon-text-default))]',
+          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+        link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        sm: 'h-6 px-2',
-        md: 'h-8 px-3',
-        lg: 'h-10 px-4 text-[length:var(--tenon-text-body-size)] leading-none font-[number:var(--tenon-text-label-weight)] tracking-[var(--tenon-text-label-letter-spacing)]',
+        default:
+          "h-8 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
+        xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-7 gap-1 px-3 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        lg: "h-9 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        icon: "size-8",
+        "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-7",
+        "icon-lg": "size-9",
       },
     },
-    defaultVariants: { variant: 'secondary', size: 'md' },
-  },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
 )
-
-const pressedClasses = 'border-border bg-secondary font-semibold text-foreground'
 
 function Button({
   className,
-  variant,
-  size,
-  pressed,
-  asChild = false,
-  type,
+  variant = "default",
+  size = "default",
   ...props
-}: React.ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { pressed?: boolean; asChild?: boolean }) {
-  const Comp = asChild ? Slot : 'button'
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
-    <Comp
+    <ButtonPrimitive
       data-slot="button"
-      type={asChild ? type : (type ?? 'button')}
-      aria-pressed={pressed}
-      className={cn(buttonVariants({ variant, size }), pressed && pressedClasses, className)}
+      className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
   )

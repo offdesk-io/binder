@@ -1,9 +1,9 @@
 import { ToggleChip } from '@/components/ui/toggle-chip'
-import { Card, CardAction, CardContent, CardCount, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { ToneBadge } from '@/components/ui/tone-badge'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -67,7 +67,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
       ['Phone', c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>],
       ['LinkedIn', c.linkedin_url && (linkedin ? <a href={linkedin} target="_blank" rel="noreferrer">Profile</a> : c.linkedin_url)],
       ['Prefers', c.preferred_channel && channelLabel(c.preferred_channel)],
-      ['Relationship', c.relationship && <Badge variant={relationshipTone(c.relationship)}>{label(c.relationship)}</Badge>],
+      ['Relationship', c.relationship && <ToneBadge variant={relationshipTone(c.relationship)}>{label(c.relationship)}</ToneBadge>],
       ['Talk to', c.is_primary && 'Yes, the one to talk to'],
       ['Postal address', c.postal_address && <span className="tn-custom-address">{c.postal_address}</span>],
     ] as [string, ReactNode][]
@@ -86,11 +86,11 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
             {!c.is_referrer && (
               <ToggleChip pressed={c.connector} disabled={starring} onClick={() => void toggleConnector()}>Key connector</ToggleChip>
             )}
-            <Button variant="primary" size="sm" onClick={() => setLogging(true)}>Add</Button>
+            <Button variant="default" size="sm" onClick={() => setLogging(true)}>Add</Button>
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
-            {meta.ai && <Button asChild variant="ghost" size="sm"><a href="#research">Research</a></Button>}
-            {c.phone && <Button asChild variant="ghost" size="sm"><a href={`tel:${c.phone}`}>Call</a></Button>}
-            {c.email && <Button asChild variant="ghost" size="sm"><a href={`mailto:${c.email}`}>Email</a></Button>}
+            {meta.ai && <a data-slot="button" href="#research" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Research</a>}
+            {c.phone && <a data-slot="button" href={`tel:${c.phone}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Call</a>}
+            {c.email && <a data-slot="button" href={`mailto:${c.email}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Email</a>}
           </div>
         </div>
         <p className="tenon-caption tn-custom-faint">
@@ -105,31 +105,31 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
           {suggestions.error ? (
             <Alert variant="destructive"><AlertDescription>{suggestions.error.message}</AlertDescription></Alert>
           ) : messages && messages.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Suggested messages</CardTitle>
-                <CardAction><CardCount>{messages.length}</CardCount></CardAction>
-              </CardHeader>
-              <CardContent>
+            <Panel>
+              <PanelHeader>
+                <PanelTitle>Suggested messages</PanelTitle>
+                <PanelAction><PanelCount>{messages.length}</PanelCount></PanelAction>
+              </PanelHeader>
+              <PanelContent>
                 <ul className="tn-custom-rows" aria-label="Suggested messages">
                   {messages.map((m) => (
                     <li key={m.id}><SuggestedMessage message={m} onChanged={() => { suggestions.reload(); history.reload() }} /></li>
                   ))}
                 </ul>
-              </CardContent>
-            </Card>
+              </PanelContent>
+            </Panel>
           )}
-          <Card>
-            <CardHeader>
-              <CardTitle>{`With ${c.name}`}</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>{`With ${c.name}`}</PanelTitle>
+            </PanelHeader>
+            <PanelContent>
               {history.error ? (
                 <Alert variant="destructive"><AlertDescription>{history.error.message}</AlertDescription></Alert>
               ) : !history.data ? (
                 <Loading />
               ) : history.data.length === 0 ? (
-                <Empty variant="boxed">Nothing logged with {c.name} yet.</Empty>
+                <EmptyNote variant="boxed">Nothing logged with {c.name} yet.</EmptyNote>
               ) : (
                 <ol className="tn-custom-rows">
                   {history.data.map((i) => (
@@ -144,22 +144,22 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
                   ))}
                 </ol>
               )}
-            </CardContent>
-          </Card>
+            </PanelContent>
+          </Panel>
           <ResearchSection subject={{ kind: 'contact', id: c.id }} orgId={c.org_id} people={people} />
         </div>
         <div className="tn-col-4 tn-stack">
-          <Card>
-            <CardHeader>
-              <CardTitle>Details</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>Details</PanelTitle>
+            </PanelHeader>
+            <PanelContent>
               <dl className="tn-custom-facts">
                 {details.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
               </dl>
               {c.notes && <p className="tenon-body tn-custom-body">{c.notes}</p>}
-            </CardContent>
-          </Card>
+            </PanelContent>
+          </Panel>
         </div>
       </div>
 

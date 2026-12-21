@@ -2,10 +2,9 @@ import * as React from 'react'
 import * as SliderPrimitive from '@radix-ui/react-slider'
 import { cn } from '@/lib/utils'
 
-/* A fixed set of stops you drag to, click or arrow-key between, as Tenon's
- * StepSlider drew it: a rail with a tick at each stop, a fill up to the
- * handle, and the stops' names under it. It is shadcn/ui's Slider (Radix)
- * over the stop indexes, so the thumb is the role="slider", named by
+/* A fixed set of stops you drag to, click or arrow-key between: a rail with a tick at each stop, a fill up to the
+ * handle, and the stops' names under it. It is Radix's Slider (the theme's Base UI
+ * set has no slider yet) over the stop indexes, so the thumb is the role="slider", named by
  * `aria-label` and read out by the stop's name.
  *
  * A drag moves the handle without telling the caller; onChange fires once,
@@ -86,7 +85,7 @@ function StepSlider<V extends string = string>({
         <SliderPrimitive.Track className="absolute inset-y-0 right-[calc(-1*var(--step-cap))] left-[calc(-1*var(--step-cap))] rounded-full bg-border" />
         <span
           data-slot="step-slider-fill"
-          className="absolute top-0 left-[calc(-1*var(--step-cap))] h-full rounded-full bg-[var(--step-color,var(--tenon-text-faint))] [transition:width_0.28s_cubic-bezier(0.34,1.56,0.64,1),background-color_0.2s]"
+          className="absolute top-0 left-[calc(-1*var(--step-cap))] h-full rounded-full bg-[var(--step-color,var(--muted-foreground))] [transition:width_0.28s_cubic-bezier(0.34,1.56,0.64,1),background-color_0.2s]"
           style={{ width: fillTo(idx, n) }}
         />
         {steps.map((s, i) => (
@@ -102,24 +101,24 @@ function StepSlider<V extends string = string>({
           aria-valuetext={steps[idx]?.label}
           aria-disabled={disabled || undefined}
           className={cn(
-            'block h-5 w-5 rounded-[50%] border-2 border-[var(--step-color,var(--tenon-text-faint))] bg-card shadow-raised',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+            'block h-5 w-5 rounded-[50%] border-2 border-[var(--step-color,var(--muted-foreground))] bg-background shadow-sm',
+            'outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
             drag === null ? '[transition:border-color_0.2s,transform_0.12s]' : '[transition:border-color_0.2s]',
           )}
           style={{ transform: `${pull} ${drag === null ? '' : 'scale(1.15)'}`.trim() || undefined }}
         />
       </SliderPrimitive.Root>
       {/* Capped to a fair share of the width, so a long name wraps rather than running into its neighbour. */}
-      <div className="relative mt-1.5 h-7 font-label text-[length:var(--tenon-text-label-size)] text-faint-foreground">
+      <div className="relative mt-1.5 h-7 text-xs text-muted-foreground">
         {steps.map((s, i) => (
           <span
             key={s.value}
             data-slot="step-slider-stop"
             data-i={i}
             className={cn(
-              'absolute top-0 rounded-default px-1 py-0.5 text-center leading-[1.3] [overflow-wrap:break-word] [transform:translateX(-50%)] hover:bg-secondary hover:text-foreground',
+              'absolute top-0 rounded-md px-1 py-0.5 text-center leading-[1.3] [overflow-wrap:break-word] [transform:translateX(-50%)] hover:bg-muted hover:text-foreground',
               'first:text-left first:[transform:translateX(0)] last:text-right last:[transform:translateX(-100%)]',
-              i === idx && 'font-bold text-foreground',
+              i === idx && 'font-semibold text-foreground',
             )}
             style={{ left: tickAt(i, n), maxWidth: `${(100 / n).toFixed(3)}%` }}
             onClick={disabled ? undefined : () => commit(i)}

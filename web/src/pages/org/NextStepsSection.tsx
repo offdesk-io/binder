@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
@@ -44,10 +44,10 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
   }
 
   return (
-    <Section id="next-steps" title="Next steps" action={<Button size="sm" variant="primary" onClick={onAdd} aria-label="Add next step">Add</Button>}>
+    <Section id="next-steps" title="Next steps" action={<Button size="sm" variant="default" onClick={onAdd} aria-label="Add next step">Add</Button>}>
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       {org.steps.length === 0 ? (
-        <Empty variant="boxed">No next steps.</Empty>
+        <EmptyNote variant="boxed">No next steps.</EmptyNote>
       ) : (
         <ol className="tn-custom-rows" aria-label="Next steps">
           {org.steps.map((s, n) => (

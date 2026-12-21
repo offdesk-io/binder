@@ -1,10 +1,9 @@
-import { Spinner } from '@tiagopedras/tenon'
+import { Spinner } from '@/components/ui/spinner'
 
-/* The ring, not the default orb: the orb draws on a canvas, which jsdom lacks. */
 export function Loading() {
   return (
     <div className="tn-custom-loading">
-      <Spinner variant="ring" label="Loading" />
+      <Spinner className="size-5 text-muted-foreground" aria-label="Loading" />
     </div>
   )
 }

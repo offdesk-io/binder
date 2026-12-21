@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { ToneBadge } from '@/components/ui/tone-badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Contact } from '../../api/types'
@@ -25,14 +25,14 @@ export function PeopleSection({ orgId, contacts, onChanged }: { orgId: number; c
       <Section
         id="people"
         title="People"
-        action={<Button size="sm" variant="secondary" onClick={() => setEditing('new')}>Add person</Button>}
+        action={<Button size="sm" variant="outline" onClick={() => setEditing('new')}>Add person</Button>}
       >
         {contacts.error ? (
           <Alert variant="destructive"><AlertDescription>{contacts.error.message}</AlertDescription></Alert>
         ) : !contacts.data ? (
           <Loading />
         ) : contacts.data.length === 0 ? (
-          <Empty>No one yet. Add the people you talk to.</Empty>
+          <EmptyNote>No one yet. Add the people you talk to.</EmptyNote>
         ) : (
           <ul className="tn-custom-rows tn-custom-people">
             {contacts.data.map((c) => (
@@ -42,8 +42,8 @@ export function PeopleSection({ orgId, contacts, onChanged }: { orgId: number; c
                     {(c.connector || c.is_referrer) && <Star />}
                     <Link to={`/c/${c.id}`}>{c.name}</Link>
                   </span>
-                  {c.is_primary && <Badge variant="accent">Talk to</Badge>}
-                  {c.relationship && <Badge variant={relationshipTone(c.relationship)}>{label(c.relationship)}</Badge>}
+                  {c.is_primary && <ToneBadge variant="accent">Talk to</ToneBadge>}
+                  {c.relationship && <ToneBadge variant={relationshipTone(c.relationship)}>{label(c.relationship)}</ToneBadge>}
                 </div>
                 <div className="tenon-caption tn-custom-faint">{[c.role, c.email, c.phone, c.preferred_channel && `Prefers ${channelLabel(c.preferred_channel)}`].filter(Boolean).join(' · ')}</div>
                 <Button className="tn-custom-person-edit" size="sm" variant="ghost" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>Edit</Button>

@@ -223,7 +223,7 @@ test('a partner lists what it introduced, each linking to its page with its stat
   })
   stubs({ 'GET /api/orgs/by-slug/acme': () => partner })
   page()
-  const section = (await screen.findByRole('heading', { name: 'Introduced' })).closest('[data-slot="card"]')!
+  const section = (await screen.findByRole('heading', { name: 'Introduced' })).closest('[data-slot="panel"]')!
   expect(within(section as HTMLElement).getByRole('link', { name: 'Bolt' })).toHaveAttribute('href', '/o/bolt')
   expect(within(section as HTMLElement).getByRole('link', { name: 'Cobalt' })).toHaveAttribute('href', '/o/cobalt')
   expect(section).toHaveTextContent('Contacted')

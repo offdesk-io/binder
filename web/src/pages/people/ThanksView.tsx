@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
@@ -132,7 +132,7 @@ export function ThanksView({ year }: { year: number }) {
   if (list.error) return <Alert variant="destructive"><AlertDescription>{list.error.message}</AlertDescription></Alert>
   if (!list.data) return <Loading />
   if (items.length === 0) {
-    return <Empty>No key people yet. Star someone as a key connector on their page, or add a referrer.</Empty>
+    return <EmptyNote>No key people yet. Star someone as a key connector on their page, or add a referrer.</EmptyNote>
   }
   return (
     <div className="tn-stack">

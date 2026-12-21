@@ -1,6 +1,6 @@
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/dialog'
+import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useState, type ChangeEvent } from 'react'
@@ -135,53 +135,53 @@ export function ContactForm({ open, orgId, contact, onClose, onSaved, onDeleted 
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent size="md" onSubmitKey={() => void save()}>
-        <DialogHeader title={base ? `Edit ${base.name}` : 'Add a person'} />
-        <DialogBody>
+    <Modal open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <ModalContent size="md" onSubmitKey={() => void save()}>
+        <ModalHeader title={base ? `Edit ${base.name}` : 'Add a person'} />
+        <ModalBody>
           <form id="contact-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
             {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-            <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
-            <Field label="Role" value={form.role} onChange={set('role')} />
-            <Field label="Email" type="email" value={form.email} onChange={set('email')} />
-            <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
-            <Field label="LinkedIn" type="url" value={form.linkedin_url} onChange={set('linkedin_url')} />
-            <Field label="Preferred channel" select value={form.preferred_channel}
+            <FormField label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
+            <FormField label="Role" value={form.role} onChange={set('role')} />
+            <FormField label="Email" type="email" value={form.email} onChange={set('email')} />
+            <FormField label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
+            <FormField label="LinkedIn" type="url" value={form.linkedin_url} onChange={set('linkedin_url')} />
+            <FormField label="Preferred channel" select value={form.preferred_channel}
               onChange={(e) => setForm((f) => ({ ...f, preferred_channel: e.target.value }))}>
               <option value="">Not sure</option>
               {meta.channels.map((c) => <option key={c} value={c}>{channelLabel(c)}</option>)}
-            </Field>
-            <FieldGroup>
-              <FieldLabel>Relationship</FieldLabel>
+            </FormField>
+            <FormFieldGroup>
+              <FormFieldLabel>Relationship</FormFieldLabel>
               <SegmentedControl
                 aria-label="Relationship"
                 value={form.relationship}
                 onChange={(relationship) => setForm((f) => ({ ...f, relationship }))}
                 options={[{ value: '', label: 'Not sure' }, ...meta.relationships.map((r) => ({ value: r, label: label(r) }))]}
               />
-            </FieldGroup>
-            <FieldGroup>
-              <FieldLabel as="label" className="tn-custom-check">
+            </FormFieldGroup>
+            <FormFieldGroup>
+              <FormFieldLabel as="label" className="tn-custom-check">
                 <input
                   type="checkbox"
                   checked={form.is_primary}
                   onChange={(e) => setForm((f) => ({ ...f, is_primary: e.target.checked }))}
                 />
                 Who to talk to
-              </FieldLabel>
-            </FieldGroup>
-            <Field label="Postal address" multiline rows={3} maxLength={1000} value={form.postal_address}
+              </FormFieldLabel>
+            </FormFieldGroup>
+            <FormField label="Postal address" multiline rows={3} maxLength={1000} value={form.postal_address}
               onChange={set('postal_address')} hint="For the year-end thanks" />
-            <Field label="Notes" multiline rows={3} value={form.notes} onChange={set('notes')} />
+            <FormField label="Notes" multiline rows={3} value={form.notes} onChange={set('notes')} />
           </form>
-        </DialogBody>
-        <DialogFooter>
+        </ModalBody>
+        <ModalFooter>
           {base && onDeleted && <ConfirmDelete what="person" onConfirm={() => void remove()} />}
           <span className="tn-custom-grow" />
-          <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form="contact-form" disabled={busy}>Save</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+          <Button variant="default" type="submit" form="contact-form" disabled={busy}>Save</Button>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   )
 }

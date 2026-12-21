@@ -1,4 +1,4 @@
-import { Sheet } from '@/components/ui/sheet'
+import { SheetPanel } from '@/components/ui/sheet-panel'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { api } from '../api/endpoints'
@@ -35,11 +35,11 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
       && (!el.dataset.orgStageKind || el.dataset.orgStageKind === org.data?.kind)) ??
     document.getElementById('main')
   return (
-    <Sheet open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">
+    <SheetPanel open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">
       {org.error && !org.data ? (
         <div className="tn-stack">
           <Alert variant="destructive"><AlertTitle>Could not open this record</AlertTitle><AlertDescription>{org.error.message}</AlertDescription></Alert>
-          <Button size="sm" variant="secondary" onClick={org.reload}>Retry</Button>
+          <Button size="sm" variant="outline" onClick={org.reload}>Retry</Button>
         </div>
       ) : !org.data ? (
         <Loading />
@@ -58,6 +58,6 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
           }}
         />
       )}
-    </Sheet>
+    </SheetPanel>
   )
 }

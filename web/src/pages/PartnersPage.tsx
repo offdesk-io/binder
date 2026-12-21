@@ -1,6 +1,6 @@
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -139,7 +139,7 @@ export function PartnersPage() {
             </div>
             {g.moveError && <Alert variant="destructive"><AlertDescription>{g.moveError}</AlertDescription></Alert>}
             {byStage.every((s) => s.orgs.length === 0) ? (
-              <Empty>{filtering ? 'Nothing matches these filters.' : `No ${noun} yet.`}</Empty>
+              <EmptyNote>{filtering ? 'Nothing matches these filters.' : `No ${noun} yet.`}</EmptyNote>
             ) : view === 'board' ? (
               <PipelineColumns stages={byStage} noun={noun} adds={one} title={`${title} by stage`} columnTitleAs="h3"
                 onOpen={(o) => drawer.open(o.slug)} onMove={g.move}

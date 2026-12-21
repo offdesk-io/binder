@@ -2,10 +2,10 @@ import * as React from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { cn } from '@/lib/utils'
 
-/* One of a few views of the same thing, as Tenon's SegmentedControl drew it:
- * a sunken strip whose chosen segment is raised. It is Radix's Radio Group
- * rather than shadcn's Toggle Group, because it is a radiogroup as Tenon's
- * was: Tab lands on the chosen segment and the arrow keys move and choose,
+/* One of a few views of the same thing, drawn as the theme's Tabs list: a
+ * muted strip whose chosen segment is lifted. It is Radix's Radio Group
+ * rather than a Toggle Group, because it is a radiogroup (the theme's Base UI
+ * set has none yet): Tab lands on the chosen segment and the arrow keys move and choose,
  * round the ends, skipping a disabled one. The arrows are handled here, as
  * Tenon did: Radix chooses only if the key is still down once focus has
  * moved, which a quick press or a screen reader's key event misses. Inside a
@@ -52,7 +52,7 @@ function SegmentedControl<V extends string = string>({ options, value, onChange,
       data-slot="segmented-control"
       value={value}
       onValueChange={(v) => onChange(v as V)}
-      className={cn('inline-flex gap-0.5 rounded-md border border-border bg-sunken p-0.5', className)}
+      className={cn('inline-flex h-8 w-fit items-center rounded-2xl bg-muted p-[3px] text-muted-foreground', className)}
       {...rest}
     >
       {options.map((o, i) => (
@@ -63,9 +63,9 @@ function SegmentedControl<V extends string = string>({ options, value, onChange,
           disabled={o.disabled}
           data-value={o.value}
           className={cn(
-            'cursor-pointer rounded-sm [border:0] bg-transparent px-3 py-1 font-label text-[length:var(--tenon-text-label-size)] leading-[var(--tenon-text-label-line-height)] font-[number:var(--tenon-text-label-weight)] text-muted-foreground transition-[background-color,color] duration-[120ms] ease-[ease]',
-            'not-disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-disabled-foreground',
-            'data-[state=checked]:bg-card data-[state=checked]:text-foreground data-[state=checked]:shadow-raised',
+            'inline-flex h-full cursor-pointer items-center justify-center rounded-2xl border border-transparent px-2.5 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all outline-none',
+            'not-disabled:hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-muted-foreground',
+            'data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm dark:data-[state=checked]:border-input dark:data-[state=checked]:bg-input/30',
           )}
         >
           {o.label}

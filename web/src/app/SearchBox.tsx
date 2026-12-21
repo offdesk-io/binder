@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { RiSearchLine } from '@remixicon/react'
 import { Input } from '@/components/ui/input'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -71,18 +72,20 @@ export function SearchBox() {
   }, [text, pathname])
 
   return (
-    <Input
-      ref={input}
-      size="field"
-      className="inline-block"
-      type="search"
-      aria-label="Search"
-      placeholder="Search   /"
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') input.current?.blur()
-      }}
-    />
+    <div className="relative min-w-0">
+      <RiSearchLine aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        ref={input}
+        className="pl-8"
+        type="search"
+        aria-label="Search"
+        placeholder="Search   /"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') input.current?.blur()
+        }}
+      />
+    </div>
   )
 }

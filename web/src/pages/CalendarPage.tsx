@@ -2,7 +2,7 @@ import { CalendarView } from '@/components/ui/calendar-view'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { cn } from '@/lib/utils'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -271,9 +271,9 @@ export function CalendarPage() {
           left={<>
             <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
             <div className="tn-custom-month" role="group" aria-label="Month">
-              <Button size="sm" variant="secondary" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
-              <Button size="sm" variant="secondary" onClick={() => show(thisMonth)}>Today</Button>
-              <Button size="sm" variant="secondary" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
+              <Button size="sm" variant="outline" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
+              <Button size="sm" variant="outline" onClick={() => show(thisMonth)}>Today</Button>
+              <Button size="sm" variant="outline" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
             </div>
           </>}
           find={find} onFind={setFind} noun="calendar"
@@ -316,7 +316,7 @@ export function CalendarPage() {
                 <Loading />
               ) : (
                 items.length === 0 && (
-                  <Empty>{owner || find.trim() ? 'Nothing matches these filters this month.' : NOTHING[showing]}</Empty>
+                  <EmptyNote>{owner || find.trim() ? 'Nothing matches these filters this month.' : NOTHING[showing]}</EmptyNote>
                 )
               )}
             </div>

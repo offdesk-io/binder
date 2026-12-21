@@ -1,64 +1,22 @@
-/* Tenon's tokens as Tailwind's theme, for screens built from shadcn/ui.
+/* Tailwind names for Tenon's roles that the shadcn theme has no name for,
+ * kept while screens written against them are restyled. Each is a read of a
+ * --tenon-* variable, so it needs Tenon's CSS loaded (index.css, layer
+ * `legacy`); the neutrals among them follow the shadcn theme through the
+ * bridge at the end of index.css.
  *
- * Every value here is a read of a --tenon-* variable from
- * @tiagopedras/tenon/tenon.css, which must load first. Nothing is copied, so
- * Tenon stays the one place a colour, size or space is decided, its dark
- * theme flips these with no `dark:` variant, and the Figma library stays a
- * replica of one source. `@theme inline` writes the var() straight into each
- * utility: `bg-card` is `background-color: var(--tenon-background-raised)`.
- *
- * Each namespace starts from `initial`, which removes Tailwind's own
- * palette, type scale, radii and shadows. A class that names a value Tenon
- * does not have (`bg-red-500`, `text-base`) then builds nothing, the same
- * rule as "var(--tenon-…) only" in hand-written CSS.
- *
- * Scale names are Tenon's, which differ from Tailwind's stock ones:
- * `text-sm` is 12px and `text-md` 14px, `rounded-md` is 8px. A component
- * copied in from shadcn gets its classes read again against these before it
- * is used.
- *
- * The file imports nothing and names nothing of Binder's, so Bench and the
- * OS can import it beside tenon.css. It is meant to move into Tenon itself
- * as @tiagopedras/tenon/tailwind.css. */
+ * None of these names collides with Tailwind's own or the theme's: `bg-card`,
+ * `text-sm`, `rounded-md` and the rest are the shadcn theme's. This file goes
+ * with the last Tenon screen. */
 
 @theme inline {
-  /* Spacing: one step is 4px, so Tenon's dimension-N is Tailwind's N/50.
-   * dimension-012 1px = `px`, 025 2px = 0.5, 037 3px = 0.75, 050 4px = 1,
-   * 075 6px = 1.5, 100 8px = 2, 125 10px = 2.5, 150 12px = 3,
-   * 175 14px = 3.5, 200 16px = 4, 250 20px = 5, 300 24px = 6, 400 32px = 8,
-   * 500 40px = 10, 600 48px = 12, 800 64px = 16. In px rather than rem,
-   * as Tenon's dimensions are. */
-  --spacing: 4px;
-
-  /* shadcn/ui's roles, so its components read Tenon's colours as written. */
-  --color-*: initial;
-  --color-background: var(--tenon-background-default);
-  --color-foreground: var(--tenon-text-default);
-  --color-card: var(--tenon-background-raised);
-  --color-card-foreground: var(--tenon-text-default);
-  --color-popover: var(--tenon-background-raised);
-  --color-popover-foreground: var(--tenon-text-default);
-  --color-primary: var(--tenon-background-accent);
   --color-primary-hover: var(--tenon-background-accent-hovered);
   --color-primary-active: var(--tenon-background-accent-active);
-  --color-primary-foreground: var(--tenon-text-on-accent);
-  --color-secondary: var(--tenon-background-neutral);
   --color-secondary-hover: var(--tenon-background-neutral-hovered);
-  --color-secondary-foreground: var(--tenon-text-default);
-  --color-muted: var(--tenon-background-subtle);
-  --color-muted-foreground: var(--tenon-text-subtle);
-  --color-accent: var(--tenon-background-hovered);
-  --color-accent-foreground: var(--tenon-text-default);
   --color-active: var(--tenon-background-active);
-  --color-destructive: var(--tenon-background-error);
   --color-destructive-foreground: var(--tenon-text-on-error);
-  --color-border: var(--tenon-stroke-default);
   --color-border-hover: var(--tenon-stroke-hovered);
   --color-border-accent: var(--tenon-stroke-accent);
-  --color-input: var(--tenon-stroke-default);
-  --color-ring: var(--tenon-stroke-focus);
 
-  /* Tenon's roles that shadcn has no name for. */
   --color-faint-foreground: var(--tenon-text-faint);
   --color-link: var(--tenon-text-link);
   --color-link-hover: var(--tenon-text-link-hovered);
@@ -79,12 +37,10 @@
   --color-status-soon: var(--tenon-status-soon);
   --color-subtle: var(--tenon-stroke-subtle);
   --color-strong: var(--tenon-stroke-strong);
-  --color-white: var(--tenon-color-base-white);
-  --color-black: var(--tenon-color-base-black);
 
   /* Statuses. `X` fills, `X-foreground` is text on that fill, `X-subtle`
    * is the pale panel, `X-text` is coloured text on the page, `X-border`
-   * the edge. `error` and `destructive` are the same colour. */
+   * the edge. */
   --color-info: var(--tenon-background-info);
   --color-info-foreground: var(--tenon-text-on-info);
   --color-info-subtle: var(--tenon-background-info-subtle);
@@ -111,23 +67,7 @@
   --color-running-text: var(--tenon-text-running);
   --color-running-border: var(--tenon-stroke-running);
 
-  --color-chart-1: var(--tenon-chart-1);
-  --color-chart-2: var(--tenon-chart-2);
-  --color-chart-3: var(--tenon-chart-3);
-  --color-chart-4: var(--tenon-chart-4);
-  --color-chart-5: var(--tenon-chart-5);
-  --color-chart-6: var(--tenon-chart-6);
-  --color-chart-7: var(--tenon-chart-7);
-  --color-chart-8: var(--tenon-chart-8);
-  --color-chart-9: var(--tenon-chart-9);
-  --color-chart-10: var(--tenon-chart-10);
-
-  /* Type. */
-  --font-*: initial;
-  --font-sans: var(--tenon-typography-family-sans);
-  --font-serif: var(--tenon-typography-family-serif);
-  --font-mono: var(--tenon-typography-family-mono);
-  /* The families Tenon's themes give labels and tags, which can differ from body text. */
+  /* The families Tenon's themes give labels and tags. */
   --font-body: var(--tenon-text-body-family);
   --font-body-sm: var(--tenon-text-body-sm-family);
   --font-label: var(--tenon-text-label-family);
@@ -135,43 +75,13 @@
   --font-caption: var(--tenon-text-caption-family);
   --font-tag: var(--tenon-text-tag-family);
   --font-stat: var(--tenon-text-stat-family);
-
-  --font-weight-*: initial;
-  --font-weight-normal: var(--tenon-typography-weight-regular);
   --font-weight-regular: var(--tenon-typography-weight-regular);
-  --font-weight-medium: var(--tenon-typography-weight-medium);
-  --font-weight-semibold: var(--tenon-typography-weight-semibold);
-  --font-weight-bold: var(--tenon-typography-weight-bold);
 
-  --leading-*: initial;
-  --leading-tight: var(--tenon-typography-line-height-tight);
-  --leading-snug: var(--tenon-typography-line-height-snug);
-  --leading-normal: var(--tenon-typography-line-height-normal);
-  --leading-relaxed: var(--tenon-typography-line-height-relaxed);
-  --leading-loose: var(--tenon-typography-line-height-loose);
-
-  --tracking-*: initial;
-  --tracking-tight: var(--tenon-typography-letter-spacing-tight);
-  --tracking-normal: var(--tenon-typography-letter-spacing-normal);
-
-  /* The raw sizes, then Tenon's text styles, each a size with its own line
-   * height, weight and tracking: `text-body`, `text-label`, `text-heading-3`.
-   * The overline and caption styles set no case; add `uppercase`. */
-  --text-*: initial;
+  /* Tenon's text styles, each a size with its own line height, weight and
+   * tracking: `text-body`, `text-label`, `text-heading-3`. `text-md` is 14px
+   * and `text-2xs` Tenon's smallest; the stock sizes are Tailwind's. */
   --text-2xs: var(--tenon-typography-size-2xs);
-  --text-xs: var(--tenon-typography-size-xs);
-  --text-sm: var(--tenon-typography-size-sm);
   --text-md: var(--tenon-typography-size-md);
-  --text-lg: var(--tenon-typography-size-lg);
-  --text-xl: var(--tenon-typography-size-xl);
-  --text-2xl: var(--tenon-typography-size-2xl);
-  --text-3xl: var(--tenon-typography-size-3xl);
-  --text-4xl: var(--tenon-typography-size-4xl);
-  --text-5xl: var(--tenon-typography-size-5xl);
-  --text-6xl: var(--tenon-typography-size-6xl);
-  --text-7xl: var(--tenon-typography-size-7xl);
-  --text-8xl: var(--tenon-typography-size-8xl);
-
   --text-title: var(--tenon-text-title-size);
   --text-title--line-height: var(--tenon-text-title-line-height);
   --text-title--font-weight: var(--tenon-text-title-weight);
@@ -237,55 +147,18 @@
   --text-code--font-weight: var(--tenon-text-code-weight);
   --text-code--letter-spacing: var(--tenon-text-code-letter-spacing);
 
-  /* Radii, by Tenon's names: sm 3px, default 6px, md 8px, lg 12px,
-   * xl 16px, 2xl 24px. `rounded-none` and `rounded-full` are Tailwind's. */
-  --radius-*: initial;
-  --radius-sm: var(--tenon-radius-sm);
-  --radius-default: var(--tenon-radius-default);
-  --radius-md: var(--tenon-radius-md);
-  --radius-lg: var(--tenon-radius-lg);
-  --radius-xl: var(--tenon-radius-xl);
-  --radius-2xl: var(--tenon-radius-2xl);
+  /* `rounded-default` follows the theme's radius, as `rounded-md` does. */
+  --radius-default: calc(var(--radius) * 0.8);
 
-  --shadow-*: initial;
   --shadow-raised: var(--tenon-elevation-raised);
   --shadow-overlay: var(--tenon-elevation-overlay);
   --shadow-popover: var(--tenon-elevation-popover);
   --shadow-modal: var(--tenon-elevation-modal);
 }
 
-/* A media query cannot read a custom property, so the breakpoints are
- * Tenon's values written out. Keep them equal to --tenon-breakpoint-*. */
+/* Tenon's breakpoints that Tailwind has no name for. */
 @theme {
-  --breakpoint-*: initial;
   --breakpoint-2xs: 375px;
   --breakpoint-xs: 480px;
-  --breakpoint-sm: 640px;
-  --breakpoint-md: 768px;
-  --breakpoint-lg: 1024px;
-  --breakpoint-xl: 1280px;
-  --breakpoint-2xl: 1440px;
   --breakpoint-3xl: 1768px;
-}
-
-/* Tenon's entrances: a scrim fading in, a dialog fading in from a little
- * smaller, and a sheet sliding in from the right. `animate-overlay-in` and
- * `animate-dialog-in`; `animate-sheet-scrim-in` and `animate-sheet-in`. */
-@theme {
-  --animate-overlay-in: overlay-in 180ms ease forwards;
-  --animate-dialog-in: dialog-in 220ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
-  --animate-sheet-scrim-in: overlay-in 150ms ease;
-  --animate-sheet-in: sheet-in 180ms ease;
-  @keyframes overlay-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes dialog-in {
-    from { opacity: 0; transform: scale(0.965); }
-    to { opacity: 1; transform: scale(1); }
-  }
-  @keyframes sheet-in {
-    from { transform: translateX(103%); }
-    to { transform: none; }
-  }
 }

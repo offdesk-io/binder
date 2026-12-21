@@ -1,8 +1,9 @@
 import * as React from 'react'
+import { RiArrowRightSLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
 
-/* One section of a sheet, as Tenon's DrawerSection drew it: a rule above it
- * when it follows another, a title in capitals that folds the section away,
+/* One section of a sheet: a rule above it when it follows another, a title
+ * that folds the section away,
  * and a count and buttons beside the title. The fold is a native <details>,
  * so the browser holds it open or shut and nothing here keeps state.
  *
@@ -64,25 +65,24 @@ function SheetSection({
   )
   const head = (
     <>
-      {/* Tenon's chevron, turned a quarter when open. A heading that does not fold keeps the room, so every title
+      {/* A chevron, turned a quarter when open. A heading that does not fold keeps the room, so every title
           starts at the same place. */}
-      <span
+      <RiArrowRightSLine
         aria-hidden="true"
         className={cn(
-          'flex-none text-[length:var(--tenon-typography-size-sm)] leading-none',
-          "before:block before:transition-transform before:duration-120 before:ease-[ease] before:content-['▸'] motion-reduce:before:transition-none",
-          'group-open/section:before:rotate-90',
+          'size-4 flex-none text-muted-foreground transition-transform duration-120 ease-[ease] motion-reduce:transition-none',
+          'group-open/section:rotate-90',
           !collapsible && 'invisible',
         )}
       />
       <h3
         data-slot="sheet-section-title"
-        className="m-0 min-w-0 font-[family-name:var(--tenon-text-label-family)] text-[length:var(--tenon-typography-size-sm)] leading-[var(--tenon-typography-line-height-normal)] font-[number:var(--tenon-typography-weight-bold)] tracking-[var(--tenon-typography-letter-spacing-caps)] text-inherit uppercase"
+        className="m-0 min-w-0 font-heading text-sm leading-normal font-medium text-inherit"
       >
         {title}
       </h3>
       {count != null && count !== false ? (
-        <span className="ml-1.5 flex-none font-[family-name:var(--tenon-text-caption-family)] text-[length:var(--tenon-text-caption-size)] leading-[var(--tenon-text-caption-line-height)] font-[number:var(--tenon-typography-weight-medium)] text-faint-foreground">
+        <span className="ml-1.5 flex-none text-xs text-muted-foreground tabular-nums">
           {count}
         </span>
       ) : null}
@@ -117,7 +117,7 @@ function SheetSection({
         data-slot="sheet-section-head"
         className={cn(
           headClass,
-          "cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid [&::-webkit-details-marker]:hidden [&::marker]:content-['']",
+          "cursor-pointer list-none rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-details-marker]:hidden [&::marker]:content-['']",
         )}
         onClick={action ? keepFold : undefined}
       >

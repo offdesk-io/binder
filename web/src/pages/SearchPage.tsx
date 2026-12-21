@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Empty } from '@/components/ui/empty'
+import { Panel, PanelContent, PanelHeader, PanelTitle } from '@/components/ui/panel'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { api } from '../api/endpoints'
 import type { SearchHit } from '../api/types'
 import { Loading } from '../components/Loading'
@@ -44,10 +44,10 @@ export function SearchPage() {
   const hits = useApi(() => (q ? api.search(q) : Promise.resolve([] as SearchHit[])), [q], { keep: true })
   const drawer = useOrgDrawer()
 
-  if (!q) return <Empty>Type in the search box to find organisations, people and notes.</Empty>
+  if (!q) return <EmptyNote>Type in the search box to find organisations, people and notes.</EmptyNote>
   if (hits.error) return <Alert variant="destructive"><AlertDescription>{hits.error.message}</AlertDescription></Alert>
   if (!hits.data) return <Loading />
-  if (hits.data.length === 0) return <Empty>No matches for “{q}”.</Empty>
+  if (hits.data.length === 0) return <EmptyNote>No matches for “{q}”.</EmptyNote>
 
   return (
     <div className="flex min-w-0 flex-col gap-4 *:min-w-0">
@@ -56,11 +56,11 @@ export function SearchPage() {
         const list = hits.data!.filter((h) => h.kind === g.kind)
         if (list.length === 0) return null
         return (
-          <Card key={g.kind}>
-            <CardHeader>
-              <CardTitle>{g.title}</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <Panel key={g.kind}>
+            <PanelHeader>
+              <PanelTitle>{g.title}</PanelTitle>
+            </PanelHeader>
+            <PanelContent>
               <ul className="m-0 flex list-none flex-col p-0">
                 {list.map((h) => (
                   <li key={`${h.kind}${h.id}`} className="min-w-0 border-t border-subtle py-3 [overflow-wrap:anywhere] first:border-t-0 first:pt-0 last:pb-0">
@@ -81,8 +81,8 @@ export function SearchPage() {
                   </li>
                 ))}
               </ul>
-            </CardContent>
-          </Card>
+            </PanelContent>
+          </Panel>
         )
       })}
       <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={() => hits.reload()} onDeleted={() => hits.reload()} />

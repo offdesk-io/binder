@@ -1,9 +1,9 @@
-import { Badge } from '@/components/ui/badge'
-import { Card, CardAction, CardContent, CardCount, CardHeader, CardTitle } from '@/components/ui/card'
+import { ToneBadge } from '@/components/ui/tone-badge'
+import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
 import { ItemCard } from '@/components/ui/item-card'
 import { Stat } from '@/components/ui/stat'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Empty } from '@/components/ui/empty'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
@@ -45,7 +45,7 @@ function QuietPerson({ item }: { item: PersonAttention }) {
       }
       footer={
         <span className="tn-custom-chiprow">
-          {item.reasons.map((r) => <Badge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</Badge>)}
+          {item.reasons.map((r) => <ToneBadge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</ToneBadge>)}
         </span>
       }
     />
@@ -105,17 +105,17 @@ export function HomePage() {
       )}
       <Trends trends={trends} period={period} onPeriod={choosePeriod} />
       <div className="tn-grid tn-custom-split">
-        <Card className={col}>
-          <CardHeader>
-            <CardTitle>Recent activity</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Panel className={col}>
+          <PanelHeader>
+            <PanelTitle>Recent activity</PanelTitle>
+          </PanelHeader>
+          <PanelContent>
             {activity.error ? (
               <Alert variant="destructive"><AlertDescription>{activity.error.message}</AlertDescription></Alert>
             ) : !activity.data ? (
               <Loading />
             ) : activity.data.length === 0 ? (
-              <Empty>Nothing has happened yet.</Empty>
+              <EmptyNote>Nothing has happened yet.</EmptyNote>
             ) : (
               <ul className="tn-custom-rows">
                 {activity.data.map((a) => (
@@ -131,20 +131,20 @@ export function HomePage() {
                 ))}
               </ul>
             )}
-          </CardContent>
-        </Card>
-        <Card className={col}>
-          <CardHeader>
-            <CardTitle>Needs attention</CardTitle>
-            <CardAction>{attention.data?.length != null && <CardCount>{attention.data?.length}</CardCount>}</CardAction>
-          </CardHeader>
-          <CardContent>
+          </PanelContent>
+        </Panel>
+        <Panel className={col}>
+          <PanelHeader>
+            <PanelTitle>Needs attention</PanelTitle>
+            <PanelAction>{attention.data?.length != null && <PanelCount>{attention.data?.length}</PanelCount>}</PanelAction>
+          </PanelHeader>
+          <PanelContent>
             {attention.error ? (
               <Alert variant="destructive"><AlertDescription>{attention.error.message}</AlertDescription></Alert>
             ) : !attention.data ? (
               <Loading />
             ) : attention.data.length === 0 ? (
-              <Empty variant="boxed">Nothing needs you today.</Empty>
+              <EmptyNote variant="boxed">Nothing needs you today.</EmptyNote>
             ) : (
               <>
                 {orgItems?.map((a) => (
@@ -154,7 +154,7 @@ export function HomePage() {
                     onOpen={(o) => drawer.open(o.slug)}
                     footer={
                       <span className="tn-custom-chiprow">
-                        {a.reasons.map((r) => <Badge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</Badge>)}
+                        {a.reasons.map((r) => <ToneBadge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</ToneBadge>)}
                       </span>
                     }
                   />
@@ -162,19 +162,19 @@ export function HomePage() {
                 {personItems?.map((a) => <QuietPerson key={`person${a.contact.id}`} item={a} />)}
               </>
             )}
-          </CardContent>
-        </Card>
-        <Card className={col}>
-          <CardHeader>
-            <CardTitle>Next steps</CardTitle>
-          </CardHeader>
-          <CardContent>
+          </PanelContent>
+        </Panel>
+        <Panel className={col}>
+          <PanelHeader>
+            <PanelTitle>Next steps</PanelTitle>
+          </PanelHeader>
+          <PanelContent>
             {steps.error ? (
               <Alert variant="destructive"><AlertDescription>{steps.error.message}</AlertDescription></Alert>
             ) : !steps.data ? (
               <Loading />
             ) : steps.data.length === 0 ? (
-              <Empty>No steps planned.</Empty>
+              <EmptyNote>No steps planned.</EmptyNote>
             ) : (
               <ul className="tn-custom-rows">
                 {steps.data.map((st) => (
@@ -189,31 +189,31 @@ export function HomePage() {
                 ))}
               </ul>
             )}
-          </CardContent>
-        </Card>
+          </PanelContent>
+        </Panel>
         {messages.error ? (
-          <Card className={quarter}>
-            <CardHeader>
-              <CardTitle>Costs one message, already written</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <Panel className={quarter}>
+            <PanelHeader>
+              <PanelTitle>Costs one message, already written</PanelTitle>
+            </PanelHeader>
+            <PanelContent>
               <Alert variant="destructive"><AlertDescription>{messages.error.message}</AlertDescription></Alert>
-            </CardContent>
-          </Card>
+            </PanelContent>
+          </Panel>
         ) : hasMessages && (
-          <Card className={quarter}>
-            <CardHeader>
-              <CardTitle>Costs one message, already written</CardTitle>
-              <CardAction><CardCount>{msgs.length}</CardCount></CardAction>
-            </CardHeader>
-            <CardContent>
+          <Panel className={quarter}>
+            <PanelHeader>
+              <PanelTitle>Costs one message, already written</PanelTitle>
+              <PanelAction><PanelCount>{msgs.length}</PanelCount></PanelAction>
+            </PanelHeader>
+            <PanelContent>
               <ul className="tn-custom-rows" aria-label="Suggested messages">
                 {msgs.map((m) => (
                   <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
                 ))}
               </ul>
-            </CardContent>
-          </Card>
+            </PanelContent>
+          </Panel>
         )}
       </div>
       <OrgDrawer

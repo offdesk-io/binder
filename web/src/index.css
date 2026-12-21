@@ -69,6 +69,17 @@
     --stage-active: var(--stage-won);
     --stage-paused: var(--stage-parked);
     --stage-past: var(--stage-dropped);
+    /* The lines of a chart, one colour each, in the order a chart draws them. */
+    --line-1: oklch(0.205 0 0);
+    --line-2: #419b62;
+    --line-3: #f27b3e;
+    --line-4: #ef5c53;
+    --line-5: #d9a900;
+    --line-6: #808693;
+    --line-7: #5b6ee0;
+    --line-8: #a34fc4;
+    --line-9: #1f9a9a;
+    --line-10: #8a6d4b;
 }
 
 .dark {
@@ -111,6 +122,16 @@
     --stage-lost: #666c78;
     --stage-won: #419b62;
     --stage-dropped: #4d535d;
+    --line-1: oklch(0.985 0 0);
+    --line-2: #5cbf7e;
+    --line-3: #f59a66;
+    --line-4: #f2827a;
+    --line-5: #f2c500;
+    --line-6: #9ba2ad;
+    --line-7: #8794f0;
+    --line-8: #c585e0;
+    --line-9: #4ec4c4;
+    --line-10: #b8956a;
 }
 
 @theme inline {
@@ -174,6 +195,10 @@
   a[data-slot="button"] {
     color: inherit;
     text-decoration: none;
+  }
+  /* A text link takes the text around it; Tenon's link blue is gone. */
+  a:not([data-slot="button"]) {
+    color: inherit;
   }
 }
 

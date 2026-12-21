@@ -101,7 +101,7 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen, k
             <span className="text-xs font-normal text-muted-foreground tabular-nums" aria-hidden="true">
               {count}{total > 0 && <> · {moneyShort(total)}</>}
             </span>
-            <span className="tn-custom-sr-only">
+            <span className="sr-only">
               , {count} {count === 1 ? noun : `${noun}s`}{total > 0 && `, ${moneyShort(total)}`}
               {forceOpen && ' (showing all while filtering)'}
             </span>

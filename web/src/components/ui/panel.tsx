@@ -45,9 +45,9 @@ function PanelContent({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot="panel-content" className={cn('flex min-w-0 flex-1 flex-col gap-2 px-4 pb-4', className)} {...props} />
 }
 
-/** A figure beside the title, quieter than it: how many things the panel holds. */
+/** The preview's secondary badge beside the title: how many things the panel holds. */
 function PanelCount({ className, ...props }: React.ComponentProps<'span'>) {
-  return <span data-slot="panel-count" className={cn('ml-1.5 text-sm font-normal text-muted-foreground tabular-nums', className)} {...props} />
+  return <span data-slot="panel-count" className={cn('ml-1.5 inline-flex h-5 items-center bg-secondary px-2 text-xs font-medium text-secondary-foreground tabular-nums', className)} {...props} />
 }
 
 export { Panel, PanelHeader, PanelTitle, PanelAction, PanelContent, PanelCount }

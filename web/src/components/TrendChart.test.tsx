@@ -34,11 +34,9 @@ test('every line is solid, in its own chart colour, and its legend key has the s
       series={[{ name: 'Total', colour: 1, values: [2, 3] }, { name: 'Call', colour: 2, values: [0, 1] }]}
     />,
   )
-  const lines = Array.from(container.querySelectorAll('.tn-custom-trend > svg path.tn-custom-line'))
-  expect(lines.map((l) => l.getAttribute('class'))).toEqual([
-    'tn-custom-line tn-custom-chart-2', 'tn-custom-line tn-custom-chart-1',
-  ])
+  const lines = Array.from(container.querySelectorAll('svg path[data-line]'))
+  expect(lines.map((l) => (l as SVGElement).style.stroke)).toEqual(['var(--line-2)', 'var(--line-1)'])
   expect(container.querySelector('[class*="dash"], [class*="dotted"]')).toBeNull()
-  const keys = Array.from(container.querySelectorAll('.tn-custom-trend-key line')).map((l) => l.getAttribute('class'))
-  expect(keys).toEqual(['tn-custom-line tn-custom-chart-1', 'tn-custom-line tn-custom-chart-2'])
+  const keys = Array.from(container.querySelectorAll('button line')).map((l) => (l as SVGElement).style.stroke)
+  expect(keys).toEqual(['var(--line-1)', 'var(--line-2)'])
 })

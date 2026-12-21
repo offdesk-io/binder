@@ -116,7 +116,7 @@ export function PartnersPage() {
 
   return (
     <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Partners &amp; referrers</h1>
+      <h1 className="sr-only">Partners &amp; referrers</h1>
       <FilterBar
         left={<>
           <SegmentedControl aria-label="Kind" value={kind} onChange={(k) => chooseKind(k)}

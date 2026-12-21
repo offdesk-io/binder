@@ -172,7 +172,7 @@ test('the pipeline has a visually hidden title', async () => {
   stubFetch(routes)
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('tn-custom-sr-only')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
 })
 
 test('the phone pipeline has a visually hidden title too', async () => {
@@ -180,7 +180,7 @@ test('the phone pipeline has a visually hidden title too', async () => {
   stubFetch(routes)
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('tn-custom-sr-only')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
 })
 
 test('rows carry no status picker', async () => {

@@ -41,7 +41,7 @@ export function PeoplePage() {
 
   return (
     <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Key people</h1>
+      <h1 className="sr-only">Key people</h1>
       <FilterBar
         left={<>
           <SegmentedControl aria-label="View" value={peopleMode} onChange={(m) => choosePeopleMode(m)}

@@ -115,7 +115,7 @@ export function PipelinePage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="tn-custom-sr-only">Pipeline</h1>
+      <h1 className="sr-only">Pipeline</h1>
       <FilterBar
         left={<SegmentedControl aria-label="View" variant="outline" value={view} onChange={chooseView}
           options={[

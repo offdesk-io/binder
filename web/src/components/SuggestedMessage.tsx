@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { Suggestion } from '../api/types'
 import { label } from '../lib/format'
+import { LINK } from '../lib/classes'
 import { saveErrorText } from '../lib/forms'
 
 interface Props {
@@ -50,18 +51,18 @@ export function SuggestedMessage({ message: m, showOrg, onChanged }: Props) {
 
   const to = [m.contact_name && `To ${m.contact_name}`, m.channel && `on ${label(m.channel)}`].filter(Boolean).join(' ')
   return (
-    <article className="tn-custom-message tn-stack">
+    <article className="flex flex-col gap-2">
       {(showOrg || to || m.reason) && (
-        <p className="tenon-caption tn-custom-muted tn-custom-message-head">
-          {showOrg && <Link to={`/o/${m.org_slug}`}>{m.org_name}</Link>}
+        <p className="m-0 flex flex-wrap gap-x-2 text-xs text-muted-foreground [&>*+*]:before:mr-2 [&>*+*]:before:content-['\00b7']">
+          {showOrg && <Link to={`/o/${m.org_slug}`} className={LINK}>{m.org_name}</Link>}
           {to && <span>{to}</span>}
           {m.reason && <span>{m.reason}</span>}
         </p>
       )}
-      <blockquote className="tenon-body tn-custom-message-text">{m.text}</blockquote>
-      {m.draft && <p className="tenon-caption tn-custom-faint">Draft, read it before sending.</p>}
+      <blockquote className="m-0 border-l-2 border-border pl-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</blockquote>
+      {m.draft && <p className="m-0 text-xs text-muted-foreground">Draft, read it before sending.</p>}
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-      <div className="tn-cluster">
+      <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => void copy()} aria-label={`Copy the message${showOrg ? ` for ${m.org_name}` : ''}`}>
           {copied ? 'Copied' : 'Copy'}
         </Button>

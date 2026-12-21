@@ -1,11 +1,13 @@
 import { useId, useState } from 'react'
 import { Panel, PanelContent, PanelHeader, PanelTitle } from '@/components/ui/panel'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { cn } from '@/lib/utils'
 import type { TrendBy } from '../api/types'
 import { useIsPhone } from '../lib/useIsPhone'
 
 export interface TrendSeries {
   name: string
-  /** Which Tenon chart colour draws the line, 1 to 10 (`--tenon-chart-N`). The first series also gets the soft fill. */
+  /** Which line colour draws the line, 1 to 10 (`--line-N` in index.css). The first series also gets the soft fill. */
   colour: number
   /** One count per bucket. */
   values: number[]
@@ -25,6 +27,10 @@ const W = 400
 const H = 150
 const TOP = 10
 const BASE = H - 6
+
+const LINE = 'fill-none stroke-2 [stroke-linejoin:round] [vector-effect:non-scaling-stroke]'
+const GRID = 'stroke-border stroke-1 [vector-effect:non-scaling-stroke]'
+const stroke = (n: number) => ({ stroke: `var(--line-${n})` })
 
 const SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const dayLabel = (iso: string) => SHORT.format(new Date(`${iso}T00:00:00Z`))
@@ -63,68 +69,66 @@ export function TrendChart({ title, by, buckets, series, under }: Props) {
   const ticks = labelled(n, phone ? 6 : 5)
 
   return (
-    <Panel className="tn-col-4">
+    <Panel>
       <PanelHeader>
         <PanelTitle>{title}</PanelTitle>
       </PanelHeader>
-      <PanelContent>
-        <div className="tn-custom-trend">
-          <p className="tenon-caption tn-custom-faint tn-custom-trend-peak">Top of chart: {peak}</p>
-          <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title}, per ${by}`}>
-            <defs>
-              <linearGradient id={fade} className={`tn-custom-chart-${series[0]?.colour}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="currentColor" stopOpacity=".22" />
-                <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {buckets.map((b, i) => <line key={b} className="tn-custom-trend-grid" x1={f(cx(i))} y1={TOP} x2={f(cx(i))} y2={BASE} />)}
-            <line className="tn-custom-trend-grid" x1="0" y1={BASE} x2={W} y2={BASE} />
-            {shown.filter((s) => s === series[0]).map((s) => (
-              <path key={s.name} className="tn-custom-fill" d={`${curve(s.values)}L${W},${BASE}L0,${BASE}Z`} fill={`url(#${fade})`} />
-            ))}
-            {drawn.map((s) => <path key={s.name} className={`tn-custom-line tn-custom-chart-${s.colour}`} d={curve(s.values)} />)}
-            {drawn.map((s) => s.values.map((v, i) => {
-              if (!v) return null
-              const text = `${s.name}: ${v}, ${when(i)}`
-              return (
-                <g key={`${s.name}${buckets[i]}`}>
-                  <circle className={`tn-custom-trend-dot tn-custom-chart-${s.colour}`} cx={f(cx(i))} cy={f(cy(v))} r="2.5" />
-                  <circle className="tn-custom-trend-point" cx={f(cx(i))} cy={f(cy(v))} r="8" tabIndex={0} role="img" aria-label={text}>
-                    <title>{text}</title>
-                  </circle>
-                </g>
-              )
-            }))}
-          </svg>
-          <div className="tn-custom-trend-x">
-            {ticks.map((i) => {
-              const at = ((i + 0.5) / n) * 100
-              return (
-                <div
-                  key={buckets[i]}
-                  className={i === n - 1 ? 'tn-custom-trend-tick tn-custom-trend-now' : 'tn-custom-trend-tick'}
-                  style={{ left: `${at}%`, transform: `translateX(-${at}%)` }}
-                >
-                  <span>{dayLabel(buckets[i])}</span>
-                  <span>({under[i]})</span>
-                </div>
-              )
-            })}
-          </div>
-          <div className="tn-custom-trend-key">
-            {series.map((s) => (
-              <button
-                key={s.name}
-                type="button"
-                aria-pressed={!hidden.includes(s.name)}
-                title="Show or hide this line"
-                onClick={() => setHidden((h) => (h.includes(s.name) ? h.filter((x) => x !== s.name) : [...h, s.name]))}
+      <PanelContent className="gap-2">
+        <p className="m-0 text-xs text-muted-foreground">Top of chart: {peak}</p>
+        <svg className="block h-auto w-full" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title}, per ${by}`}>
+          <defs>
+            <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={`var(--line-${series[0]?.colour})`} stopOpacity=".22" />
+              <stop offset="1" stopColor={`var(--line-${series[0]?.colour})`} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {buckets.map((b, i) => <line key={b} className={GRID} x1={f(cx(i))} y1={TOP} x2={f(cx(i))} y2={BASE} />)}
+          <line className={GRID} x1="0" y1={BASE} x2={W} y2={BASE} />
+          {shown.filter((s) => s === series[0]).map((s) => (
+            <path key={s.name} stroke="none" d={`${curve(s.values)}L${W},${BASE}L0,${BASE}Z`} fill={`url(#${fade})`} />
+          ))}
+          {drawn.map((s) => <path key={s.name} data-line={s.colour} className={LINE} style={stroke(s.colour)} d={curve(s.values)} />)}
+          {drawn.map((s) => s.values.map((v, i) => {
+            if (!v) return null
+            const text = `${s.name}: ${v}, ${when(i)}`
+            return (
+              <g key={`${s.name}${buckets[i]}`}>
+                <circle className="pointer-events-none" style={{ fill: `var(--line-${s.colour})` }} cx={f(cx(i))} cy={f(cy(v))} r="2.5" />
+                <circle className="fill-transparent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring" cx={f(cx(i))} cy={f(cy(v))} r="8" tabIndex={0} role="img" aria-label={text}>
+                  <title>{text}</title>
+                </circle>
+              </g>
+            )
+          }))}
+        </svg>
+        <div className="relative h-10">
+          {ticks.map((i) => {
+            const at = ((i + 0.5) / n) * 100
+            return (
+              <div
+                key={buckets[i]}
+                className={cn('absolute top-0 flex flex-col items-center text-xs whitespace-nowrap text-muted-foreground', i === n - 1 && 'font-semibold text-foreground')}
+                style={{ left: `${at}%`, transform: `translateX(-${at}%)` }}
               >
-                <svg viewBox="0 0 28 6" aria-hidden="true"><line className={`tn-custom-line tn-custom-chart-${s.colour}`} x1="2" y1="3" x2="26" y2="3" /></svg>
-                {s.name} <strong>{s.values.reduce((a, b) => a + b, 0)}</strong>
-              </button>
-            ))}
-          </div>
+                <span>{dayLabel(buckets[i])}</span>
+                <span>({under[i]})</span>
+              </div>
+            )
+          })}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {series.map((s) => (
+            <ToggleChip
+              key={s.name}
+              pressed={!hidden.includes(s.name)}
+              title="Show or hide this line"
+              className={cn('gap-2 text-xs', hidden.includes(s.name) && 'opacity-60')}
+              onClick={() => setHidden((h) => (h.includes(s.name) ? h.filter((x) => x !== s.name) : [...h, s.name]))}
+            >
+              <svg className="h-1.5 w-7" viewBox="0 0 28 6" aria-hidden="true"><line className={LINE} style={stroke(s.colour)} x1="2" y1="3" x2="26" y2="3" /></svg>
+              {s.name} <strong className="font-semibold text-foreground">{s.values.reduce((a, b) => a + b, 0)}</strong>
+            </ToggleChip>
+          ))}
         </div>
       </PanelContent>
     </Panel>

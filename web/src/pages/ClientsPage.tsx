@@ -82,7 +82,7 @@ export function ClientsPage() {
 
   return (
     <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Clients</h1>
+      <h1 className="sr-only">Clients</h1>
       <FilterBar
         left={<>
           <Dropdown className="w-auto min-w-[9rem]" aria-label="Status" value={f.status} onChange={setStatus}

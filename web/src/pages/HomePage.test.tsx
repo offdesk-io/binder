@@ -68,7 +68,7 @@ test('Home has a visually hidden title: the tab says where you are', async () =>
   })
   renderApp(<HomePage />)
   await screen.findByText('Open pipeline')
-  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('tn-custom-sr-only')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
 })
 
 test('the three figures sit in one panel', async () => {

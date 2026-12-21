@@ -58,7 +58,7 @@ export function CalendarRow({ type, time, title, text, overdue, past, onDone, do
       >
         {title}
       </button>
-      {overdue && <span className="tn-custom-sr-only">Overdue</span>}
+      {overdue && <span className="sr-only">Overdue</span>}
     </article>
   )
 }

@@ -23,19 +23,21 @@ export function Trends({ trends, period, onPeriod }: Props) {
   const { meta } = useSession()
   const d = trends.data
   return (
-    <section className="tn-stack" aria-label="Trends" data-testid="trends">
+    <section className="flex flex-col gap-3" aria-label="Trends" data-testid="trends">
       <SegmentedControl className="max-w-full flex-wrap self-start" aria-label="Period" options={OPTIONS} value={period} onChange={onPeriod} />
       {trends.error ? (
         <Alert variant="destructive"><AlertDescription>{trends.error.message}</AlertDescription></Alert>
       ) : !d ? (
         <Loading />
       ) : (
-        <div className="tn-grid tn-custom-split">
+        <div className="grid items-start gap-3 lg:grid-cols-3">
           <TrendChart
-            title="Leads into clients" by={d.by} buckets={d.buckets} under={d.leads.forward}
+            title="Messages and touch points" by={d.by} buckets={d.buckets} under={d.interactions.total}
             series={[
-              { name: 'Won', colour: 1, values: d.leads.won },
-              { name: 'Any step forward', colour: 2, values: d.leads.forward },
+              { name: 'Total', colour: 1, values: d.interactions.total },
+              ...meta.interaction_types.map((t, i): TrendSeries => ({
+                name: label(t), colour: TYPE_COLOURS[i % TYPE_COLOURS.length], values: d.interactions[t] ?? d.buckets.map(() => 0),
+              })),
             ]}
           />
           <TrendChart
@@ -47,12 +49,10 @@ export function Trends({ trends, period, onPeriod }: Props) {
             ]}
           />
           <TrendChart
-            title="Messages and touch points" by={d.by} buckets={d.buckets} under={d.interactions.total}
+            title="Leads into clients" by={d.by} buckets={d.buckets} under={d.leads.forward}
             series={[
-              { name: 'Total', colour: 1, values: d.interactions.total },
-              ...meta.interaction_types.map((t, i): TrendSeries => ({
-                name: label(t), colour: TYPE_COLOURS[i % TYPE_COLOURS.length], values: d.interactions[t] ?? d.buckets.map(() => 0),
-              })),
+              { name: 'Won', colour: 1, values: d.leads.won },
+              { name: 'Any step forward', colour: 2, values: d.leads.forward },
             ]}
           />
         </div>

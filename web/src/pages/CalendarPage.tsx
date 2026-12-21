@@ -259,7 +259,7 @@ export function CalendarPage() {
 
   return (
     <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Calendar</h1>
+      <h1 className="sr-only">Calendar</h1>
       {/* From a large laptop up the month fills the window under the top bars (--tn-cal-top is measured above), less
           .tn-custom-main's bottom padding, so the document is exactly one window tall. */}
       <div

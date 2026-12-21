@@ -147,7 +147,7 @@ test('the page has a visually hidden title', async () => {
   stubFetch({ [NAME]: () => [acme, bolt] })
   renderApp(<ClientsPage />, '/clients')
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.getByRole('heading', { level: 1, name: 'Clients' })).toHaveClass('tn-custom-sr-only')
+  expect(screen.getByRole('heading', { level: 1, name: 'Clients' })).toHaveClass('sr-only')
 })
 
 const drawerRoutes = {

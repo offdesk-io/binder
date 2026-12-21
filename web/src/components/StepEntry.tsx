@@ -40,9 +40,6 @@ interface Props {
   onClick?: () => void
   /** Marks a next step that is past due. */
   overdue?: boolean
-  /** One line for a calendar day: the tick, time, tag, organisation and the text cut short with an ellipsis. The full
-   * text is the tooltip. Leaves out people, meta, Edit and the old Next line. */
-  compact?: boolean
   /** An extra class on the card, such as the calendar's. */
   className?: string
   /** The organisation's slug, for the element a drawer hands focus back to when it closes. */
@@ -52,41 +49,19 @@ interface Props {
 /** One step, planned or logged, as the Next steps list, the Timeline and the contact page show it: a column for the
  * tick (empty on a past step, so the two line up), then the type, date, time, people, meta and Edit on one line, and
  * the text under it. */
-export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onClick, overdue, compact, className, openKey }: Props) {
+export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onClick, overdue, className, openKey }: Props) {
   const line = [people.length > 0 ? people.join(', ') : '', meta ?? ''].filter(Boolean).join(' · ')
   const tag = ownTag ?? (type ? <ColourTag colour={typeColour(type)}>{label(type)}</ColourTag> : null)
-  // The calendar's one-line card (compact) keeps its own tick until the calendar is restyled.
-  const tick = kind === 'next' && onDone && (compact ? (
-    <input type="checkbox" className="tn-custom-event-check" checked={false} disabled={doneDisabled}
-      aria-label={doneLabel ?? 'Mark done'} onChange={onDone} />
-  ) : (
-    <Checkbox className="mt-0.5" checked={false} disabled={doneDisabled} aria-label={doneLabel ?? 'Mark done'} onCheckedChange={() => onDone()} />
-  ))
+  const tick = kind === 'next' && onDone && (
+    <Checkbox className="relative z-10 mt-0.5" checked={false} disabled={doneDisabled} aria-label={doneLabel ?? 'Mark done'} onCheckedChange={() => onDone()} />
+  )
   const orgName = org && (onClick
-    ? <button type="button" className="tn-custom-event-org tn-custom-event-open" data-org-open={openKey} onClick={onClick}>{org.name}</button>
+    ? <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-left text-xs font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring focus-visible:after:outline-solid" data-org-open={openKey} onClick={onClick}>{org.name}</button>
     : <Link to={`/o/${org.slug}`} className="text-xs font-medium underline-offset-4 hover:underline">{org.name}</Link>)
-  const flag = overdue && (compact
-    ? <span className="tn-custom-event-overdue">Overdue</span>
-    : <ToneBadge variant="urgent">Overdue</ToneBadge>)
-
-  if (compact) {
-    return (
-      <article className={['tn-custom-step', 'tn-custom-step--compact', className].filter(Boolean).join(' ')}
-        title={typeof text === 'string' && text ? [org?.name, text].filter(Boolean).join(': ') : org?.name}>
-        <div className="tn-custom-step-lead">{tick}</div>
-        <div className="tn-custom-line">
-          {time && <span className="tn-custom-line-time">{time}</span>}
-          {flag}
-          {tag}
-          {orgName}
-          {text && <span className="tn-custom-line-text">{text}</span>}
-        </div>
-      </article>
-    )
-  }
+  const flag = overdue && <ToneBadge variant="urgent">Overdue</ToneBadge>
 
   return (
-    <article className={cn('flex min-w-0 items-start gap-2', className)}>
+    <article className={cn('relative flex min-w-0 items-start gap-2', className)}>
       <div className="w-4 flex-none">{tick}</div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">

@@ -115,12 +115,12 @@ test('a step with no date is dragged from its column onto a day and takes that d
   const name = unique('Undated Studio')
   const org = await newOrg(request, name, { next_step: 'Fix a date' })
   await page.goto('/calendar?month=2031-09')
-  const card = page.locator('.tn-custom-undated li').filter({ hasText: name })
+  const card = page.locator('[data-slot="undated"] li').filter({ hasText: name })
   await expect(card).toHaveCount(1)
   await card.dragTo(page.locator('td[data-day="2031-09-11"]'))
   await expect.poll(async () => (await (await request.get(`/api/orgs/${org.id}`)).json()).steps[0].due).toBe('2031-09-11')
   await expect(page.locator('td[data-day="2031-09-11"] [data-slot=calendar-row]').filter({ hasText: name })).toHaveCount(1)
-  await expect(page.locator('.tn-custom-undated li').filter({ hasText: name })).toHaveCount(0)
+  await expect(page.locator('[data-slot="undated"] li').filter({ hasText: name })).toHaveCount(0)
 })
 
 test('on a large screen the month fills the window and a busy day scrolls inside itself', async ({ page, request }, info) => {

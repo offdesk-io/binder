@@ -87,17 +87,19 @@ function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: str
   )
 }
 
+const DAY_ITEMS = 'm-0 flex list-none flex-col gap-2 p-0'
+
 /** The phone's month: seven columns don't fit, so the days with something on them are listed, oldest first. The items
  * arrive in day order. */
 function DayList({ month, items, today, onOpen, onDone }: { month: string; items: CalendarItem[]; today: string; onOpen: Open; onDone: Finish }) {
   const days = Array.from(new Set(items.map((i) => i.date)))
   return (
-    <section className="tn-stack" aria-labelledby="month">
-      <h2 id="month" className="tn-custom-group-title">{monthName(month)}</h2>
+    <section className="flex flex-col gap-4" aria-labelledby="month">
+      <h2 id="month" className="m-0 font-heading text-base font-medium">{monthName(month)}</h2>
       {days.map((d) => (
-        <section key={d} className={d === today ? 'tn-custom-day tn-custom-day-today' : 'tn-custom-day'} aria-labelledby={`day-${d}`}>
-          <h3 id={`day-${d}`} className="tn-custom-day-name">{dayName(d)}{d === today && ' · Today'}</h3>
-          <ul className="tn-custom-day-items">
+        <section key={d} className="flex flex-col gap-2" aria-labelledby={`day-${d}`}>
+          <h3 id={`day-${d}`} className={cn('m-0 text-sm font-medium text-muted-foreground', d === today && 'text-foreground')}>{dayName(d)}{d === today && ' · Today'}</h3>
+          <ul className={DAY_ITEMS}>
             {items.filter((i) => i.date === d).map((i) => <li key={key(i)}><Event item={i} today={today} onOpen={onOpen} onDone={onDone} /></li>)}
           </ul>
         </section>
@@ -221,7 +223,7 @@ export function CalendarPage() {
   useEffect(() => {
     const el = page.current
     if (!el) return
-    const measure = () => el.style.setProperty('--tn-cal-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
+    const measure = () => el.style.setProperty('--cal-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
     measure()
     window.addEventListener('resize', measure)
     const watch = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
@@ -258,19 +260,19 @@ export function CalendarPage() {
   }
 
   return (
-    <div className="tn-stack">
+    <div className="flex flex-col gap-4">
       <h1 className="sr-only">Calendar</h1>
-      {/* From a large laptop up the month fills the window under the top bars (--tn-cal-top is measured above), less
-          .tn-custom-main's bottom padding, so the document is exactly one window tall. */}
+      {/* From a large laptop up the month fills the window under the top bars (--cal-top is measured above), less
+          the main area's bottom padding, so the document is exactly one window tall. */}
       <div
         ref={page}
         data-slot="calendar-page"
-        className="tn-stack min-[1200px]:h-[calc(100dvh-var(--tn-cal-top,9rem)-var(--tenon-dimension-600))] min-[1200px]:min-h-[28rem]"
+        className="flex flex-col gap-4 min-[1200px]:h-[calc(100dvh-var(--cal-top,9rem)-3rem)] min-[1200px]:min-h-[28rem]"
       >
         <FilterBar
           left={<>
             <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
-            <div className="tn-custom-month" role="group" aria-label="Month">
+            <div className="flex gap-1" role="group" aria-label="Month">
               <Button size="sm" variant="outline" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
               <Button size="sm" variant="outline" onClick={() => show(thisMonth)}>Today</Button>
               <Button size="sm" variant="outline" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
@@ -292,7 +294,7 @@ export function CalendarPage() {
               undated.length > 0 && 'md:grid-cols-[minmax(0,1fr)_16rem]',
             )}
           >
-            <div className="tn-stack min-w-0 min-[1200px]:h-full min-[1200px]:min-h-0">
+            <div className="flex min-w-0 flex-col gap-4 min-[1200px]:h-full min-[1200px]:min-h-0">
               {/* The month is drawn at once and filled when the answer is in. */}
               {phone ? (
                 <DayList month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
@@ -321,9 +323,9 @@ export function CalendarPage() {
               )}
             </div>
             {feed.data && undated.length > 0 && (
-              <section className="tn-stack tn-custom-undated" aria-labelledby="undated">
-                <h2 id="undated" className="tn-custom-group-title">Next steps with no date ({undated.length})</h2>
-                <ul className="tn-custom-day-items">
+              <section data-slot="undated" className="flex min-w-0 flex-col gap-4 min-[1200px]:max-h-full min-[1200px]:overflow-y-auto" aria-labelledby="undated">
+                <h2 id="undated" className="m-0 font-heading text-base font-medium">Next steps with no date ({undated.length})</h2>
+                <ul className={DAY_ITEMS}>
                   {undated.map((u) => (
                     <li key={u.id} draggable={!phone}
                       onDragStart={(e) => { e.dataTransfer.setData(STEP_MIME, String(u.id)); e.dataTransfer.effectAllowed = 'move' }}>

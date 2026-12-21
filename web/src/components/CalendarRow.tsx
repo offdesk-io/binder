@@ -33,7 +33,7 @@ export function CalendarRow({ type, time, title, text, overdue, past, onDone, do
       data-past={past ? '' : undefined}
       data-overdue={overdue ? '' : undefined}
       className={cn(
-        'group/row relative flex w-full min-w-0 cursor-pointer items-center gap-1 py-0.5 text-[length:var(--tenon-typography-size-sm)] font-normal whitespace-nowrap text-foreground',
+        'group/row relative flex w-full min-w-0 cursor-pointer items-center gap-1 py-0.5 text-sm font-normal whitespace-nowrap text-foreground',
         '[&>*:not([data-slot=calendar-row-open])]:flex-none',
         past && 'text-muted-foreground',
         overdue && 'text-error-text',
@@ -53,7 +53,7 @@ export function CalendarRow({ type, time, title, text, overdue, past, onDone, do
         className={cn(
           'min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden [border:0] bg-transparent p-0 text-left [font:inherit] text-inherit text-ellipsis group-hover/row:underline',
           // Stretched over the whole row, which is where its focus ring is drawn.
-          "after:absolute after:inset-0 after:rounded-default after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring focus-visible:after:outline-solid",
+          "after:absolute after:inset-0 after:rounded-sm after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring focus-visible:after:outline-solid",
         )}
       >
         {title}

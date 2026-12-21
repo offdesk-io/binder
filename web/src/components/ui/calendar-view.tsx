@@ -432,7 +432,7 @@ function CalendarView<T>({
           >
             <h2
               id={titleId}
-              className="m-0 mb-2 font-[family-name:var(--tenon-text-heading-4-family)] text-[length:var(--tenon-text-heading-4-size)] leading-[var(--tenon-text-heading-4-line-height)] font-[number:var(--tenon-text-heading-4-weight)] tracking-[var(--tenon-text-heading-4-letter-spacing)] text-foreground"
+              className="m-0 mb-2 font-heading text-base font-medium text-foreground"
             >
               {MONTHS[m - 1]} {y}
             </h2>
@@ -442,7 +442,7 @@ function CalendarView<T>({
               data-slot="calendar-table"
               aria-labelledby={titleId}
               className={cn(
-                'w-full table-fixed border-separate border-spacing-0 border-t border-l border-subtle',
+                'w-full table-fixed border-separate border-spacing-0 border-t border-l border-border',
                 fill && 'min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:flex-[1_1_auto]',
               )}
             >
@@ -453,7 +453,7 @@ function CalendarView<T>({
                       key={w}
                       scope="col"
                       abbr={w}
-                      className="border-r border-b border-subtle px-0 py-1 text-center text-[length:var(--tenon-text-body-sm-size)] leading-[var(--tenon-text-body-sm-line-height)] font-[number:var(--tenon-text-label-weight)] text-muted-foreground"
+                      className="border-r border-b border-border px-0 py-1 text-center text-sm font-medium text-muted-foreground"
                     >
                       {w.slice(0, 3)}
                     </th>
@@ -485,10 +485,10 @@ function CalendarView<T>({
                           data-drop={target ? '' : undefined}
                           aria-current={isToday ? 'date' : undefined}
                           className={cn(
-                            'h-[calc(var(--tenon-dimension-1200)+var(--tenon-dimension-400))] min-w-0 border-r border-b border-subtle p-1.5 align-top [overflow-wrap:anywhere] max-[600px]:p-0.5',
-                            outside ? 'bg-muted' : isToday ? 'bg-selected' : 'bg-card',
+                            'h-32 min-w-0 border-r border-b border-border p-1.5 align-top [overflow-wrap:anywhere] max-[600px]:p-0.5',
+                            outside ? 'bg-muted' : isToday ? 'bg-accent' : 'bg-card',
                             // Lit as a Column is when it takes a card, over today's fill.
-                            'data-drop:bg-[color-mix(in_srgb,var(--tenon-stroke-accent)_7%,var(--tenon-background-raised))] data-drop:outline-2 data-drop:-outline-offset-2 data-drop:outline-border-accent data-drop:outline-dashed',
+                            'data-drop:bg-accent data-drop:outline-2 data-drop:-outline-offset-2 data-drop:outline-ring data-drop:outline-dashed',
                             fill && 'min-[1200px]:relative min-[1200px]:h-auto min-[1200px]:overflow-hidden',
                           )}
                           {...(movable && !outside ? dayDrop(day) : {})}
@@ -496,8 +496,8 @@ function CalendarView<T>({
                           <time
                             dateTime={day}
                             className={cn(
-                              'block text-[length:var(--tenon-text-body-sm-size)] leading-[var(--tenon-text-body-sm-line-height)] tabular-nums',
-                              outside ? 'text-faint-foreground' : isToday ? 'font-bold text-accent-text' : 'text-muted-foreground',
+                              'block text-sm tabular-nums',
+                              outside ? 'text-muted-foreground/60' : isToday ? 'font-bold text-foreground' : 'text-muted-foreground',
                             )}
                           >
                             {Number(day.slice(8))}
@@ -508,7 +508,7 @@ function CalendarView<T>({
                               data-slot="calendar-day-items"
                               className={cn(
                                 'm-0 mt-1 flex list-none flex-col gap-1.5 p-0',
-                                fill && 'min-[1200px]:absolute min-[1200px]:inset-[1.5rem_var(--tenon-dimension-025)_var(--tenon-dimension-025)] min-[1200px]:m-0 min-[1200px]:overflow-y-auto',
+                                fill && 'min-[1200px]:absolute min-[1200px]:inset-[1.5rem_2px_2px] min-[1200px]:m-0 min-[1200px]:overflow-y-auto',
                               )}
                             >
                               {drawn.map((d) => {
@@ -550,7 +550,7 @@ function CalendarView<T>({
                               aria-expanded={open}
                               aria-controls={listId}
                               onClick={() => toggleDay(day)}
-                              className="mt-1 block cursor-pointer rounded-sm [border:0] bg-transparent p-0 text-left [font-family:inherit] text-[length:var(--tenon-text-body-sm-size)] leading-[var(--tenon-text-body-sm-line-height)] font-[number:var(--tenon-text-label-weight)] text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                              className="mt-1 block cursor-pointer rounded-sm [border:0] bg-transparent p-0 text-left [font-family:inherit] text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                             >
                               {open ? 'Show fewer' : `See all (${list.length})`}
                             </button>

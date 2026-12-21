@@ -130,12 +130,18 @@ TOOLS = [
         "summary": {"type": "string", "minLength": 1, "description": "What happened, in a few sentences."},
         "happened_at": {"type": "string", "description": "When, as an ISO date-time with a time zone; "
                                                          "default now."},
-        "next_step": {"type": "string", "description": "The next step this interaction leads to, if any."},
+        "next_step": {"type": "string", "minLength": 1,
+                      "description": "The next step this interaction leads to, if any. It is added as a planned "
+                                     "step, after any already planned, and kept on the interaction."},
         "next_step_due": DATE,
+        "next_step_time": STEP_TIME,
+        "next_step_type": STEP_TYPE,
         "contact_ids": {"type": "array", "items": {"type": "integer"},
                         "description": "The ids (#n in binder.org) of the contacts it was with."}},
         ["slug", "type", "summary"]),
-        description="Log an interaction (a call, an email, a meeting, a message such as a WhatsApp or LinkedIn one, or a note) on an organisation."),
+        description="Log an interaction (a call, an email, a meeting, a message such as a WhatsApp or LinkedIn one, "
+                    "or a note) on an organisation. A next step given with it becomes a planned step, with its due "
+                    "date, time and type, for the same contacts."),
     types.Tool(name="next_step", annotations=WRITE, input_schema=_obj({
         "slug": SLUG,
         "next_step": {"type": ["string", "null"], "description": "The next step, or null to clear it."},
@@ -152,9 +158,12 @@ TOOLS = [
         "text": dict(TEXT, description="What the step is."),
         "due": {"anyOf": [DATE, {"type": "null"}], "description": "When it is due (YYYY-MM-DD), or null."},
         "time": {"anyOf": [CLOCK, {"type": "null"}], "description": STEP_TIME["description"] + " Null clears it."},
-        "type": STEP_TYPE}, ["id"]),
-        description="Change one planned step of an organisation, the next one or a later one, by its id from "
-                    "binder.org. Give only what changes."),
+        "type": STEP_TYPE,
+        "updated_at": {"type": "string", "minLength": 1,
+                       "description": "The step's updated_at, exactly as binder.org showed it beside the step."}},
+        ["id", "updated_at"]),
+        description="Change one planned step of an organisation, the next one or a later one, by its id and "
+                    "updated_at from binder.org. Give only what changes."),
     types.Tool(name="move", annotations=WRITE, input_schema=_obj({
         "slug": SLUG,
         "status": {"type": "string", "description": "The new stage, one of its kind's (binder.pipeline lists "
@@ -216,6 +225,11 @@ def _next(o: Dict[str, Any], cut: Optional[int] = 120, detail: bool = True) -> s
     st = (o.get("steps") or [{}])[0]
     return "next: %s%s" % (_cut(o["next_step"], cut),
                            _when(o.get("next_step_due"), st.get("start_time"), st.get("type"), detail))
+
+
+def _step_id(st: Dict[str, Any]) -> str:
+    """"step 12, updated_at ...": what binder.edit_step takes."""
+    return "step %d, updated_at %s" % (st["id"], st["updated_at"])
 
 
 def _step(st: Dict[str, Any]) -> str:
@@ -291,11 +305,10 @@ async def org(b: Binder, args: Dict[str, Any]) -> str:
     if o.get("owner_email"):
         lines.append("Handled by: %s" % o["owner_email"])
     steps = o.get("steps") or []
-    lines.append("Next step (step %d): %s" % (steps[0]["id"], _step(steps[0])) if steps and o.get("next_step")
-                 else "Next step: none")
+    lines.append("Next step (%s): %s" % (_step_id(steps[0]), _step(steps[0])) if steps else "Next step: none")
     if steps[1:]:
         lines.append("Planned after it:")
-        lines.extend("- step %d: %s" % (st["id"], _step(st)) for st in steps[1:][:MAX_ROWS])
+        lines.extend("- %s: %s" % (_step_id(st), _step(st)) for st in steps[1:][:MAX_ROWS])
     for label, key in (("Value estimate", "value_estimate"), ("Website", "website"), ("Sector", "sector"),
                        ("Location", "location"), ("Source", "source"), ("Last contact", "last_contact")):
         if o.get(key) not in (None, ""):
@@ -411,11 +424,27 @@ async def ref(b: Binder, args: Dict[str, Any]) -> str:
 
 
 async def log(b: Binder, args: Dict[str, Any]) -> str:
+    if (args.get("next_step_time") or args.get("next_step_type")) and not args.get("next_step"):
+        raise Failed("next_step_time and next_step_type need a next_step.")
+    if args.get("next_step_time") and not args.get("next_step_due"):
+        raise Failed("next_step_time needs a next_step_due.")
     o = await b.org(args["slug"])
     body = {k: args[k] for k in ("type", "summary", "happened_at", "next_step", "next_step_due", "contact_ids")
             if args.get(k) is not None}
     i = await b.request("POST", "/api/orgs/%d/interactions" % o["id"], json=body)
-    return "Logged a %s on %s, %s." % (i["type"], _name(o), i["happened_at"][:10])
+    said = "Logged a %s on %s, %s." % (i["type"], _name(o), i["happened_at"][:10])
+    if not args.get("next_step"):
+        return said
+    step = {"text": args["next_step"], "due": args.get("next_step_due"), "start_time": args.get("next_step_time"),
+            "contact_ids": args.get("contact_ids") or []}
+    if args.get("next_step_type"):
+        step["type"] = args["next_step_type"]
+    try:
+        st = await b.request("POST", "/api/orgs/%d/steps" % o["id"], json=step)
+    except Failed as e:
+        # the interaction is saved: say so, so it is not logged twice
+        return "%s The next step was not planned: %s" % (said, e)
+    return "%s Planned %s: %s." % (said, _step_id(st), _step(st))
 
 
 async def next_step(b: Binder, args: Dict[str, Any]) -> str:
@@ -436,9 +465,9 @@ async def edit_step(b: Binder, args: Dict[str, Any]) -> str:
     body = {names[k]: v for k, v in args.items() if k in names}
     if not body:
         raise Failed("Nothing to change: give its text, due, time or type.")
-    now = await b.request("GET", "/api/steps/%d" % args["id"])
-    st = await b.request("PATCH", "/api/steps/%d" % args["id"], json=dict(body, updated_at=now["updated_at"]))
-    return "Changed %s on step %d: %s." % (", ".join(k for k in args if k != "id"), st["id"], _step(st))
+    st = await b.request("PATCH", "/api/steps/%d" % args["id"], json=dict(body, updated_at=args["updated_at"]))
+    return "Changed %s on %s: %s." % (", ".join(k for k in args if k not in ("id", "updated_at")), _step_id(st),
+                                      _step(st))
 
 
 async def move(b: Binder, args: Dict[str, Any]) -> str:

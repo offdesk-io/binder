@@ -416,3 +416,13 @@ def test_a_step_can_be_read_by_its_id(client, org):
     s = _add(client, org, "Send the proposal", due="2026-12-10")
     assert client.get("/api/steps/%d" % s["id"]).json() == s
     assert client.get("/api/steps/99999").status_code == 404
+
+
+def test_a_type_alone_with_no_step_to_put_it_on_is_refused(client):
+    o = client.post("/api/orgs", json={"name": "Typeless Lda"}).json()
+    r = client.patch("/api/orgs/%d" % o["id"], json={"updated_at": o["updated_at"], "next_step_type": "call"})
+    assert r.status_code == 422 and "next_step_type" in r.text
+    assert client.post("/api/orgs", json={"name": "Typed Lda", "next_step_type": "call"}).status_code == 422
+    # with words or a due date, it is the new step's type
+    r = client.post("/api/orgs", json={"name": "Dated Lda", "next_step_due": "2026-12-04", "next_step_type": "call"})
+    assert r.status_code == 201 and r.json()["steps"][0]["type"] == "call"

@@ -17,7 +17,7 @@ function bar(more: Partial<Parameters<typeof FilterBar>[0]> = {}) {
 
 test('the right side is the filter box, Handled by and Add new, in that order, after the page\'s own controls', () => {
   const { container } = bar({ left: <button type="button">List</button> })
-  const [start, end] = Array.from(container.querySelector('.tn-custom-filterbar')!.children) as HTMLElement[]
+  const [start, end] = Array.from(container.querySelector('[data-slot="filterbar"]')!.children) as HTMLElement[]
   expect(within(start).getByRole('button', { name: 'List' })).toBeInTheDocument()
   const controls = Array.from(end.querySelectorAll('input, button')).map((el) => el.getAttribute('aria-label') ?? el.textContent)
   expect(controls).toEqual(['Filter organisations', 'Handled by', 'Add new'])
@@ -57,6 +57,6 @@ test('each part can be off: the filter box, Handled by, and Add new with a reaso
 
 test('with no controls of its own, the bar is the right side alone', () => {
   const { container } = bar()
-  expect(container.querySelector('.tn-custom-filterbar-start')).toBeNull()
-  expect(container.querySelector('.tn-custom-filterbar-end')).not.toBeNull()
+  expect(container.querySelector('[data-slot="filterbar-start"]')).toBeNull()
+  expect(container.querySelector('[data-slot="filterbar-end"]')).not.toBeNull()
 })

@@ -59,7 +59,7 @@ export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, st
       tags={showStatus ? <StatusTag status={org.status} /> : undefined}
       interactive={openOnCard || undefined}
       onClick={openOnCard ? open : undefined}
-      summary={summary ? <span className={referrer ? 'tn-custom-muted tn-custom-clamp' : 'tn-custom-muted line-clamp-1'}>{summary}</span> : undefined}
+      summary={summary ? <span className={referrer ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'line-clamp-1'}>{summary}</span> : undefined}
       footer={
         <span className="flex items-center justify-between gap-2">
           <span className="flex flex-wrap items-center gap-x-2 font-medium tabular-nums">

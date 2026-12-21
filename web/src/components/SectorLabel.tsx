@@ -4,5 +4,5 @@ import { sectorLabel } from '../lib/sectors'
 export function SectorLabel({ sector }: { sector: string | null | undefined }) {
   const s = sector?.trim()
   if (!s) return null
-  return <span className="tn-custom-sector">{sectorLabel(s)}</span>
+  return <span data-slot="sector">{sectorLabel(s)}</span>
 }

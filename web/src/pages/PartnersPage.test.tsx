@@ -47,7 +47,7 @@ const asReferrers = () => localStorage.setItem('binder.partners.kind', 'referrer
 // The page sits behind the drawer, which hides it from the accessibility tree while open.
 const table = (name: string) => screen.getByRole('table', { name, hidden: true })
 const stageNames = (name: string) =>
-  within(table(name)).getAllByRole('rowheader').map((h) => h.querySelector('.tn-custom-stage-name')?.textContent)
+  within(table(name)).getAllByRole('rowheader').map((h) => h.querySelector('[data-slot="stage-name"]')?.textContent)
 
 test('a Partners and Referrers switch shows one group at a time, Partners first, each over its own statuses from meta', async () => {
   const user = userEvent.setup()

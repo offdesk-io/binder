@@ -4,9 +4,9 @@ import { cn } from '@/lib/utils'
 /* A list of lines spaced the way the preview's panels space theirs: activity,
  * search hits, the timeline and the other lists of a panel. */
 
-function Rows({ className, ...props }: React.ComponentProps<'ul'>) {
+function Rows({ as: List = 'ul', className, ...props }: Omit<React.ComponentProps<'ul'>, 'ref'> & { as?: 'ul' | 'ol' }) {
   return (
-    <ul
+    <List
       data-slot="rows"
       className={cn(
         'm-0 flex list-none flex-col gap-3 p-0',

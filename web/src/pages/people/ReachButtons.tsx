@@ -7,7 +7,7 @@ export function ReachButtons({ c }: { c: Pick<KeyPerson, 'name' | 'email' | 'pho
   const linkedin = safeHref(c.linkedin_url)
   if (!c.email && !c.phone && !linkedin) return null
   return (
-    <span className="tn-custom-reach">
+    <span className="flex flex-wrap gap-1 max-md:[&>*]:flex-[1_1_100%] max-md:[&>*]:justify-center">
       {c.email && (
         <a data-slot="button" href={`mailto:${c.email}`} aria-label={`Email ${c.name}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Email</a>
       )}

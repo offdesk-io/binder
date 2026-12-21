@@ -115,7 +115,7 @@ test('Add in the header opens the form on a past step, and saving reloads the ti
   const user = userEvent.setup()
   const calls = stubs({ 'POST /api/orgs/1/interactions': () => interaction() })
   page()
-  const toolbar = (await screen.findByRole('heading', { level: 1, name: 'Acme' })).closest('.tn-toolbar') as HTMLElement
+  const toolbar = (await screen.findByRole('heading', { level: 1, name: 'Acme' })).closest('[data-slot="page-toolbar"]') as HTMLElement
   await user.click(within(toolbar).getByRole('button', { name: 'Add' }))
   const dialog = await screen.findByRole('dialog')
   await user.type(within(dialog).getByLabelText(/What happened/), 'Kick-off')
@@ -131,12 +131,12 @@ test('on a phone the sticky bar holds Add and Call and the header has no Add', a
   const { container } = page()
   await screen.findByRole('heading', { level: 1, name: 'Acme' })
   const bar = await waitFor(() => {
-    const el = container.querySelector('.tn-custom-bar') as HTMLElement
+    const el = container.querySelector('[data-slot="page-bar"]') as HTMLElement
     expect(within(el).getByRole('link', { name: 'Call' })).toBeInTheDocument()
     return el
   })
   expect(within(bar).getByRole('button', { name: 'Add' })).toBeInTheDocument()
-  const header = container.querySelector('.tn-toolbar')?.lastElementChild as HTMLElement
+  const header = container.querySelector('[data-slot="page-toolbar"]')?.lastElementChild as HTMLElement
   expect(within(header).queryByRole('button', { name: 'Add' })).toBeNull()
   expect(within(header).queryByRole('link', { name: /^Call/ })).toBeNull()
 })

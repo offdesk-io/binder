@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { ToneBadge, badgeVariant } from '@/components/ui/tone-badge'
 import { dueTone, type Colour } from '../lib/colour'
 import { day } from '../lib/format'
@@ -13,7 +13,7 @@ export function ColourTag({ colour, children }: { colour: Colour; children: Reac
     <ToneBadge
       variant={badgeVariant(colour.tone, colour.chart)}
       dot
-      className={colour.chart ? 'bg-card shadow-[inset_0_0_0_1px_var(--tenon-stroke-default)]' : undefined}
+      className={colour.chart ? 'bg-card ring-1 ring-border ring-inset' : undefined}
     >
       {children}
     </ToneBadge>
@@ -22,7 +22,7 @@ export function ColourTag({ colour, children }: { colour: Colour; children: Reac
 
 /** A small dot in a colour, for a legend, a column head or a segment. It is decorative: the label next to it carries the meaning. */
 export function ColourDot({ colour }: { colour: Colour }) {
-  return <span className="tn-custom-dot" aria-hidden="true" style={{ '--tn-dot': colour.mark } as CSSProperties} />
+  return <span data-slot="dot" className="inline-block size-2 flex-none rounded-full align-middle" aria-hidden="true" style={{ backgroundColor: colour.mark }} />
 }
 
 /** A due date in a ToneBadge: urgent when past due, soon when due within three days, neutral otherwise. */

@@ -1,4 +1,5 @@
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Rows } from '@/components/ui/rows'
 import type { Suggestion } from '../../api/types'
 import { SuggestedMessage } from '../../components/SuggestedMessage'
 import { Section } from './Section'
@@ -18,9 +19,9 @@ export function SuggestionsSection({ messages, error, onChanged }: Props) {
   if (!messages || messages.length === 0) return null
   return (
     <Section id="suggested-messages" title="Suggested messages" count={messages.length}>
-      <ul className="tn-custom-rows" aria-label="Suggested messages">
+      <Rows aria-label="Suggested messages">
         {messages.map((m) => <li key={m.id}><SuggestedMessage message={m} onChanged={onChanged} /></li>)}
-      </ul>
+      </Rows>
     </Section>
   )
 }

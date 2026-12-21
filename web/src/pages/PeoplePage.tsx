@@ -40,7 +40,7 @@ export function PeoplePage() {
   // The Thanks view has nothing to filter by text or owner.
 
   return (
-    <div className="tn-stack">
+    <div className="flex flex-col gap-4">
       <h1 className="sr-only">Key people</h1>
       <FilterBar
         left={<>

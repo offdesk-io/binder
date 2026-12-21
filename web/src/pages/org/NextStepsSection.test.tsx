@@ -64,7 +64,7 @@ test('a stale tick reloads without an error', async () => {
 
 test('a step with no words cannot be ticked', () => {
   renderApp(<NextStepsSection org={org({ steps: [step({ text: '' })] })} {...props} />)
-  expect(screen.getByRole('checkbox', { name: 'Mark done: step' })).toBeDisabled()
+  expect(screen.getByRole('checkbox', { name: 'Mark done: step' })).toHaveAttribute('aria-disabled', 'true')
   expect(screen.getByText('No words yet')).toBeInTheDocument()
 })
 

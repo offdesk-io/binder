@@ -26,10 +26,18 @@ const NAV = [
 /** On a phone the views are a tab bar at the foot of the screen; on a desktop they are the AppHeader's tabs. */
 function Nav() {
   return (
-    <nav aria-label="Main" className="tn-custom-tabs">
-      <ul className="tn-nav tn-custom-tab-list">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 min-h-14 border-t bg-background pb-[env(safe-area-inset-bottom)]">
+      <ul className="m-0 grid list-none auto-cols-auto grid-flow-col gap-1 px-2 py-1.5">
         {NAV.map((n) => (
-          <li key={n.to}><NavLink to={n.to} end={n.end}>{n.label}</NavLink></li>
+          <li key={n.to}>
+            <NavLink
+              to={n.to}
+              end={n.end}
+              className="flex min-h-11 items-center justify-center px-1 text-center text-sm leading-tight font-medium text-muted-foreground no-underline hover:no-underline aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+            >
+              {n.label}
+            </NavLink>
+          </li>
         ))}
       </ul>
     </nav>
@@ -54,7 +62,7 @@ export function Layout() {
   const context: NewOrgContext = { open: (p) => { setPreset(p); setCreating(true) }, created }
   return (
     <>
-      <a className="tn-skip-link" href="#main">Skip to content</a>
+      <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:bg-foreground focus:px-3 focus:py-2 focus:text-background" href="#main">Skip to content</a>
       <AppHeader
         brand={<Link to="/" aria-label="Binder, home"><Wordmark className="block h-[1.05rem] w-auto overflow-visible" /></Link>}
         tabs={phone ? undefined : NAV}
@@ -83,7 +91,7 @@ export function Layout() {
           </>
         }
       />
-      <main id="main" tabIndex={-1} className="tn-custom-main">
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-24 p-4 pb-24 md:scroll-mt-16 md:pb-12 max-md:has-[[data-slot=page-bar]]:pb-40">
         <Outlet context={context} />
       </main>
       {phone && <Nav />}

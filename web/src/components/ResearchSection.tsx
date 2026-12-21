@@ -103,9 +103,9 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
       ) : !runs.data ? (
         <Loading />
       ) : (
-        <div className="tn-stack">
+        <div className="flex flex-col gap-4">
           {running && (
-            <p className="tn-cluster tenon-body tn-custom-muted">
+            <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <Spinner aria-label="Researching" />
               Researching. It takes a few minutes, and you can leave this page.
             </p>
@@ -133,7 +133,7 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
           {list.length > 1 && (
             <FormFieldGroup>
               <FormFieldLabel>Runs</FormFieldLabel>
-              <ul className="tn-custom-runs">
+              <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
                 {list.map((r) => (
                   <li key={r.id}>
                     <Button size="sm" variant="ghost" aria-pressed={shown?.id === r.id} className="aria-pressed:bg-muted aria-pressed:text-foreground" disabled={!r.brief} onClick={() => setPicked(r.id)}>

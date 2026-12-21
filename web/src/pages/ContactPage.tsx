@@ -2,6 +2,8 @@ import { ToggleChip } from '@/components/ui/toggle-chip'
 import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ToneBadge } from '@/components/ui/tone-badge'
+import { Facts } from '@/components/ui/facts'
+import { Rows } from '@/components/ui/rows'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { Fragment, useState, type ReactNode } from 'react'
@@ -21,6 +23,7 @@ import { relationshipTone } from '../lib/colour'
 import { channelLabel, clock, label, safeHref } from '../lib/format'
 import { saveErrorText } from '../lib/forms'
 import { ownerName } from '../lib/owners'
+import { CAPTION, CLUSTER, LINK, MAIN_COL, PAGE_TITLE, SIDE_COL, SPLIT, STACK, TOOLBAR } from '../lib/classes'
 import { useApi } from '../lib/useApi'
 
 export function ContactPage() {
@@ -69,19 +72,19 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
       ['Prefers', c.preferred_channel && channelLabel(c.preferred_channel)],
       ['Relationship', c.relationship && <ToneBadge variant={relationshipTone(c.relationship)}>{label(c.relationship)}</ToneBadge>],
       ['Talk to', c.is_primary && 'Yes, the one to talk to'],
-      ['Postal address', c.postal_address && <span className="tn-custom-address">{c.postal_address}</span>],
+      ['Postal address', c.postal_address && <span className="whitespace-pre-line">{c.postal_address}</span>],
     ] as [string, ReactNode][]
   ).filter(([, v]) => v)
 
   return (
-    <div className="tn-stack">
-      <header className="tn-stack">
-        <div className="tn-toolbar">
-          <div className="tn-cluster tn-custom-title">
+    <div className={STACK}>
+      <header className="flex flex-col gap-2">
+        <div data-slot="page-toolbar" className={TOOLBAR}>
+          <div className={`${CLUSTER} min-w-0 gap-1.5`}>
             {(c.connector || c.is_referrer) && <Star />}
-            <h1 className="tenon-heading-3">{c.name}</h1>
+            <h1 className={PAGE_TITLE}>{c.name}</h1>
           </div>
-          <div className="tn-cluster">
+          <div className={`${CLUSTER} gap-1`}>
             {/* A referrer's own person is a key person already: there is nothing to toggle. */}
             {!c.is_referrer && (
               <ToggleChip pressed={c.connector} disabled={starring} onClick={() => void toggleConnector()}>Key connector</ToggleChip>
@@ -93,15 +96,15 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
             {c.email && <a data-slot="button" href={`mailto:${c.email}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Email</a>}
           </div>
         </div>
-        <p className="tenon-caption tn-custom-faint">
+        <p className={`m-0 ${CAPTION}`}>
           {c.role && `${c.role} at `}
-          <Link to={`/o/${c.org_slug}`}>{c.org_name}</Link>
+          <Link to={`/o/${c.org_slug}`} className={LINK}>{c.org_name}</Link>
         </p>
         {notice && <Alert variant="destructive"><AlertDescription>{notice}</AlertDescription></Alert>}
       </header>
 
-      <div className="tn-grid tn-custom-split">
-        <div className="tn-col-8 tn-stack">
+      <div className={SPLIT}>
+        <div className={MAIN_COL}>
           {suggestions.error ? (
             <Alert variant="destructive"><AlertDescription>{suggestions.error.message}</AlertDescription></Alert>
           ) : messages && messages.length > 0 && (
@@ -111,11 +114,11 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
                 <PanelAction><PanelCount>{messages.length}</PanelCount></PanelAction>
               </PanelHeader>
               <PanelContent>
-                <ul className="tn-custom-rows" aria-label="Suggested messages">
+                <Rows aria-label="Suggested messages">
                   {messages.map((m) => (
                     <li key={m.id}><SuggestedMessage message={m} onChanged={() => { suggestions.reload(); history.reload() }} /></li>
                   ))}
-                </ul>
+                </Rows>
               </PanelContent>
             </Panel>
           )}
@@ -131,7 +134,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
               ) : history.data.length === 0 ? (
                 <EmptyNote variant="boxed">Nothing logged with {c.name} yet.</EmptyNote>
               ) : (
-                <ol className="tn-custom-rows">
+                <Rows as="ol">
                   {history.data.map((i) => (
                     <li key={i.id}>
                       <StepEntry
@@ -142,22 +145,22 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
                       />
                     </li>
                   ))}
-                </ol>
+                </Rows>
               )}
             </PanelContent>
           </Panel>
           <ResearchSection subject={{ kind: 'contact', id: c.id }} orgId={c.org_id} people={people} />
         </div>
-        <div className="tn-col-4 tn-stack">
+        <div className={SIDE_COL}>
           <Panel>
             <PanelHeader>
               <PanelTitle>Details</PanelTitle>
             </PanelHeader>
             <PanelContent>
-              <dl className="tn-custom-facts">
+              <Facts>
                 {details.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
-              </dl>
-              {c.notes && <p className="tenon-body tn-custom-body">{c.notes}</p>}
+              </Facts>
+              {c.notes && <p className="m-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{c.notes}</p>}
             </PanelContent>
           </Panel>
         </div>

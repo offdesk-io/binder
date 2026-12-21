@@ -115,7 +115,7 @@ export function PartnersPage() {
   const filtering = owner !== '' || find.trim() !== ''
 
   return (
-    <div className="tn-stack">
+    <div className="flex flex-col gap-4">
       <h1 className="sr-only">Partners &amp; referrers</h1>
       <FilterBar
         left={<>
@@ -133,10 +133,8 @@ export function PartnersPage() {
         const byStage = stages(shown, statusesOf(meta, g.kind))
         const heads = g.kind === 'referrer' ? REFERRER_HEADS : COMPANY_HEADS
         return (
-          <section key={g.kind} className="tn-stack" aria-labelledby={`group-${g.kind}`}>
-            <div className="tn-custom-group-head">
-              <h2 id={`group-${g.kind}`} className="tn-custom-group-title">{title}</h2>
-            </div>
+          <section key={g.kind} className="flex flex-col gap-3" aria-labelledby={`group-${g.kind}`}>
+            <h2 id={`group-${g.kind}`} className="m-0 font-heading text-base font-medium">{title}</h2>
             {g.moveError && <Alert variant="destructive"><AlertDescription>{g.moveError}</AlertDescription></Alert>}
             {byStage.every((s) => s.orgs.length === 0) ? (
               <EmptyNote>{filtering ? 'Nothing matches these filters.' : `No ${noun} yet.`}</EmptyNote>

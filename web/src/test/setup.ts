@@ -40,3 +40,8 @@ if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => 
 // user-event's pause after a click, so frames run on the next task here instead.
 window.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(performance.now()), 0) as unknown as number
 window.cancelAnimationFrame = (id: number) => clearTimeout(id)
+
+// jsdom has no PointerEvent, which Base UI's Checkbox builds when it is clicked. A MouseEvent carries what it reads.
+if (!window.PointerEvent) {
+  window.PointerEvent = class PointerEvent extends MouseEvent {} as unknown as typeof PointerEvent
+}

@@ -36,7 +36,7 @@ export function TableHead({ heads }: { heads: Head[] }) {
  * organisation is one cell on two lines. */
 export function StageTable({ label, heads, children }: { label: string; heads?: Head[]; children: ReactNode }) {
   return (
-    <Table aria-label={label} className="tn-custom-pipeline-table">
+    <Table aria-label={label} >
       {heads && <TableHead heads={heads} />}
       {children}
     </Table>

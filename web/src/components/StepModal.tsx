@@ -287,7 +287,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
       <ModalContent size="md" onSubmitKey={() => void save()}>
         <ModalHeader title={editing ? (kind === 'next' ? 'Edit next step' : 'Edit past step') : 'Add'} subtitle={subtitle} />
         <ModalBody>
-          <form id="step-form" className="tn-stack" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
+          <form id="step-form" className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
             {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
             {!editing && (
               <SegmentedControl
@@ -299,11 +299,11 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
             )}
             {SHOW_SUMMARISE && kind === 'past' && !base && meta.ai && (
               <>
-                <div className="tn-cluster">
+                <div className="flex flex-wrap items-center gap-2">
                   <ToggleChip pressed={pasting} onClick={() => setPasting((p) => !p)}>Paste and summarise</ToggleChip>
                 </div>
                 {pasting && (
-                  <div className="tn-custom-paste">
+                  <div className="flex flex-col items-start gap-2 [&>:first-child]:self-stretch">
                     <FormField
                       label="Pasted text"
                       multiline
@@ -332,7 +332,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
             {people.length > 0 && (
               <FormFieldGroup>
                 <FormFieldLabel>People</FormFieldLabel>
-                <div className="tn-cluster" role="group" aria-label="People">
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="People">
                   {people.map((c) => (
                     <ToggleChip key={c.id} pressed={form.contact_ids.includes(c.id)} onClick={() => toggle(c.id)}>
                       {c.name}
@@ -341,7 +341,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
                 </div>
               </FormFieldGroup>
             )}
-            <div className="tn-custom-step-fields">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
               <FormField label="Date" type="date" required={kind === 'past'} error={fieldErrors.date} value={form.date} onChange={set('date')} />
               <FormField label="Time" type="time" error={fieldErrors.time} value={form.time} onChange={set('time')} />
             </div>
@@ -359,7 +359,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
         </ModalBody>
         <ModalFooter>
           {editing && <ConfirmDelete what={kind === 'next' ? 'step' : 'log'} onConfirm={() => void remove()} />}
-          <span className="tn-custom-grow" />
+          <span className="flex-1" />
           <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="default" type="submit" form="step-form" disabled={busy}>Save</Button>
         </ModalFooter>

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { ToneBadge } from '@/components/ui/tone-badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
+import { Rows } from '@/components/ui/rows'
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { Contact, TimelineInteraction, TimelineItem } from '../../api/types'
@@ -11,6 +12,7 @@ import { ColourTag } from '../../components/ColourTag'
 import { Loading } from '../../components/Loading'
 import { StepEntry } from '../../components/StepEntry'
 import { stageColour } from '../../lib/colour'
+import { LINK } from '../../lib/classes'
 import { clock, day, label, safeHref, statusLine } from '../../lib/format'
 import { ownerName } from '../../lib/owners'
 import type { Loaded } from '../../lib/useApi'
@@ -52,7 +54,7 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
         <EmptyNote variant="boxed">Nothing logged yet.</EmptyNote>
       ) : (
         <>
-          <ol className="tn-custom-rows">
+          <Rows as="ol">
             {items.data.slice(0, limit ?? items.data.length).map((i) =>
               i.kind === 'status' ? (
                 <li key={`s${i.id}`}>
@@ -74,7 +76,7 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
                     tag={<ToneBadge>Bench</ToneBadge>}
                     at={i.at.slice(0, 10)}
                     meta={i.by_email ? ownerName(owners, i.by_email) : undefined}
-                    text={<>Finished in Bench: <a href={safeHref(i.url) ?? undefined} target="_blank" rel="noopener noreferrer">{i.title}</a></>}
+                    text={<>Finished in Bench: <a href={safeHref(i.url) ?? undefined} target="_blank" rel="noopener noreferrer" className={LINK}>{i.title}</a></>}
                   />
                 </li>
               ) : (
@@ -94,9 +96,9 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
                 </li>
               ),
             )}
-          </ol>
+          </Rows>
           {limit !== undefined && moreHref && items.data.length > limit && (
-            <Link to={moreHref} className="tenon-caption">Show all {items.data.length}</Link>
+            <Link to={moreHref} className="text-xs text-muted-foreground underline-offset-4 hover:underline">Show all {items.data.length}</Link>
           )}
         </>
       )}

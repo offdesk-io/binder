@@ -92,7 +92,7 @@ export function PersonName({ value, error, onChange, onPick }: Props) {
   }
 
   return (
-    <div className="tn-custom-suggest">
+    <div className="min-w-0">
       <FormField
         label="Name"
         required
@@ -114,12 +114,12 @@ export function PersonName({ value, error, onChange, onPick }: Props) {
         onBlur={close}
       />
       {open && (
-        <ul id={listId} role="listbox" aria-label="Existing contacts" className="tn-custom-suggest-list">
+        <ul id={listId} role="listbox" aria-label="Existing contacts" className="m-0 mt-1 flex list-none flex-col border bg-popover p-1 text-sm text-popover-foreground shadow-md [&>li]:cursor-pointer [&>li]:px-2 [&>li]:py-1.5 [&>li]:[overflow-wrap:anywhere] [&>li:hover]:bg-muted [&>li[aria-selected=true]]:bg-muted">
           {hits.map((h, i) => (
             <li key={h.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
               // Keeps the focus in the box, so the blur does not close the list before the click lands.
               onMouseDown={(e) => e.preventDefault()} onClick={() => pick(h)}>
-              <span>{h.title}</span> <span className="tn-custom-faint">{h.org_name}</span>
+              <span>{h.title}</span> <span className="text-muted-foreground">{h.org_name}</span>
             </li>
           ))}
         </ul>

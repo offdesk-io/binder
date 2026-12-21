@@ -1,4 +1,7 @@
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { cn } from '@/lib/utils'
+import { ToneBadge } from '@/components/ui/tone-badge'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { typeColour } from '../lib/colour'
@@ -52,14 +55,19 @@ interface Props {
 export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onClick, overdue, compact, className, openKey }: Props) {
   const line = [people.length > 0 ? people.join(', ') : '', meta ?? ''].filter(Boolean).join(' · ')
   const tag = ownTag ?? (type ? <ColourTag colour={typeColour(type)}>{label(type)}</ColourTag> : null)
-  const tick = kind === 'next' && onDone && (
+  // The calendar's one-line card (compact) keeps its own tick until the calendar is restyled.
+  const tick = kind === 'next' && onDone && (compact ? (
     <input type="checkbox" className="tn-custom-event-check" checked={false} disabled={doneDisabled}
       aria-label={doneLabel ?? 'Mark done'} onChange={onDone} />
-  )
+  ) : (
+    <Checkbox className="mt-0.5" checked={false} disabled={doneDisabled} aria-label={doneLabel ?? 'Mark done'} onCheckedChange={() => onDone()} />
+  ))
   const orgName = org && (onClick
     ? <button type="button" className="tn-custom-event-org tn-custom-event-open" data-org-open={openKey} onClick={onClick}>{org.name}</button>
-    : <Link to={`/o/${org.slug}`} className="tenon-caption">{org.name}</Link>)
-  const flag = overdue && <span className="tn-custom-event-overdue">Overdue</span>
+    : <Link to={`/o/${org.slug}`} className="text-xs font-medium underline-offset-4 hover:underline">{org.name}</Link>)
+  const flag = overdue && (compact
+    ? <span className="tn-custom-event-overdue">Overdue</span>
+    : <ToneBadge variant="urgent">Overdue</ToneBadge>)
 
   if (compact) {
     return (
@@ -78,23 +86,23 @@ export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, 
   }
 
   return (
-    <article className={['tn-custom-step', className].filter(Boolean).join(' ')}>
-      <div className="tn-custom-step-lead">{tick}</div>
-      <div className="tn-custom-entry">
-        <div className="tn-cluster">
+    <article className={cn('flex min-w-0 items-start gap-2', className)}>
+      <div className="w-4 flex-none">{tick}</div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
           {flag}
           {tag}
-          {!hideDate && (kind === 'next' ? (at && <DueDate due={at} />) : <span className="tenon-caption">{day(at)}</span>)}
-          {time && <span className="tenon-caption">{time}</span>}
+          {!hideDate && (kind === 'next' ? (at && <DueDate due={at} />) : <span className="text-xs">{day(at)}</span>)}
+          {time && <span className="text-xs">{time}</span>}
           {orgName}
-          <span className="tenon-caption tn-custom-entry-meta">{line}</span>
+          <span className="min-w-0 flex-auto text-xs text-muted-foreground [overflow-wrap:anywhere]">{line}</span>
           {onEdit && (
             <Button size="sm" variant="ghost" aria-label={editLabel} onClick={(e) => { e.stopPropagation(); onEdit() }}>Edit</Button>
           )}
         </div>
-        {text && <p className="tenon-body tn-custom-body">{text}</p>}
+        {text && <p className="m-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</p>}
         {next && (
-          <p className="tenon-body tn-custom-muted">
+          <p className="m-0 text-sm text-muted-foreground">
             Next: {next.text}
             {next.due && <> · <DueDate due={next.due} /></>}
           </p>

@@ -17,7 +17,7 @@ test('adds a person to the organisation', async () => {
   renderApp(<ContactForm open orgId={1} onClose={() => {}} onSaved={onSaved} />)
   await user.type(screen.getByLabelText(/^Name/), 'Bo')
   await user.click(screen.getByRole('radio', { name: 'Warm' }))
-  await user.click(screen.getByLabelText('Who to talk to'))
+  await user.click(screen.getByRole('checkbox', { name: 'Who to talk to' }))
   await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(onSaved).toHaveBeenCalled())
   expect(calls[0].body).toMatchObject({ name: 'Bo', relationship: 'warm', is_primary: true })

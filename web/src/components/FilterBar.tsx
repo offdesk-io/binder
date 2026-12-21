@@ -26,10 +26,10 @@ interface Props {
  * Handled by follow the page's controls and Add new alone goes to the far end. */
 export function FilterBar({ left, find, onFind, noun, findDisabled, owner, onAdd, addDisabled, addTitle }: Props) {
   return (
-    <div className="tn-custom-filterbar flex flex-wrap items-center gap-2">
-      {left && <div className="tn-custom-filterbar-start flex flex-wrap items-center gap-2">{left}</div>}
+    <div data-slot="filterbar" className="flex flex-wrap items-center gap-2">
+      {left && <div data-slot="filterbar-start" className="flex flex-wrap items-center gap-2">{left}</div>}
       {/* Its parts sit in the bar's own row, so on a narrow screen they wrap with the page's controls. */}
-      <div className="tn-custom-filterbar-end contents">
+      <div data-slot="filterbar-end" className="contents">
         <div className="relative min-w-40 flex-1 sm:max-w-64">
           <RiSearchLine aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input type="search" className="pl-8" aria-label={`Filter ${noun}`} placeholder={`Filter ${noun}`}

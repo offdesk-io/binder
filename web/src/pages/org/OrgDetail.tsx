@@ -1,3 +1,4 @@
+import { Facts } from '@/components/ui/facts'
 import { SheetField, SheetFieldRow, SheetFields } from '@/components/ui/sheet-fields'
 import { useSheetTools } from '@/components/ui/sheet-panel'
 import { StepSlider } from '@/components/ui/step-slider'
@@ -22,6 +23,7 @@ import { KIND_LABEL, statusesOf } from '../../lib/kinds'
 import { ownerName } from '../../lib/owners'
 import { sectorLabel } from '../../lib/sectors'
 import { saveErrorText } from '../../lib/forms'
+import { CAPTION, CLUSTER, MAIN_COL, PAGE_TITLE, SIDE_COL, SPLIT, STACK, TOOLBAR } from '../../lib/classes'
 import { useApi } from '../../lib/useApi'
 import { useIsPhone } from '../../lib/useIsPhone'
 import { IntroducedSection } from './IntroducedSection'
@@ -189,7 +191,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   }
 
   const caption = (
-    <p className="tenon-caption tn-custom-faint">
+    <p className={`m-0 ${CAPTION}`}>
       {label(org.kind)} · handled by {ownerName(meta.owners, org.owner_email)}
       {org.introduced_by && <> · Introduced by <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></>}
       {org.website && <> · {siteLink}</>}
@@ -220,11 +222,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           </SheetField>
         </SheetFieldRow>
       ) : (
-        <dl className="tn-custom-facts">
+        <Facts>
           {facts(org, false).map(([k, v]) => (
             <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
           ))}
-        </dl>
+        </Facts>
       )}
     </Section>
   )
@@ -267,9 +269,9 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     )
     return (
       <FrameContext.Provider value="drawer">
-        <div className="tn-stack">
+        <div className={STACK}>
           {toolsSlot === undefined ? (
-            <div className="tn-cluster tn-custom-drawer-tools">{tools}</div>
+            <div className={`${CLUSTER} gap-1.5`}>{tools}</div>
           ) : (
             toolsSlot && createPortal(tools, toolsSlot)
           )}
@@ -332,14 +334,14 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
   return (
     <FrameContext.Provider value="page">
-      <div className="tn-stack">
-        <header className="tn-stack tn-custom-stage" style={{ '--tn-stage': stageColour(org.status).mark } as CSSProperties}>
-          <div className="tn-toolbar">
-            <div className="tn-cluster tn-custom-title">
-              <h1 className="tenon-heading-3">{org.name}</h1>
+      <div className={STACK}>
+        <header className="flex flex-col gap-2 border-l-[3px] pl-3" style={{ borderLeftColor: stageColour(org.status).mark } as CSSProperties}>
+          <div data-slot="page-toolbar" className={TOOLBAR}>
+            <div className={`${CLUSTER} min-w-0`}>
+              <h1 className={PAGE_TITLE}>{org.name}</h1>
               <StatusPicker org={org} aria="Status" onChange={(s) => void changeStatus(s)} disabled={busy} />
             </div>
-            <div className="tn-cluster">
+            <div className={`${CLUSTER} gap-1`}>
               {!phone && <Button size="sm" variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
               {meta.ai && <a data-slot="button" href="#research" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Research</a>}
@@ -351,8 +353,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           {(notice ?? refreshError) && <Alert variant="destructive"><AlertDescription>{notice ?? `Could not refresh this page: ${refreshError}`}</AlertDescription></Alert>}
         </header>
 
-        <div className="tn-grid tn-custom-split">
-          <div className="tn-col-8 tn-stack">
+        <div className={SPLIT}>
+          <div className={MAIN_COL}>
             {isReferrer && <PersonCard org={org} />}
             {overview}
             <IntroducedSection org={org} />
@@ -360,14 +362,14 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={(log) => setForm({ kind: 'past', log })} onAdd={() => setForm({ kind: 'past' })} />
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
-          <div className="tn-col-4 tn-stack">
+          <div className={SIDE_COL}>
             {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
             {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
           </div>
         </div>
 
         {phone && (
-          <div className="tn-custom-bar">
+          <div data-slot="page-bar" className="fixed inset-x-0 bottom-14 z-10 flex gap-2 border-t bg-background px-4 py-2 [&>*]:flex-1">
             <Button variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>
             {primary?.phone && <a data-slot="button" href={`tel:${primary.phone}`} className={buttonVariants({ variant: 'outline' })}>Call</a>}
           </div>

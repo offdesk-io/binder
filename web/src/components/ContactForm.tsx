@@ -2,6 +2,7 @@ import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/comp
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'
@@ -139,7 +140,7 @@ export function ContactForm({ open, orgId, contact, onClose, onSaved, onDeleted 
       <ModalContent size="md" onSubmitKey={() => void save()}>
         <ModalHeader title={base ? `Edit ${base.name}` : 'Add a person'} />
         <ModalBody>
-          <form id="contact-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
+          <form id="contact-form" className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void save() }}>
             {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
             <FormField label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
             <FormField label="Role" value={form.role} onChange={set('role')} />
@@ -161,14 +162,14 @@ export function ContactForm({ open, orgId, contact, onClose, onSaved, onDeleted 
               />
             </FormFieldGroup>
             <FormFieldGroup>
-              <FormFieldLabel as="label" className="tn-custom-check">
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="contact-primary"
                   checked={form.is_primary}
-                  onChange={(e) => setForm((f) => ({ ...f, is_primary: e.target.checked }))}
+                  onCheckedChange={(checked) => setForm((f) => ({ ...f, is_primary: checked }))}
                 />
-                Who to talk to
-              </FormFieldLabel>
+                <FormFieldLabel as="label" htmlFor="contact-primary">Who to talk to</FormFieldLabel>
+              </div>
             </FormFieldGroup>
             <FormField label="Postal address" multiline rows={3} maxLength={1000} value={form.postal_address}
               onChange={set('postal_address')} hint="For the year-end thanks" />
@@ -177,7 +178,7 @@ export function ContactForm({ open, orgId, contact, onClose, onSaved, onDeleted 
         </ModalBody>
         <ModalFooter>
           {base && onDeleted && <ConfirmDelete what="person" onConfirm={() => void remove()} />}
-          <span className="tn-custom-grow" />
+          <span className="flex-1" />
           <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="default" type="submit" form="contact-form" disabled={busy}>Save</Button>
         </ModalFooter>

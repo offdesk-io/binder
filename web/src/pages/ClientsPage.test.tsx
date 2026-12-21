@@ -301,7 +301,7 @@ test('Add new opens the New form as a client, and the filter bar holds every fil
     '/clients',
   )
   await screen.findByRole('link', { name: 'Bolt' })
-  const bar = container.querySelector('.tn-custom-filterbar') as HTMLElement
+  const bar = container.querySelector('[data-slot="filterbar"]') as HTMLElement
   expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent))
     .toEqual(['Status', 'Tag', 'Sort', 'Handled by', 'Add new'])
   await user.click(within(bar).getByRole('button', { name: 'Add new' }))

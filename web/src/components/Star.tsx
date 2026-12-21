@@ -2,7 +2,7 @@
  * label is what a screen reader says. */
 export function Star() {
   return (
-    <span className="tn-custom-star" role="img" aria-label="Key person" title="Key person">
+    <span className="text-amber-500" role="img" aria-label="Key person" title="Key person">
       ★
     </span>
   )

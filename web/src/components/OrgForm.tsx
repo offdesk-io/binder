@@ -308,7 +308,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
       <ModalContent size="md" onSubmitKey={() => void save()}>
         <ModalHeader title={base ? `Edit ${base.name}` : referrer ? 'Add person' : 'New organisation'} />
         <ModalBody>
-          <form id="org-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
+          <form id="org-form" className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void save() }}>
             {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
             {!base && (
               <FormFieldGroup>
@@ -321,7 +321,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
                 <>
                   <PersonName value={form.name} error={nameError} onChange={typeName} onPick={(h) => void copyContact(h)} />
                   {picked && picked.name === form.name && (
-                    <p className="tenon-caption tn-custom-faint tn-custom-also" role="status">Also a contact at {picked.company}</p>
+                    <p className="m-0 text-xs text-muted-foreground" role="status">Also a contact at {picked.company}</p>
                   )}
                 </>
               ) : (
@@ -401,7 +401,7 @@ export function OrgForm({ open, org, preset, onClose, onSaved, onDeleted }: Prop
         </ModalBody>
         <ModalFooter>
           {base && onDeleted && <ConfirmDelete what={base.kind === 'referrer' ? 'person' : 'organisation'} onConfirm={() => void remove()} />}
-          <span className="tn-custom-grow" />
+          <span className="flex-1" />
           <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
           <Button variant="default" type="submit" form="org-form" disabled={busy || picking}>Save</Button>
         </ModalFooter>

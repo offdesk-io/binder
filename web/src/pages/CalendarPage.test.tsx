@@ -65,11 +65,11 @@ test('a row has no background card and no tag, only a dot, the time and the titl
   renderApp(<CalendarPage />, '/calendar')
   const row = await entry('Today Co')
   expect(row).toHaveAttribute('data-slot', 'calendar-row')
-  expect(row.querySelector('.tn-custom-dot')).not.toBeNull()
+  expect(row.querySelector('[data-slot="dot"]')).not.toBeNull()
   expect(row.querySelector('[data-slot="badge"]')).toBeNull()
   expect(row.querySelector('[data-slot=calendar-row-time]')).not.toBeNull()
   // A faded logged item keeps its dot.
-  expect((await entry('Past Co')).querySelector('.tn-custom-dot')).not.toBeNull()
+  expect((await entry('Past Co')).querySelector('[data-slot="dot"]')).not.toBeNull()
 })
 
 test('only an overdue next step says Overdue', async () => {
@@ -223,7 +223,7 @@ test('the bar ends with the filter box, Handled by and Add new, all of them work
   routes()
   const { container } = renderApp(<CalendarPage />, '/calendar')
   await screen.findByText('Past Co')
-  const end = container.querySelector('.tn-custom-filterbar-end') as HTMLElement
+  const end = container.querySelector('[data-slot="filterbar-end"]') as HTMLElement
   expect(within(end).getByRole('searchbox', { name: 'Filter calendar' })).toHaveAttribute('placeholder', 'Filter calendar')
   expect(within(end).getByRole('button', { name: 'Handled by' })).toBeEnabled()
   expect(within(end).getByRole('button', { name: 'Add new' })).toBeEnabled()

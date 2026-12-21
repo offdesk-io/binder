@@ -90,14 +90,14 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen, k
   const Chevron = open ? RiArrowDownSLine : RiArrowRightSLine
   return (
     <TableBody>
-      <TableRow className="tn-custom-stage-head bg-muted/40 hover:bg-muted/40">
+      <TableRow className="bg-muted/40 hover:bg-muted/40">
         <th colSpan={columns} scope="rowgroup" className="p-0 text-left font-normal">
           <button type="button" aria-expanded={open}
             aria-disabled={forceOpen ? 'true' : undefined} data-org-stage={status} data-org-stage-kind={kind} onClick={toggle}
             className="flex w-full cursor-pointer items-center gap-2 px-2 py-2 text-left text-sm font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-disabled:cursor-default">
             <Chevron aria-hidden="true" className="size-4 shrink-0" />
             <ColourDot colour={stageColour(status)} />
-            <span className="tn-custom-stage-name">{label(status)}</span>
+            <span data-slot="stage-name">{label(status)}</span>
             <span className="text-xs font-normal text-muted-foreground tabular-nums" aria-hidden="true">
               {count}{total > 0 && <> · {moneyShort(total)}</>}
             </span>

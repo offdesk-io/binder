@@ -2,6 +2,7 @@ import { RiAddLine } from '@remixicon/react'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
+import { Rows } from '@/components/ui/rows'
 import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
@@ -50,7 +51,7 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
       {org.steps.length === 0 ? (
         <EmptyNote variant="boxed">No next steps.</EmptyNote>
       ) : (
-        <ol className="tn-custom-rows" aria-label="Next steps">
+        <Rows as="ol" aria-label="Next steps">
           {org.steps.map((s, n) => (
             <li key={s.id}>
               <StepEntry
@@ -60,7 +61,7 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
                 time={s.start_time ? timeSpan(s.start_time, s.duration_minutes) : undefined}
                 meta={n === 0 ? 'Next' : 'Planned'}
                 people={s.contact_ids.map((id) => names.get(id)).filter((x): x is string => !!x)}
-                text={s.text || <span className="tn-custom-faint">No words yet</span>}
+                text={s.text || <span className="text-muted-foreground">No words yet</span>}
                 onDone={() => void tick(s)}
                 doneDisabled={busy || !s.text.trim()}
                 doneLabel={`Mark done: ${s.text || 'step'}`}
@@ -69,7 +70,7 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
               />
             </li>
           ))}
-        </ol>
+        </Rows>
       )}
     </Section>
   )

@@ -31,6 +31,9 @@ function caption(task: BenchTask, finished: boolean): string {
   return [task.due && `Due ${day(task.due)}`, task.assignee].filter(Boolean).join(' · ')
 }
 
+/** A short list of lines with bullets. */
+const TIGHT = 'm-0 flex list-disc flex-col gap-1 pl-4 [&>li]:[overflow-wrap:anywhere]'
+
 /** An open task shows its column as a tag. A finished one puts its caption (Done or Cancelled, and the day) in a tag
  * of the column's colour: Done is success, and Cancelled is muted. */
 function TaskLine({ task, finished }: { task: BenchTask; finished: boolean }) {
@@ -38,14 +41,14 @@ function TaskLine({ task, finished }: { task: BenchTask; finished: boolean }) {
   const text = caption(task, finished)
   return (
     <li>
-      <div className="tn-cluster">
-        <a className={task.cancelled ? 'tn-custom-muted' : undefined} href={href} target="_blank" rel="noopener noreferrer">{task.title}</a>
+      <div className="flex flex-wrap items-center gap-2">
+        <a className={task.cancelled ? 'text-muted-foreground' : undefined} href={href} target="_blank" rel="noopener noreferrer">{task.title}</a>
         {!finished && <ToneBadge variant={taskTone(task.state)}>{task.state}</ToneBadge>}
       </div>
       {finished ? (
         <div><ToneBadge variant={taskTone(task.state)}>{text}</ToneBadge></div>
       ) : (
-        text && <div className="tenon-caption tn-custom-faint">{text}</div>
+        text && <div className="text-xs text-muted-foreground">{text}</div>
       )}
     </li>
   )
@@ -79,7 +82,7 @@ export function WorkSection({ orgId, slug, noun = 'organisation', reloadMs = WOR
       ) : !work.data ? (
         <Loading />
       ) : (
-        <div className="tn-stack">
+        <div className="flex flex-col gap-4">
           {error && (
             <Alert variant="warning">
               <AlertTitle>Could not read Bench</AlertTitle>
@@ -90,25 +93,25 @@ export function WorkSection({ orgId, slug, noun = 'organisation', reloadMs = WOR
             </Alert>
           )}
           {tasks.length === 0 && !error && !readAt && (
-            <p className="tn-cluster tenon-body tn-custom-muted">
+            <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <Spinner aria-label="Reading Bench" />
               Reading Bench…
             </p>
           )}
           {tasks.length === 0 && !error && readAt && (
             <EmptyNote>
-              No Bench tasks are tagged with this {noun} yet. Add <code className="tenon-code">[lead:: {slug}]</code> to a task in Bench to link it.
+              No Bench tasks are tagged with this {noun} yet. Add <code className="bg-muted px-1 font-mono text-xs">[lead:: {slug}]</code> to a task in Bench to link it.
             </EmptyNote>
           )}
           {open.length > 0 && (
-            <ul className="tn-custom-tight">
+            <ul className={TIGHT}>
               {open.map((t) => <TaskLine key={t.task_key} task={t} finished={false} />)}
             </ul>
           )}
           {done.length > 0 && (
-            <div className="tn-custom-part">
-              <h3 className="tenon-label tn-custom-muted">Done</h3>
-              <ul className="tn-custom-tight">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h3 className="m-0 text-sm font-medium text-muted-foreground">Done</h3>
+              <ul className={TIGHT}>
                 {done.map((t) => <TaskLine key={t.task_key} task={t} finished />)}
               </ul>
             </div>

@@ -1,6 +1,7 @@
 import { Dropdown, type DropdownOption } from '@/components/ui/dropdown'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Link } from 'react-router-dom'
 import { api, type OrgSort } from '../api/endpoints'
 import type { Org } from '../api/types'
@@ -20,6 +21,7 @@ import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
+import { LINK } from '../lib/classes'
 import { useUrlState, useUrlText } from '../lib/useUrlState'
 
 export interface ListFilters {
@@ -81,7 +83,7 @@ export function ClientsPage() {
   const rows = filterOrgs(all, f).filter((o) => matchesText(o, find))
 
   return (
-    <div className="tn-stack">
+    <div className="flex flex-col gap-4">
       <h1 className="sr-only">Clients</h1>
       <FilterBar
         left={<>
@@ -101,41 +103,37 @@ export function ClientsPage() {
       ) : rows.length === 0 ? (
         <EmptyNote>Nothing matches these filters.</EmptyNote>
       ) : phone ? (
-        <div className="tn-stack">{rows.map((o) => <OrgCard key={o.id} org={o} onOpen={(x) => drawer.open(x.slug)} />)}</div>
+        <div className="flex flex-col gap-3">{rows.map((o) => <OrgCard key={o.id} org={o} onOpen={(x) => drawer.open(x.slug)} />)}</div>
       ) : (
-        <div className="tn-table-wrap">
-          <table className="tn-custom-table">
-            <caption>{rows.length === 1 ? '1 client' : `${rows.length} clients`}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Sector</th>
-                <th scope="col">Status</th>
-                <th scope="col">Handled by</th>
-                <th scope="col">Last contact</th>
-                <th scope="col">Next step</th>
-                <th scope="col" data-numeric>Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((o) => (
-                <tr key={o.id}>
-                  <td>
-                    <Link to={`/o/${o.slug}`} data-org-open={o.slug} onClick={(e) => openInPlace(e, () => drawer.open(o.slug))}>{o.name}</Link>
-                  </td>
-                  <td>
-                    <SectorLabel sector={o.sector} />
-                  </td>
-                  <td><StatusTag status={o.status} /></td>
-                  <td>{ownerName(meta.owners, o.owner_email)}</td>
-                  <td>{ago(o.last_contact)}</td>
-                  <td><NextStep org={o} /></td>
-                  <td data-numeric className="tn-numeric">{money(o.value_estimate)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table>
+          <TableCaption className="sr-only">{rows.length === 1 ? '1 client' : `${rows.length} clients`}</TableCaption>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead scope="col">Name</TableHead>
+              <TableHead scope="col">Sector</TableHead>
+              <TableHead scope="col">Status</TableHead>
+              <TableHead scope="col">Handled by</TableHead>
+              <TableHead scope="col">Last contact</TableHead>
+              <TableHead scope="col">Next step</TableHead>
+              <TableHead scope="col" data-numeric className="text-right">Value</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((o) => (
+              <TableRow key={o.id}>
+                <TableCell className="whitespace-normal">
+                  <Link to={`/o/${o.slug}`} data-org-open={o.slug} className={LINK} onClick={(e) => openInPlace(e, () => drawer.open(o.slug))}>{o.name}</Link>
+                </TableCell>
+                <TableCell><SectorLabel sector={o.sector} /></TableCell>
+                <TableCell><StatusTag status={o.status} /></TableCell>
+                <TableCell>{ownerName(meta.owners, o.owner_email)}</TableCell>
+                <TableCell className="text-muted-foreground">{ago(o.last_contact)}</TableCell>
+                <TableCell className="whitespace-normal"><NextStep org={o} /></TableCell>
+                <TableCell data-numeric className="text-right tabular-nums">{money(o.value_estimate)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
       <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={changed} onDeleted={() => orgs.reload()} />
     </div>

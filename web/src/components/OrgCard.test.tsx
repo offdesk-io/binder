@@ -12,7 +12,7 @@ const acme = org({
 
 test('a card shows sector, name, the summary\'s first line and the chips', () => {
   renderApp(<OrgCard org={acme} />)
-  expect(screen.getByText('Retail')).toHaveClass('tn-custom-sector')
+  expect(screen.getByText('Retail')).toHaveAttribute('data-slot', 'sector')
   expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', '/o/acme')
   expect(screen.getByText('Sells kilns online')).toBeInTheDocument()
   expect(screen.queryByText(/fair in May/)).toBeNull()
@@ -29,13 +29,13 @@ test('the name link carries the slug the drawer hands focus back to', () => {
 
 test('no summary, no summary line', () => {
   renderApp(<OrgCard org={org({ summary: '  ', next_step: 'Send the proposal' })} />)
-  expect(document.querySelector('.tn-custom-muted')).toBeNull()
+  expect(document.querySelector('[data-slot="item-card-summary"]')).toBeNull()
   expect(screen.queryByText('Send the proposal')).toBeNull()
 })
 
 test('no sector, no label', () => {
   renderApp(<OrgCard org={org({ sector: null })} />)
-  expect(document.querySelector('.tn-custom-sector')).toBeNull()
+  expect(document.querySelector('[data-slot="sector"]')).toBeNull()
 })
 
 test('with onOpen, clicking the name opens instead of navigating', async () => {
@@ -137,7 +137,7 @@ test('the avatar takes its initials from the name on the team list, and its tool
 test('the eyebrow names the sector in the muted text colour, with no sector colour of its own', () => {
   renderApp(<OrgCard org={org({ sector: 'healthcare' })} />)
   const eyebrow = screen.getByText('Healthcare')
-  expect(eyebrow).toHaveClass('tn-custom-sector')
+  expect(eyebrow).toHaveAttribute('data-slot', 'sector')
   expect(eyebrow.getAttribute('style')).toBeNull()
 })
 
@@ -164,7 +164,7 @@ test('a referrer card has no eyebrow, and says who they introduced, the last con
   renderApp(<OrgCard org={rita} showStatus={false} />)
   expect(screen.queryByText(/Works at/)).toBeNull()
   expect(screen.getByRole('link', { name: 'Rita Example' })).toBeInTheDocument()
-  expect(screen.getByText('Knows every kiln maker')).toHaveClass('tn-custom-muted', 'tn-custom-clamp')
+  expect(screen.getByText('Knows every kiln maker')).toHaveClass('line-clamp-2')
   expect(screen.queryByText(/Second paragraph/)).toBeNull()
   expect(screen.getByText('2 introduced')).toBeInTheDocument()
   expect(screen.getByText('12 days ago')).toBeInTheDocument()

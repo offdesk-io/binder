@@ -39,13 +39,13 @@ def test_linked_tasks_finds_every_lead_tag(bench_core):
 def test_bucket_tasks_lists_the_leads_with_notes_and_steps(bench_core):
     todo = bench.load_todo(bench_core)
     tasks = bench.bucket_tasks(todo, FIXTURE_BOARD.read_text(), "Leads")
-    assert [t["task_key"] for t in tasks] == ["aa0001", "aa0005", "aa0002", "aa0004", "acme-site"]
+    assert [t["task_key"] for t in tasks] == ["aa0005", "aa0001", "aa0002", "aa0004", "acme-site"]
     follow = tasks[2]
     assert follow["notes"] == ["Wants a quote for the archive tool."]
     assert follow["steps"] == [{"title": "Send the quote", "done": False}]
     assert follow["lead"] == "acme-studio"
-    assert tasks[0]["done"] is True and tasks[0]["state"] == "Done"
-    assert tasks[1]["state"] == "Cancelled"
+    assert tasks[1]["done"] is True and tasks[1]["state"] == "Done"
+    assert tasks[0]["state"] == "Cancelled"
 
 
 def test_file_source_reads_the_file():
@@ -126,15 +126,28 @@ def test_invalid_due_dates_are_none(bench_core):
     assert link["due"] is None
 
 
-def test_a_cancelled_task_is_archived_or_cancelled_and_ticked(bench_core):
+def test_a_cancelled_task_is_ticked_under_cancelled_or_archived(bench_core):
     todo = bench.load_todo(bench_core)
-    text = ("## 1. Leads\n\n### Done\n\n"
-            "- [x] **Archived** [lead:: acme] `done:2026-10-01` `archived:2026-10-03` `id:cc0005`\n"
-            "- [ ] **Cancelled but open** [lead:: acme] `cancelled:2026-10-03` `id:cc0006`\n")
+    text = ("## 1. Leads\n\n### Cancelled\n\n"
+            "- [x] **Dropped** [lead:: acme] `done:2026-10-04` `id:cc0007`\n"
+            "- [ ] **Reopened** [lead:: acme] `id:cc0008`\n\n"
+            "### Done\n\n"
+            "- [x] **Archived** [lead:: acme] `done:2026-10-01` `archived:2026-10-03` `id:cc0005`\n")
     links = {l["task_key"]: l for l in bench.linked_tasks(todo, text)}
     assert links["cc0005"]["state"] == "Cancelled" and links["cc0005"]["cancelled"] is True
     assert links["cc0005"]["done_on"] == "2026-10-03"
-    assert links["cc0006"]["cancelled"] is False and links["cc0006"]["state"] == "Done"
+    assert (links["cc0007"]["state"], links["cc0007"]["cancelled"], links["cc0007"]["done"]) == ("Cancelled", True, False)
+    assert links["cc0007"]["done_on"] == "2026-10-04"
+    # unticked under Cancelled is still open: only a tick cancels
+    assert links["cc0008"]["cancelled"] is False and links["cc0008"]["done"] is False
+
+
+def test_the_retired_cancelled_tag_still_reads_as_cancelled(bench_core):
+    todo = bench.load_todo(bench_core)
+    text = ("## 1. Leads\n\n### Done\n\n"
+            "- [x] **Old style** [lead:: acme] `done:2026-10-20` `cancelled:2026-10-25` `id:cc0009`\n")
+    (link,) = bench.linked_tasks(todo, text)
+    assert (link["state"], link["cancelled"], link["done"], link["done_on"]) == ("Cancelled", True, False, "2026-10-25")
 
 
 @pytest.mark.parametrize("line, expected", [

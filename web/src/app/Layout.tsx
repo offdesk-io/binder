@@ -14,10 +14,10 @@ import { SearchBox } from './SearchBox'
 import { useSession } from './session'
 import { Wordmark } from './Wordmark'
 
-const NAV = [
+const NAV: { to: string; label: string; short?: string; end: boolean }[] = [
   { to: '/', label: 'Overview', end: true },
   { to: '/leads', label: 'Leads', end: false },
-  { to: '/partners', label: 'Partners & referrers', end: false },
+  { to: '/partners', label: 'Partners & referrers', short: 'Partners', end: false },
   { to: '/calendar', label: 'Calendar', end: false },
   { to: '/clients', label: 'Clients', end: false },
   { to: '/people', label: 'People', end: false },
@@ -27,15 +27,15 @@ const NAV = [
 function Nav() {
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 min-h-14 border-t bg-background pb-[env(safe-area-inset-bottom)]">
-      <ul className="m-0 grid list-none auto-cols-auto grid-flow-col gap-1 px-2 py-1.5">
+      <ul className="m-0 grid list-none grid-cols-6 gap-0.5 px-1 py-1.5">
         {NAV.map((n) => (
           <li key={n.to}>
             <NavLink
               to={n.to}
               end={n.end}
-              className="flex min-h-11 items-center justify-center px-1 text-center text-sm leading-tight font-medium text-muted-foreground no-underline hover:no-underline aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+              className="flex min-h-11 items-center justify-center px-0.5 text-center text-xs leading-tight font-medium text-muted-foreground no-underline hover:no-underline aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
             >
-              {n.label}
+              {n.short ? <><span aria-hidden="true">{n.short}</span><span className="sr-only">{n.label}</span></> : n.label}
             </NavLink>
           </li>
         ))}

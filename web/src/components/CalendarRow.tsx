@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
 import { typeColour } from '../lib/colour'
 import { ColourDot } from './ColourTag'
@@ -41,7 +42,7 @@ export function CalendarRow({ type, time, title, text, overdue, past, onDone, do
       title={text ? `${title}: ${text}` : title}
     >
       {onDone && (
-        <input type="checkbox" className="relative z-1 m-0 cursor-pointer" checked={false} aria-label={doneLabel ?? 'Mark done'} onChange={onDone} />
+        <Checkbox className="relative z-1 size-3.5 cursor-pointer" checked={false} aria-label={doneLabel ?? 'Mark done'} onCheckedChange={() => onDone()} />
       )}
       <ColourDot colour={typeColour(type ?? '')} />
       {time && <span data-slot="calendar-row-time" className="[font:inherit]">{time}</span>}

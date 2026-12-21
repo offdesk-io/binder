@@ -260,8 +260,9 @@ test('on a phone, rows are two-line items under the same stages, with no stage s
   const cells = within(row).getAllByRole('cell')
   expect(cells).toHaveLength(1)
   expect(cells[0].children).toHaveLength(2)
-  expect(cells[0].children[0]).toHaveTextContent('Acme Retail')
-  expect(Array.from(cells[0].children[1].children).map((c) => c.textContent)).toEqual(['Sells kilns', '€12,000', 'Rui'])
+  expect(cells[0].children[0]).toHaveTextContent('Acme')
+  // The sector sits with the figures on the second line, so it never runs into the name.
+  expect(Array.from(cells[0].children[1].children).map((c) => c.textContent)).toEqual(['Sells kilns', 'Retail', '€12,000', 'Rui'])
   expect(screen.queryAllByRole('columnheader')).toHaveLength(0)
   expect(screen.getByRole('button', { name: /^Lead/ })).toBeInTheDocument()
   expect(screen.queryByRole('radiogroup', { name: 'Stage' })).toBeNull()

@@ -439,7 +439,7 @@ function Board<T>({
       ref={root}
       data-slot="board"
       className={cn(
-        'flex min-h-[calc(100dvh-9rem)] items-stretch gap-3 overflow-x-auto pb-2 max-md:snap-x max-md:snap-mandatory max-md:overscroll-x-contain',
+        'flex min-h-[calc(100dvh-10rem)] items-stretch gap-3 overflow-x-auto pb-2 max-md:snap-x max-md:snap-mandatory max-md:overscroll-x-contain',
         className,
       )}
       {...rest}

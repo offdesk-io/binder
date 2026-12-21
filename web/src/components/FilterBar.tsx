@@ -27,10 +27,10 @@ interface Props {
 export function FilterBar({ left, find, onFind, noun, findDisabled, owner, onAdd, addDisabled, addTitle }: Props) {
   return (
     <div data-slot="filterbar" className="flex flex-wrap items-center gap-2">
-      {left && <div data-slot="filterbar-start" className="flex flex-wrap items-center gap-2">{left}</div>}
+      {left && <div data-slot="filterbar-start" className="flex flex-wrap items-center gap-2 max-md:w-full">{left}</div>}
       {/* Its parts sit in the bar's own row, so on a narrow screen they wrap with the page's controls. */}
       <div data-slot="filterbar-end" className="contents">
-        <div className="relative min-w-40 flex-1 sm:max-w-64">
+        <div className="relative min-w-40 flex-1 max-md:basis-full sm:max-w-64">
           <RiSearchLine aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input type="search" className="pl-8" aria-label={`Filter ${noun}`} placeholder={`Filter ${noun}`}
             value={find} onChange={(e) => onFind(e.target.value)} disabled={findDisabled} />

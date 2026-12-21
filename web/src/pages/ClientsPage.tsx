@@ -87,11 +87,11 @@ export function ClientsPage() {
       <h1 className="sr-only">Clients</h1>
       <FilterBar
         left={<>
-          <Dropdown className="w-auto min-w-[9rem]" aria-label="Status" value={f.status} onChange={setStatus}
+          <Dropdown className="w-auto min-w-[9rem] max-md:min-w-0 max-md:flex-[1.5]" aria-label="Status" value={f.status} onChange={setStatus}
             options={[{ value: '', label: 'Any status' }, ...statuses.map((s) => ({ value: s, label: label(s) }))]} />
-          <Dropdown className="w-auto min-w-[9rem]" aria-label="Tag" value={f.tag} onChange={setTag}
+          <Dropdown className="w-auto min-w-[9rem] max-md:min-w-0 max-md:flex-1" aria-label="Tag" value={f.tag} onChange={setTag}
             options={options(all.flatMap((o) => o.tags), 'Any tag')} />
-          <Dropdown className="w-auto min-w-[9rem]" aria-label="Sort" value={sort} onChange={setSort} options={SORTS} />
+          <Dropdown className="w-auto min-w-[9rem] max-md:min-w-0 max-md:flex-1" aria-label="Sort" value={sort} onChange={setSort} options={SORTS} />
         </>}
         find={find} onFind={setFind} noun="organisations"
         owner={{ value: f.owner, onChange: setOwner, options: ownerOptions(all, me.email, f.owner, meta.owners) }}

@@ -113,8 +113,9 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen, k
           phone ? (
             <TableRow key={o.id}>
               <TableCell className="whitespace-normal">
-                <div className="flex flex-wrap items-baseline gap-x-2">{name(o)} <span className="text-muted-foreground">{o.works_at}</span></div>
+                <div>{name(o)}</div>
                 {sub(null, [
+                  o.works_at,
                   o.introduced.length > 0 && `${o.introduced.length} introduced`,
                   o.next_step && <NextStep org={o} />,
                   ownerName(owners, o.owner_email),
@@ -135,10 +136,10 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen, k
         ) : phone ? (
           <TableRow key={o.id}>
             <TableCell className="whitespace-normal">
-              <div className="flex flex-wrap items-baseline gap-x-2">{name(o)} <SectorLabel sector={o.sector} /></div>
+              <div>{name(o)}</div>
               {sub(
                 firstLine(o.summary) && <span className="w-full truncate">{firstLine(o.summary)}</span>,
-                [o.value_estimate != null && money(o.value_estimate), ownerName(owners, o.owner_email)],
+                [o.sector?.trim() && <SectorLabel sector={o.sector} />, o.value_estimate != null && money(o.value_estimate), ownerName(owners, o.owner_email)],
               )}
             </TableCell>
           </TableRow>

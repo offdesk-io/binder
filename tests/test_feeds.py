@@ -375,6 +375,8 @@ def test_upcoming_steps_run_overdue_first_then_soonest_then_undated(client):
     assert [s["text"] for s in out] == ["past", "soon", "later", "undated"]
     assert out[0]["org_name"] == "Beta" and out[0]["org_slug"] == b["slug"] and out[0]["overdue"] is True
     assert [s["overdue"] for s in out[1:]] == [False, False, False]
+    # the tick on the Overview sends this back, as the done route requires it
+    assert all(s["updated_at"] for s in out)
 
 
 def test_upcoming_steps_stop_at_the_limit_and_the_route_defaults_to_ten(client):

@@ -88,6 +88,14 @@ def test_export_of_an_unknown_email_is_empty(app, records):
         "email": "nobody@example.com", "contacts": [], "interactions": [], "research": []}
 
 
+def test_erase_clears_the_preferred_language(app, records):
+    c, _ = app
+    bo = records["bo"]
+    c.patch("/api/contacts/%d" % bo["id"], json={"preferred_language": "pt", "updated_at": bo["updated_at"]})
+    assert c.post("/api/subject/erase", json={"email": "bo@example.com", "confirm": True}).status_code == 200
+    assert c.get("/api/contacts/%d" % bo["id"]).json()["preferred_language"] is None
+
+
 def test_erase_removes_personal_fields_and_interaction_text_and_leaves_a_line(app, records):
     c, db = app
     r = c.post("/api/subject/erase", json={"email": "bo@example.com", "confirm": True})
@@ -125,7 +133,8 @@ def test_erase_removes_personal_fields_and_interaction_text_and_leaves_a_line(ap
     finally:
         conn.close()
     assert line["by"] == "ana@example.com" and line["at"] and (line["contacts"], line["interactions"]) == (2, 1)
-    text = repr(line).lower()
+    # the time is left out: its digits can hold "900" by chance
+    text = repr({k: v for k, v in line.items() if k != "at"}).lower()
     for erased_text in ("bo@example.com", "bo example", "budget", "900", "example street"):
         assert erased_text not in text
 

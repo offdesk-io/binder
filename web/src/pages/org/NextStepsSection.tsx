@@ -20,7 +20,7 @@ interface Props {
 }
 
 /** The record's next steps, the next one first, above the Timeline. A tick logs a step into the history and the next
- * one comes up; Edit opens it in the form and Add opens the form on a new one. */
+ * one comes up; Drop deletes a step after a second click, Edit opens it in the form and Add opens the form on a new one. */
 export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged }: Props) {
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -35,6 +35,21 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
     } catch (e) {
       // A 409 means the step changed since the record loaded: the reload shows it as it is now.
       if (!(e instanceof ApiError && e.status === 409)) setError(saveErrorText(e))
+    } finally {
+      setBusy(false)
+      onChanged()
+    }
+  }
+
+  async function drop(s: Step) {
+    if (busy) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      await api.deleteStep(s.id)
+    } catch (e) {
+      // A step already gone (404) needs no message: the reload shows the list as it is now.
+      if (!(e instanceof ApiError && e.status === 404)) setError(saveErrorText(e))
     } finally {
       setBusy(false)
       onChanged()
@@ -63,6 +78,8 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
                 doneLabel={`Mark done: ${s.text || 'step'}`}
                 onEdit={() => onEdit(s)}
                 editLabel={`Edit step: ${s.text || 'step'}`}
+                onDrop={() => void drop(s)}
+                dropLabel={s.text || 'step'}
               />
             </li>
           ))}

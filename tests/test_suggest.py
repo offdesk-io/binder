@@ -133,7 +133,7 @@ def test_a_run_with_nobody_to_write_for_never_builds_or_calls_the_ai(client):
 
 def test_a_run_writes_a_draft_per_pick_for_the_right_contact_and_logs_its_usage(client):
     o = _lead(client, "Quiet")
-    bo = client.post("/api/orgs/%d/contacts" % o["id"], json={"name": "Bo Silva", "is_primary": True, "preferred_channel": "whatsapp"}).json()
+    bo = client.post("/api/orgs/%d/contacts" % o["id"], json={"name": "Bo Silva", "is_primary": True, "preferred_channel": "whatsapp", "preferred_language": "pt"}).json()
     conn = _conn(client)
     _age(conn, o["id"])
     ai = FakeAI()
@@ -144,6 +144,7 @@ def test_a_run_writes_a_draft_per_pick_for_the_right_contact_and_logs_its_usage(
         "Hi Bo, any news on Quiet?", "whatsapp", bo["id"], True, "open", "binder-suggest")
     sent = ai.calls[0][1]
     assert sent["organisation"]["name"] == "Quiet" and sent["contacts"][0]["preferred_channel"] == "whatsapp"
+    assert sent["contacts"][0]["preferred_language"] == "pt"
     assert "Nothing has been logged" in sent["why"]
     row = conn.execute("SELECT picked, written, model, input_tokens, output_tokens, by_email, error FROM suggest_runs").fetchone()
     assert tuple(row) == (1, 1, "fake", 100, 20, "binder-suggest", None)

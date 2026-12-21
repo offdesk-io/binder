@@ -30,6 +30,7 @@ def meta(request: Request):
         "step_types": list(statuses.STEP_TYPES),
         "relationships": list(statuses.RELATIONSHIPS),
         "channels": list(statuses.CHANNELS),
+        "languages": list(statuses.LANGUAGES),
         "sectors": list(statuses.SECTORS),
         "owners": [{"email": e, "name": n} for e, n in request.app.state.settings.owners],
         "ai": request.app.state.ai is not None,

@@ -166,9 +166,15 @@ def _date(todo: ModuleType, value: str) -> Optional[str]:
     return d.isoformat() if d else None
 
 
+# Bench's CANCELLED_HEADING: a task decided against is a ticked task under this column. Older Bench cores marked it
+# with a `cancelled:` tag instead, which newer ones move under this column when they read the board.
+CANCELLED_COLUMN = "Cancelled"
+
+
 def _cancelled(task: Any) -> bool:
-    """A ticked task that was cancelled or archived: Bench's counts_as_finished says it is not finished."""
-    return bool(task.done and (task.cancelled or task.archived))
+    """A ticked task that was cancelled or archived: Bench's counts_as_finished says it is not finished. Cancelled is
+    the Cancelled column, or the `cancelled:` tag an older Bench core still leaves on the task."""
+    return bool(task.done and (task.column == CANCELLED_COLUMN or task.cancelled or task.archived))
 
 
 def _finished_on(todo: ModuleType, task: Any) -> Optional[str]:

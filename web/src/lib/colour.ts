@@ -2,51 +2,49 @@ import type { BadgeChart, BadgeTone } from '@/components/ui/tone-badge'
 import { todayIso } from './format'
 
 /**
- * What colour means in Binder, in one place. Every colour is a ToneBadge tone or a Tenon semantic token:
- * a `tone` (status colour), a `chart` (one categorical colour per stage or type), or the token that paints
- * a mark such as a dot or a card's stripe. The text label always stays beside the colour.
+ * What colour means in Binder, in one place. Every colour is a ToneBadge `tone` (status colour) or `chart` (one
+ * categorical colour per stage or type), plus the variable that paints a mark such as a dot or a card's stripe:
+ * `--stage-*` for a stage, a Tenon token for anything else. The text label always stays beside the colour.
  */
 export interface Colour {
   tone?: BadgeTone
   chart?: BadgeChart
-  /** A Tenon token for a mark that is only a colour: a dot, a stripe, a status rule. */
+  /** The variable for a mark that is only a colour: a dot, a stripe, a status rule. */
   mark: string
 }
 
 const chart = (n: BadgeChart): Colour => ({ chart: n, mark: `var(--tenon-chart-${n})` })
-const tone = (t: BadgeTone, mark: string): Colour => ({ tone: t, mark })
+const tone = (t: BadgeTone, mark = ''): Colour => ({ tone: t, mark })
 const NEUTRAL = tone('neutral', 'var(--tenon-text-faint)')
+
+/** A stage's mark is its live `--stage-*` variable from index.css, the colour the board's column line and the card
+ * stripes use, so every dot, line and stripe for one stage is the same colour. Its badge keeps a tone or chart. */
+const stage = (status: string, badge: Colour): Colour => ({ ...badge, mark: `var(--stage-${status})` })
 
 /**
  * The pipeline stages and client statuses. The early and progressing stages are cool to warm categorical
  * colours; won and active are success, lost is error, paused is warning, and parked, dropped and past stay neutral.
  */
-export const STAGE: Record<string, Colour> = {
+export const STAGE: Record<string, Colour> = Object.fromEntries(Object.entries({
   lead: chart(10),
   contacted: chart(1),
   in_conversation: chart(5),
   proposal_sent: chart(7),
-  won: tone('success', 'var(--tenon-text-success)'),
-  active: tone('success', 'var(--tenon-text-success)'),
-  lost: tone('error', 'var(--tenon-text-error)'),
-  paused: tone('warning', 'var(--tenon-text-warning)'),
+  won: tone('success'),
+  active: tone('success'),
+  lost: tone('error'),
+  paused: tone('warning'),
   parked: NEUTRAL,
   dropped: NEUTRAL,
   past: NEUTRAL,
   identified: chart(2),
   in_talks: chart(4),
   terms_sent: chart(9),
-}
+}).map(([s, c]) => [s, stage(s, c)]))
 
-/** The card stripe's step, 1 to 8, per stage: neutral, red, orange, yellow, green, then three greys for parked, lost, dropped. */
-const STRIPE_STEP: Record<string, number> = {
-  lead: 1, contacted: 2, in_conversation: 3, proposal_sent: 4, won: 5, parked: 6, lost: 7, dropped: 8,
-  identified: 1, in_talks: 3, terms_sent: 4, active: 5, paused: 6, past: 8,
-}
-
-/** The stripe colour for a stage, a `--binder-stripe-N` variable defined in styles.css. An unknown status is step 1. */
+/** The stripe colour for a stage: its `--stage-*` variable. An unknown status takes Lead's. */
 export function stripeColour(status: string): string {
-  return `var(--binder-stripe-${STRIPE_STEP[status] ?? 1})`
+  return status in STAGE ? STAGE[status].mark : 'var(--stage-lead)'
 }
 
 /** A stage's colour. A status the map does not know is neutral, as it is on the board. */

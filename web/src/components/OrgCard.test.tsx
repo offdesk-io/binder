@@ -142,10 +142,10 @@ test('the eyebrow names the sector in the muted text colour, with no sector colo
 })
 
 test('the stripe takes its colour from the stage', () => {
-  const steps = { lead: 1, proposal_sent: 4, won: 5, lost: 7, mystery: 1 }
-  for (const [status, step] of Object.entries(steps)) {
+  const stripes = { lead: 'lead', proposal_sent: 'proposal_sent', won: 'won', lost: 'lost', mystery: 'lead' }
+  for (const [status, stage] of Object.entries(stripes)) {
     const { container, unmount } = renderApp(<OrgCard org={org({ status })} />)
-    expect(container.querySelector('[data-slot="item-card"]')).toHaveStyle({ '--tenon-card-accent': `var(--binder-stripe-${step})` })
+    expect(container.querySelector('[data-slot="item-card"]')).toHaveStyle({ '--tenon-card-accent': `var(--stage-${stage})` })
     unmount()
   }
 })
@@ -170,7 +170,7 @@ test('a referrer card has no eyebrow, and says who they introduced, the last con
   expect(screen.getByText('12 days ago')).toBeInTheDocument()
   expect(screen.getByText('R')).toHaveAttribute('title', expect.stringContaining('Handled by Rui'))
   expect(screen.queryByText(/Healthcare|€|example\.com/)).toBeNull()
-  expect(document.querySelector('[data-slot="item-card"]')!.getAttribute('style')).toContain('var(--binder-stripe-1)')
+  expect(document.querySelector('[data-slot="item-card"]')!.getAttribute('style')).toContain('var(--stage-identified)')
 })
 
 test('a referrer with no workplace, introductions or contact leaves each out', () => {

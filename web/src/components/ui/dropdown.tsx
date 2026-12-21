@@ -78,8 +78,9 @@ function Dropdown<V extends string = string>({
           // The menu opens on Up as well as Down.
           onKeyDown={(e) => { if (e.key === 'ArrowUp' && !open) { e.preventDefault(); setOpen(true) } }}
           className={cn(
-            'group/dropdown flex h-8 w-full items-center gap-2 rounded-2xl border border-border bg-background px-2.5 text-left text-sm whitespace-nowrap outline-none',
-            'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30',
+            // The preview's Select trigger: a filled field with no border until focused.
+            'group/dropdown flex h-8 w-full items-center gap-1.5 rounded-2xl border border-transparent bg-input/50 px-3 text-left text-sm whitespace-nowrap transition-[color,box-shadow] duration-200 outline-none',
+            'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50',
           )}
         >
           {current?.icon}

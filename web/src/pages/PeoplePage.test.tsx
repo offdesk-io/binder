@@ -37,7 +37,7 @@ test('People lists the key people, and the view switch reads People and Thanks',
   expect(view.getByRole('radio', { name: 'People' })).toHaveAttribute('aria-checked', 'true')
   expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Handled by' })).toBeEnabled()
-  expect(screen.getByRole('button', { name: '+ Add new' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Add new' })).toBeEnabled()
   expect(calls.map((c) => c.key)).not.toContain('GET /api/orgs?kind=people')
 })
 
@@ -96,7 +96,7 @@ test('Thanks shows this year, offers the two before, and the choice of view is r
   expect(localStorage.getItem('binder.pipeline.view')).toBeNull()
 })
 
-test('+ Add new opens the New form on a referrer, and the new one opens in the drawer and joins the list', async () => {
+test('Add new opens the New form on a referrer, and the new one opens in the drawer and joins the list', async () => {
   const user = userEvent.setup()
   const made = org({ id: 15, name: 'Zed', slug: 'zed', kind: 'referrer', status: 'identified' })
   const zed = keyPerson({ id: 20, name: 'Zed', org_name: 'Zed', org_slug: 'zed', referrer: { id: 15, slug: 'zed', name: 'Zed', status: 'identified' } })
@@ -122,7 +122,7 @@ test('+ Add new opens the New form on a referrer, and the new one opens in the d
     '/people',
   )
   await screen.findByRole('link', { name: 'Marta Example' })
-  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   const form = within(screen.getByRole('dialog'))
   expect(form.getByRole('radio', { name: 'Person' })).toHaveAttribute('aria-checked', 'true')
   await user.type(form.getByLabelText(/^Name/), 'Zed')

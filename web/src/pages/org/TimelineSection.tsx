@@ -1,3 +1,4 @@
+import { RiAddLine } from '@remixicon/react'
 import { Button } from '@/components/ui/button'
 import { ToneBadge } from '@/components/ui/tone-badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -41,7 +42,7 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
     <Section
       id="timeline"
       title="Timeline"
-      action={onAdd && <Button size="sm" variant="default" onClick={onAdd} aria-label="Add past step">Add</Button>}
+      action={onAdd && <Button size="sm" variant="secondary" onClick={onAdd} aria-label="Add past step"><RiAddLine data-icon="inline-start" />Add</Button>}
     >
       {items.error ? (
         <Alert variant="destructive"><AlertDescription>{items.error.message}</AlertDescription></Alert>

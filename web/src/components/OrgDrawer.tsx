@@ -35,7 +35,7 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
       && (!el.dataset.orgStageKind || el.dataset.orgStageKind === org.data?.kind)) ??
     document.getElementById('main')
   return (
-    <SheetPanel open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">
+    <SheetPanel open title={title} onClose={onClose} returnFocus={returnFocus} resizable defaultWidth={512} storageKey="binder-drawer-width">
       {org.error && !org.data ? (
         <div className="tn-stack">
           <Alert variant="destructive"><AlertTitle>Could not open this record</AlertTitle><AlertDescription>{org.error.message}</AlertDescription></Alert>

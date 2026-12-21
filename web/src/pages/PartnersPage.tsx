@@ -22,7 +22,7 @@ import { usePathChoice, useUrlState, useUrlText } from '../lib/useUrlState'
 import { PARTNERS_KIND, PARTNERS_VIEW_KEY, VIEW_WAS, VIEWS, type View } from '../lib/views'
 import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
-import { COMPANY_HEADS, REFERRER_HEADS, TableHead } from './pipeline/TableHead'
+import { COMPANY_HEADS, REFERRER_HEADS, StageTable } from './pipeline/TableHead'
 
 const WORDS: Record<IntroducerKind, { title: string; noun: string; one: string }> = {
   partner: { title: 'Partners', noun: 'partners', one: 'partner' },
@@ -145,15 +145,12 @@ export function PartnersPage() {
                 onOpen={(o) => drawer.open(o.slug)} onMove={g.move}
                 onAdd={(status) => add({ kind: g.kind, status })} />
             ) : (
-              <div className="tn-table-wrap">
-                <table className="tn-custom-table tn-custom-pipeline-table" aria-label={`${title} by stage`}>
-                  {!phone && <TableHead heads={heads} />}
-                  {byStage.map((s) => (
-                    <StageGroup key={s.status} kind={g.kind} stage={s} phone={phone} columns={phone ? 1 : heads.length}
-                      forceOpen={!!find.trim()} onOpen={(o) => drawer.open(o.slug)} />
-                  ))}
-                </table>
-              </div>
+              <StageTable label={`${title} by stage`} heads={phone ? undefined : heads}>
+                {byStage.map((s) => (
+                  <StageGroup key={s.status} kind={g.kind} stage={s} phone={phone} columns={phone ? 1 : heads.length}
+                    forceOpen={!!find.trim()} onOpen={(o) => drawer.open(o.slug)} />
+                ))}
+              </StageTable>
             )}
           </section>
         )

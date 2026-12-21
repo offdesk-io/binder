@@ -65,3 +65,24 @@ test('selectOnNarrow adds a native select with the same name and value', async (
   await user.selectOptions(select, 'High')
   expect(onChange).toHaveBeenCalledWith('high')
 })
+
+test('names never break inside a word: from five stops they alternate between two rows, each cut short with its name as a title', () => {
+  const eight = ['Lead', 'Contacted', 'In conversation', 'Proposal sent', 'Won', 'Lost', 'Parked', 'Dropped'].map((label) => ({ value: label, label }))
+  const { container, unmount } = render(<StepSlider aria-label="Stage" steps={eight} value="Lead" onChange={() => {}} />)
+  const stops = Array.from(container.querySelectorAll<HTMLElement>('[data-slot=step-slider-stop]'))
+  expect(stops.map((s) => s.title)).toEqual(eight.map((s) => s.label))
+  for (const [i, s] of stops.entries()) {
+    expect(s.className).not.toMatch(/break-word|break-all|anywhere/)
+    expect(s).toHaveClass('truncate', i % 2 ? 'top-[1.15rem]' : 'top-0')
+  }
+  // A middle name has the room of two stops, an end name of one.
+  expect(stops[3].style.maxWidth).toBe(`${(200 / 7).toFixed(3)}%`)
+  expect(stops[7].style.maxWidth).toBe(`${(100 / 7).toFixed(3)}%`)
+  unmount()
+
+  const { container: few } = render(<StepSlider aria-label="Kind" steps={STEPS} value="low" onChange={() => {}} />)
+  for (const s of few.querySelectorAll<HTMLElement>('[data-slot=step-slider-stop]')) {
+    expect(s).toHaveClass('top-0', '[word-break:keep-all]')
+    expect(s).not.toHaveClass('truncate')
+  }
+})

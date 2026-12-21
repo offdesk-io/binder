@@ -16,11 +16,13 @@ const COLUMNS = [
   { key: 'won', label: 'Won', empty: 'No clients won yet', muted: true },
 ]
 
-function Harness({ onMove, onOpen }: { onMove?: (m: BoardMove<Item>) => boolean | void | Promise<boolean | void>; onOpen?: (i: Item) => void }) {
+function Harness({ onMove, onOpen, foldable }: { onMove?: (m: BoardMove<Item>) => boolean | void | Promise<boolean | void>; onOpen?: (i: Item) => void; foldable?: boolean }) {
   const [items, setItems] = useState(START)
   return (
     <Board
       aria-label="Board"
+      foldable={foldable}
+      foldKey={foldable ? 'test.fold' : undefined}
       columns={COLUMNS}
       items={items}
       getKey={(i) => i.id}
@@ -163,4 +165,47 @@ test('a promise holds the card where it was dropped, faded, and a no puts it bac
   await act(async () => { answer(false) })
   expect(within(column('Lead')).getByRole('link', { name: 'Acme' })).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('1 went back to Lead.')
+})
+
+test('a foldable column folds to a rail that keeps its name and count, takes a drop, and is remembered', async () => {
+  const user = userEvent.setup()
+  localStorage.clear()
+  const onMove = vi.fn()
+  const first = render(<Harness foldable onMove={onMove} />)
+  await user.click(screen.getByRole('button', { name: 'Collapse column Contacted' }))
+  expect(column('Contacted')).toHaveAttribute('data-folded')
+  expect(within(column('Contacted')).queryByRole('link', { name: 'Cobalt' })).toBeNull()
+  expect(within(column('Contacted')).getByText('1')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Expand column Contacted' })).toHaveFocus()
+  fireEvent.dragStart(card('Acme'), { dataTransfer: dt() })
+  fireEvent.dragOver(body('Contacted'), { dataTransfer: dt() })
+  expect(column('Contacted')).toHaveAttribute('data-drop', 'accept')
+  fireEvent.drop(body('Contacted'), { dataTransfer: dt() })
+  expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ key: '1', to: 'contacted', via: 'drag' }))
+  first.unmount()
+  render(<Harness foldable />)
+  expect(column('Contacted')).toHaveAttribute('data-folded')
+  await user.click(screen.getByRole('button', { name: 'Expand column Contacted' }))
+  expect(within(column('Contacted')).getByRole('link', { name: 'Cobalt' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Collapse column Contacted' })).toHaveFocus()
+  expect(localStorage.getItem('test.fold.contacted')).toBeNull()
+})
+
+test('a card carried from the keyboard opens a folded column while it is over it', async () => {
+  const user = userEvent.setup()
+  localStorage.clear()
+  render(<Harness foldable />)
+  await user.click(screen.getByRole('button', { name: 'Collapse column Contacted' }))
+  card('Acme').focus()
+  await user.keyboard(' {ArrowRight}')
+  expect(column('Contacted')).not.toHaveAttribute('data-folded')
+  expect(card('Acme')).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(column('Contacted')).toHaveAttribute('data-folded')
+  localStorage.clear()
+})
+
+test('without foldable, columns have no fold button', () => {
+  render(<Harness />)
+  expect(screen.queryByRole('button', { name: /Collapse column/ })).toBeNull()
 })

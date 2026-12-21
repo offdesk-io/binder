@@ -119,7 +119,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     </>
   )
   const siteHref = safeHref(org.website)
-  const empty = <span className="tn-custom-faint">—</span>
+  const empty = <span className="text-muted-foreground">—</span>
   const siteLink = siteHref ? <a href={siteHref} target="_blank" rel="noreferrer">{org.website}</a> : org.website
   const primary = contacts.data?.find((c) => c.is_primary)
   const isReferrer = org.kind === 'referrer'
@@ -197,32 +197,35 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     </p>
   )
 
+  const summary = org.summary
+    ? <p className="m-0 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{org.summary}</p>
+    : <EmptyNote>No summary yet.</EmptyNote>
+  // In the drawer every fact is a small labelled field, two to a row, the figures first. The fields that are always
+  // there show a dash when empty; the rest show only when set.
   const overview = (
     <Section id="overview" title="Overview">
-      {frame === 'drawer' && (
-        <>
-          <SheetFieldRow>
-            <SheetField label="Type">{label(org.kind)}</SheetField>
-            <SheetField label="Handled by">{ownerName(meta.owners, org.owner_email)}</SheetField>
-          </SheetFieldRow>
-          <SheetFieldRow>
-            <SheetField label="Website">{siteLink || empty}</SheetField>
-            <SheetField label="Phone">{orgPhone || empty}</SheetField>
-          </SheetFieldRow>
-          <SheetFieldRow>
-            <SheetField label="Introduced by">
-              {org.introduced_by ? <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link> : empty}
-            </SheetField>
-            <SheetField label="Tags">{org.tags.length ? org.tags.map((t) => <ToneBadge key={t}>{t}</ToneBadge>) : empty}</SheetField>
-          </SheetFieldRow>
-        </>
+      {summary}
+      {frame === 'drawer' ? (
+        <SheetFieldRow>
+          {facts(org, true).map(([k, v]) => <SheetField key={k} label={k}>{v}</SheetField>)}
+          <SheetField label="Type">{label(org.kind)}</SheetField>
+          <SheetField label="Handled by">{ownerName(meta.owners, org.owner_email)}</SheetField>
+          <SheetField label="Website">{siteLink || empty}</SheetField>
+          <SheetField label="Phone">{orgPhone || empty}</SheetField>
+          <SheetField label="Introduced by">
+            {org.introduced_by ? <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link> : empty}
+          </SheetField>
+          <SheetField label="Tags">
+            {org.tags.length ? <span className="flex flex-wrap gap-1">{org.tags.map((t) => <ToneBadge key={t}>{t}</ToneBadge>)}</span> : empty}
+          </SheetField>
+        </SheetFieldRow>
+      ) : (
+        <dl className="tn-custom-facts">
+          {facts(org, false).map(([k, v]) => (
+            <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
+          ))}
+        </dl>
       )}
-      {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <EmptyNote>No summary yet.</EmptyNote>}
-      <dl className="tn-custom-facts">
-        {facts(org, frame === 'drawer').map(([k, v]) => (
-          <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
-        ))}
-      </dl>
     </Section>
   )
 

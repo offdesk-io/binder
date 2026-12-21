@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { RiArrowDownSLine, RiArrowRightSLine } from '@remixicon/react'
+import { useState, type ReactNode } from 'react'
+import { TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/session'
 import type { Org } from '../../api/types'
 import { ColourDot } from '../../components/ColourTag'
 import { NextStep } from '../../components/OrgCard'
+import { OwnerAvatar } from '../../components/OwnerAvatar'
 import { SectorLabel } from '../../components/SectorLabel'
 import { stageColour } from '../../lib/colour'
 import { ago, firstLine, label, money, moneyShort } from '../../lib/format'
@@ -65,18 +68,37 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen, k
   const count = orgs.length
   const noun = kind ?? 'organisation'
   const name = (o: Org) => (
-    <Link to={`/o/${o.slug}`} data-org-open={o.slug} onClick={(e) => openInPlace(e, () => onOpen(o))}>{o.name}</Link>
+    <Link to={`/o/${o.slug}`} data-org-open={o.slug} onClick={(e) => openInPlace(e, () => onOpen(o))}
+      className="font-medium text-foreground underline-offset-4 hover:text-foreground hover:underline">{o.name}</Link>
   )
+  const owner = (o: Org) => (
+    <span className="flex items-center gap-2"><OwnerAvatar email={o.owner_email} />{ownerName(owners, o.owner_email)}</span>
+  )
+  // On a phone each organisation is one cell: its name (and sector or workplace), then the rest small and muted. A
+  // line of text (the summary) takes a line of its own, cut short; the short parts after it share one, a dot between.
+  const sub = (lead: ReactNode, parts: ReactNode[]) => {
+    const shown = parts.filter(Boolean)
+    return (
+      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+        {lead}
+        {shown.map((p, i) => (
+          <span key={i} className={i > 0 ? "before:mr-1.5 before:content-['·']" : undefined}>{p}</span>
+        ))}
+      </div>
+    )
+  }
+  const Chevron = open ? RiArrowDownSLine : RiArrowRightSLine
   return (
-    <tbody>
-      <tr className="tn-custom-stage-head">
-        <th colSpan={columns} scope="rowgroup">
-          <button type="button" className="tn-custom-stage-toggle" aria-expanded={open}
-            aria-disabled={forceOpen ? 'true' : undefined} data-org-stage={status} data-org-stage-kind={kind} onClick={toggle}>
-            <span className="tn-custom-stage-chevron" aria-hidden="true" />
+    <TableBody>
+      <TableRow className="tn-custom-stage-head bg-muted/40 hover:bg-muted/40">
+        <th colSpan={columns} scope="rowgroup" className="p-0 text-left font-normal">
+          <button type="button" aria-expanded={open}
+            aria-disabled={forceOpen ? 'true' : undefined} data-org-stage={status} data-org-stage-kind={kind} onClick={toggle}
+            className="flex w-full cursor-pointer items-center gap-2 px-2 py-2 text-left text-sm font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 aria-disabled:cursor-default">
+            <Chevron aria-hidden="true" className="size-4 shrink-0" />
             <ColourDot colour={stageColour(status)} />
             <span className="tn-custom-stage-name">{label(status)}</span>
-            <span className="tn-custom-stage-figures" aria-hidden="true">
+            <span className="text-xs font-normal text-muted-foreground tabular-nums" aria-hidden="true">
               {count}{total > 0 && <> · {moneyShort(total)}</>}
             </span>
             <span className="tn-custom-sr-only">
@@ -85,59 +107,52 @@ export function StageGroup({ stage, phone, columns, forceOpen = false, onOpen, k
             </span>
           </button>
         </th>
-      </tr>
+      </TableRow>
       {open && orgs.map((o) =>
         kind === 'referrer' ? (
           phone ? (
-            <tr key={o.id}>
-              <td className="tn-custom-stage-item">
-                <div className="tn-custom-stage-line">{name(o)} <span className="tn-custom-muted">{o.works_at}</span></div>
-                <div className="tn-custom-stage-line tn-custom-stage-sub">
-                  {[
-                    o.introduced.length > 0 && <span key="introduced">{o.introduced.length} introduced</span>,
-                    o.next_step && <NextStep key="step" org={o} />,
-                    <span key="owner">{ownerName(owners, o.owner_email)}</span>,
-                    o.last_contact && <span key="last">{ago(o.last_contact)}</span>,
-                  ]}
-                </div>
-              </td>
-            </tr>
+            <TableRow key={o.id}>
+              <TableCell className="whitespace-normal">
+                <div className="flex flex-wrap items-baseline gap-x-2">{name(o)} <span className="text-muted-foreground">{o.works_at}</span></div>
+                {sub(null, [
+                  o.introduced.length > 0 && `${o.introduced.length} introduced`,
+                  o.next_step && <NextStep org={o} />,
+                  ownerName(owners, o.owner_email),
+                  o.last_contact && ago(o.last_contact),
+                ])}
+              </TableCell>
+            </TableRow>
           ) : (
-            <tr key={o.id}>
-              <td>{name(o)}</td>
-              <td className="tn-custom-stage-step">{o.works_at}</td>
-              <td data-numeric className="tn-numeric">{o.introduced.length}</td>
-              <td className="tn-custom-stage-step"><NextStep org={o} /></td>
-              <td>{ownerName(owners, o.owner_email)}</td>
-              <td>{ago(o.last_contact)}</td>
-            </tr>
+            <TableRow key={o.id}>
+              <TableCell className="whitespace-normal">{name(o)}</TableCell>
+              <TableCell>{o.works_at}</TableCell>
+              <TableCell data-numeric className="text-right tabular-nums">{o.introduced.length}</TableCell>
+              <TableCell className="whitespace-normal"><NextStep org={o} /></TableCell>
+              <TableCell>{owner(o)}</TableCell>
+              <TableCell className="text-muted-foreground">{ago(o.last_contact)}</TableCell>
+            </TableRow>
           )
         ) : phone ? (
-          <tr key={o.id}>
-            <td className="tn-custom-stage-item">
-              <div className="tn-custom-stage-line">{name(o)} <SectorLabel sector={o.sector} /></div>
-              <div className="tn-custom-stage-line tn-custom-stage-sub">
-                {[
-                  firstLine(o.summary) && <span key="summary">{firstLine(o.summary)}</span>,
-                  o.value_estimate != null && <span key="value">{money(o.value_estimate)}</span>,
-                  <span key="owner">{ownerName(owners, o.owner_email)}</span>,
-                ]}
-              </div>
-            </td>
-          </tr>
+          <TableRow key={o.id}>
+            <TableCell className="whitespace-normal">
+              <div className="flex flex-wrap items-baseline gap-x-2">{name(o)} <SectorLabel sector={o.sector} /></div>
+              {sub(
+                firstLine(o.summary) && <span className="w-full truncate">{firstLine(o.summary)}</span>,
+                [o.value_estimate != null && money(o.value_estimate), ownerName(owners, o.owner_email)],
+              )}
+            </TableCell>
+          </TableRow>
         ) : (
-          <tr key={o.id}>
-            <td>{name(o)}</td>
-            <td><SectorLabel sector={o.sector} /></td>
-            <td className="tn-custom-stage-step">
-              {firstLine(o.summary)}
-            </td>
-            <td data-numeric className="tn-numeric">{money(o.value_estimate)}</td>
-            <td>{ownerName(owners, o.owner_email)}</td>
-            <td>{ago(o.last_contact)}</td>
-          </tr>
+          <TableRow key={o.id}>
+            <TableCell className="whitespace-normal">{name(o)}</TableCell>
+            <TableCell><SectorLabel sector={o.sector} /></TableCell>
+            <TableCell className="max-w-80 truncate text-muted-foreground">{firstLine(o.summary)}</TableCell>
+            <TableCell data-numeric className="text-right tabular-nums">{money(o.value_estimate)}</TableCell>
+            <TableCell>{owner(o)}</TableCell>
+            <TableCell className="text-muted-foreground">{ago(o.last_contact)}</TableCell>
+          </TableRow>
         ),
       )}
-    </tbody>
+    </TableBody>
   )
 }

@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+import { Table, TableHead as Head, TableHeader, TableRow } from '@/components/ui/table'
+
 export interface Head {
   name: string
   numeric?: boolean
@@ -17,12 +20,25 @@ export const REFERRER_HEADS: Head[] = [
 
 export function TableHead({ heads }: { heads: Head[] }) {
   return (
-    <thead>
-      <tr>
+    <TableHeader>
+      <TableRow className="hover:bg-transparent">
         {heads.map((h) => (
-          <th key={h.name} scope="col" data-numeric={h.numeric ? true : undefined}>{h.name}</th>
+          <Head key={h.name} scope="col" data-numeric={h.numeric ? true : undefined} className={h.numeric ? 'text-right' : undefined}>
+            {h.name}
+          </Head>
         ))}
-      </tr>
-    </thead>
+      </TableRow>
+    </TableHeader>
+  )
+}
+
+/** A table of organisations by stage, one StageGroup per stage, under its column heads. A phone has no heads: each
+ * organisation is one cell on two lines. */
+export function StageTable({ label, heads, children }: { label: string; heads?: Head[]; children: ReactNode }) {
+  return (
+    <Table aria-label={label} className="tn-custom-pipeline-table">
+      {heads && <TableHead heads={heads} />}
+      {children}
+    </Table>
   )
 }

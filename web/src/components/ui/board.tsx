@@ -1,10 +1,13 @@
 import * as React from 'react'
+import { RiAddLine, RiArrowLeftDoubleLine, RiArrowRightDoubleLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
-import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
-import { EmptyNote } from '@/components/ui/empty-note'
+import { Button } from '@/components/ui/button'
 
-/* A board of columns, each a stack of cards, that cards are dragged between:
- * Tenon's BoardView with the parts Binder's pipeline uses, drawn with Panel.
+/* A board of columns, each a stack of cards, that cards are dragged between.
+ * It looks like the approved kanban (see the notice above BoardColumn): a column with its
+ * stage's colour as a thick line down its left edge, a head with the name, a
+ * count and a figure, and a button that folds it to a narrow rail. The drag
+ * and keyboard engine is Binder's own, below.
  * The board never reorders inside a column: a drop goes last and the app's
  * sort places it, and a drop back into its own column does nothing.
  *
@@ -37,6 +40,10 @@ interface BoardColumnConfig {
   label: React.ReactNode
   /** Undefined counts the cards in it; null draws no count. */
   count?: React.ReactNode
+  /** A figure at the head's right end, such as the column's total value. */
+  extra?: React.ReactNode
+  /** The line down the column's left edge, any CSS colour. */
+  colour?: string
   /** A quieter head, for a column that is finished or parked. */
   muted?: boolean
   footer?: React.ReactNode
@@ -86,6 +93,11 @@ interface BoardProps<T> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'chil
   onOpen?: (item: T) => void
   /** The column titles' element. h2 for a board that is the page's content. */
   columnTitleAs?: 'h2' | 'h3'
+  /** Each column head gets a button that folds the column to a narrow rail. */
+  foldable?: boolean
+  /** Where the folded columns are kept, per device, as `<foldKey>.<column>`. Without it a fold lasts until the board
+   * is drawn again. */
+  foldKey?: string
 }
 
 /* ---- bookkeeping that needs no React ---- */
@@ -145,7 +157,7 @@ function claim(ev: React.DragEvent) {
 }
 
 function Board<T>({
-  columns, items, getKey, getColumn, onMove, canDrop, renderCard, getTitle, onOpen, columnTitleAs = 'h2', className, ...rest
+  columns, items, getKey, getColumn, onMove, canDrop, renderCard, getTitle, onOpen, columnTitleAs = 'h2', foldable = false, foldKey, className, ...rest
 }: BoardProps<T>) {
   const hintId = React.useId()
   const [dragging, setDragging] = React.useState<string | null>(null)
@@ -153,6 +165,10 @@ function Board<T>({
   const [holdState, setHolds] = React.useState<Map<string, BoardHold>>(() => new Map())
   const [held, setHeld] = React.useState<Held | null>(null)
   const [said, setSaid] = React.useState('')
+  const [folded, setFolded] = React.useState<Set<string>>(() => readFolds(foldKey, columns.map((c) => c.key)))
+  // The fold button swaps for its opposite, so focus is put on the new one after the render that swapped them.
+  const foldFocus = React.useRef<string | null>(null)
+  const root = React.useRef<HTMLDivElement>(null)
 
   // Refs beside the state: the handlers need the drag at once, and `dragging` is held back a tick on purpose.
   const drag = React.useRef<{ key: string; from: string } | null>(null)
@@ -222,6 +238,23 @@ function Board<T>({
     if (document.activeElement !== el) el.focus()
     refocus.current = null
   })
+
+  React.useLayoutEffect(() => {
+    const key = foldFocus.current
+    if (!key) return
+    foldFocus.current = null
+    const col = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-board-column]') ?? []).find((el) => el.dataset.boardColumn === key)
+    col?.querySelector<HTMLElement>('[data-slot=board-fold]')?.focus()
+  })
+
+  const fold = (key: string) => {
+    const next = new Set(folded)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    setFolded(next)
+    writeFold(foldKey, key, next.has(key))
+    foldFocus.current = key
+  }
 
   const setOver = (o: Over | null) => {
     const a = overRef.current
@@ -403,8 +436,12 @@ function Board<T>({
 
   return (
     <div
+      ref={root}
       data-slot="board"
-      className={cn('flex items-start gap-4 overflow-x-auto pb-2 max-md:snap-x max-md:snap-mandatory max-md:overscroll-x-contain', className)}
+      className={cn(
+        'flex min-h-[calc(100dvh-9rem)] items-stretch gap-3 overflow-x-auto pb-2 max-md:snap-x max-md:snap-mandatory max-md:overscroll-x-contain',
+        className,
+      )}
       {...rest}
     >
       {columns.map((col) => {
@@ -422,9 +459,14 @@ function Board<T>({
             title={col.label}
             titleAs={columnTitleAs}
             count={col.count === undefined ? list.length : col.count}
+            extra={col.extra}
+            colour={col.colour}
             muted={col.muted}
             footer={col.footer}
             drop={drop}
+            // A card carried from the keyboard opens a folded column while it is over it, so it stays in sight.
+            folded={foldable && folded.has(col.key) && !k}
+            onFold={foldable ? () => fold(col.key) : undefined}
             data-board-column={col.key}
             bodyProps={{ role: list.length ? 'list' : undefined, ...bodyDrop(col.key) }}
           >
@@ -440,11 +482,11 @@ function Board<T>({
                   data-dragging={ctx.dragging ? '' : undefined}
                   data-held={ctx.held ? '' : undefined}
                   className={cn(
-                    'relative rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid data-dragging:opacity-40',
+                    'relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background data-dragging:opacity-40',
                     !ctx.pending && 'cursor-grab active:cursor-grabbing',
                     ctx.pending && 'cursor-progress opacity-55',
-                    // Picked up from the keyboard: lifted, and outlined in the accent rather than the focus ring.
-                    ctx.held && 'shadow-popover outline-2 outline-offset-2 outline-border-accent outline-solid focus-visible:outline-border-accent',
+                    // Picked up from the keyboard: lifted, and ringed in the text colour rather than the focus ring.
+                    ctx.held && 'shadow-lg ring-2 ring-foreground ring-offset-1 ring-offset-background focus-visible:ring-foreground',
                   )}
                   role="listitem"
                   tabIndex={0}
@@ -457,7 +499,11 @@ function Board<T>({
                   {renderCard(item, ctx)}
                 </div>
               )
-            }) : <EmptyNote>{col.empty ?? 'Nothing here'}</EmptyNote>}
+            }) : (
+              <div className="pointer-events-none flex h-12 items-center justify-center rounded-sm border border-dashed border-border/60 text-xs text-muted-foreground">
+                {col.empty ?? 'Nothing here'}
+              </div>
+            )}
           </BoardColumn>
         )
       })}
@@ -467,71 +513,161 @@ function Board<T>({
   )
 }
 
+/* ---- folds, kept per device when the board has a key ---- */
+
+function readFolds(foldKey: string | undefined, keys: string[]): Set<string> {
+  const out = new Set<string>()
+  if (!foldKey) return out
+  for (const k of keys) {
+    try {
+      if (localStorage.getItem(`${foldKey}.${k}`) === 'folded') out.add(k)
+    } catch {
+      // Storage can be off (a private window); every column starts open.
+    }
+  }
+  return out
+}
+
+function writeFold(foldKey: string | undefined, key: string, isFolded: boolean) {
+  if (!foldKey) return
+  try {
+    if (isFolded) localStorage.setItem(`${foldKey}.${key}`, 'folded')
+    else localStorage.removeItem(`${foldKey}.${key}`)
+  } catch {
+    // The column still folds, it just isn't remembered.
+  }
+}
+
 interface BoardColumnProps extends Omit<React.ComponentProps<'section'>, 'title'> {
   title: React.ReactNode
   titleAs?: 'h2' | 'h3'
   count?: React.ReactNode
+  extra?: React.ReactNode
+  colour?: string
   muted?: boolean
   footer?: React.ReactNode
-  /** Lights the body while a card is over it: 'accept' in the accent, 'deny' in the error colour. */
+  /** Lights the body while a card is over it: 'accept' in the ring colour, 'deny' in the destructive colour. */
   drop?: 'accept' | 'deny'
+  /** Drawn as a narrow rail: its name on its side and its count. Still a place to drop a card. */
+  folded?: boolean
+  /** The fold button. Without it the column cannot fold. */
+  onFold?: () => void
   bodyProps?: React.HTMLAttributes<HTMLDivElement>
 }
 
-/** One column: a Panel 288px wide (the screen less 32px on a phone), its head the stage, its body the cards, and a
- * footer under the body. */
-function BoardColumn({ title, titleAs, count, muted, footer, drop, bodyProps, className, children, ...props }: BoardColumnProps) {
+/*! The board's columns, column head, folded rail and card shell are drawn after @ilinxa/kanban-board 0.6.1
+ * (github.com/ilinxa/pro-ui), whose licence follows and is also in board.LICENSE beside this file.
+ *
+ * @license MIT
+ * Copyright (c) 2026 Ilinxa
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+/** One column: 320px wide (the screen less 32px on a phone), the colour's line down its left edge, its head the
+ * stage, its body the cards, and a footer under the body. Folded, it is a 40px rail. */
+function BoardColumn({
+  title, titleAs: Title = 'h2', count, extra, colour, muted, footer, drop, folded, onFold, bodyProps, className, style, children, ...props
+}: BoardColumnProps) {
+  const name = typeof title === 'string' ? title : undefined
+  const fill = cn(
+    drop === 'accept' && 'bg-accent/40 ring-1 ring-ring/30',
+    drop === 'deny' && 'bg-destructive/10 ring-1 ring-destructive/40',
+  )
+  const line = colour ? ({ borderInlineStartColor: colour, ...style } as React.CSSProperties) : style
+  if (folded) {
+    return (
+      <section
+        data-slot="board-column"
+        data-drop={drop}
+        data-folded=""
+        style={line}
+        className={cn('flex w-10 shrink-0 flex-col rounded-md border border-s-2 border-border bg-card/50 max-md:snap-start', className)}
+        {...props}
+      >
+        <div
+          {...bodyProps}
+          data-slot="board-column-body"
+          className={cn('flex flex-1 flex-col items-center justify-between gap-2 rounded-md py-2', fill, bodyProps?.className)}
+        >
+          <Button data-slot="board-fold" type="button" variant="ghost" size="icon" className="size-6" onClick={onFold}
+            aria-label={name ? `Expand column ${name}` : 'Expand column'}>
+            <RiArrowRightDoubleLine className="size-3.5" />
+          </Button>
+          <Title className={cn('m-0 text-xs font-medium [transform:rotate(180deg)] [writing-mode:vertical-rl]', muted ? 'text-muted-foreground' : 'text-foreground')}>
+            {title}
+          </Title>
+          {count != null && <span className="text-[10px] text-muted-foreground tabular-nums">{count}</span>}
+        </div>
+      </section>
+    )
+  }
   return (
-    <Panel
+    <section
       data-slot="board-column"
       data-drop={drop}
+      style={line}
       className={cn(
-        'min-w-0 flex-[0_0_calc(var(--tenon-dimension-1400)*2+var(--tenon-dimension-800))] max-md:basis-[calc(100%-var(--tenon-dimension-400))] max-md:snap-start',
+        'flex w-80 shrink-0 flex-col rounded-md border-y border-s-4 border-e border-border bg-card/40 max-md:w-[calc(100%-2rem)] max-md:snap-start',
         className,
       )}
       {...props}
     >
-      <PanelHeader className={cn(muted && 'text-faint-foreground')}>
-        <PanelTitle as={titleAs}>{title}</PanelTitle>
-        {count != null && <PanelAction><PanelCount className="font-semibold">{count}</PanelCount></PanelAction>}
-      </PanelHeader>
-      <PanelContent
+      <div data-slot="board-column-head" className="flex items-center gap-1 px-2.5 py-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Title className={cn('m-0 truncate text-sm font-medium', muted ? 'text-muted-foreground' : 'text-foreground')}>{title}</Title>
+          {count != null && (
+            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">{count}</span>
+          )}
+          {extra != null && <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">{extra}</span>}
+        </div>
+        {onFold && (
+          <Button data-slot="board-fold" type="button" variant="ghost" size="icon" className="size-6 shrink-0" onClick={onFold}
+            aria-label={name ? `Collapse column ${name}` : 'Collapse column'}>
+            <RiArrowLeftDoubleLine className="size-3.5" />
+          </Button>
+        )}
+      </div>
+      <div
         {...bodyProps}
         data-slot="board-column-body"
-        className={cn(
-          // The outline sits on the body, flush with the column's wall, its radius the column's less its border.
-          drop && 'rounded-[calc(var(--tenon-radius-lg)-1px)] outline-2 -outline-offset-1 outline-dashed',
-          drop === 'accept' && 'bg-[color-mix(in_srgb,var(--tenon-stroke-accent)_7%,transparent)] outline-border-accent',
-          drop === 'deny' && 'bg-[color-mix(in_srgb,var(--tenon-text-error)_7%,transparent)] outline-error-text',
-          bodyProps?.className,
-        )}
+        className={cn('mx-1.5 mb-1.5 flex min-h-12 flex-1 flex-col gap-2 rounded-sm p-1.5 transition-colors', fill, bodyProps?.className)}
       >
         {children}
-      </PanelContent>
-      {footer ? <div data-slot="board-column-footer" className="px-2 pb-2.5">{footer}</div> : null}
-    </Panel>
+      </div>
+      {footer ? <div data-slot="board-column-footer" className="border-t border-border/60 px-1.5 py-1.5">{footer}</div> : null}
+    </section>
   )
 }
 
-/** The button at the foot of a column that adds to it: full width, dashed and faint, so it reads as a place a card
- * would go rather than one more card. */
-function ColumnAdd({ className, type = 'button', children, ...props }: React.ComponentProps<'button'>) {
+/** The button at the foot of a column that adds to it: a quiet, full-width ghost button with a plus. */
+function ColumnAdd({ className, children, ...props }: React.ComponentProps<typeof Button>) {
   return (
-    <button
-      type={type}
+    <Button
+      type="button"
+      variant="ghost"
       data-slot="column-add"
-      className={cn(
-        'box-border flex w-full cursor-pointer items-center justify-center gap-1 rounded-md border border-dashed border-border bg-transparent p-1.5',
-        'font-label text-label text-faint-foreground transition-[color,border-color] duration-120 ease-[ease]',
-        'hover:border-faint-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring focus-visible:outline-solid',
-        'disabled:cursor-default disabled:border-subtle disabled:text-faint-foreground',
-        className,
-      )}
+      className={cn('h-8 w-full justify-start text-xs text-muted-foreground hover:text-foreground', className)}
       {...props}
     >
-      <span aria-hidden="true" className="text-[length:var(--tenon-text-body-size)] leading-none">+</span>
+      <RiAddLine aria-hidden="true" className="size-3.5" />
       {children}
-    </button>
+    </Button>
   )
 }
 

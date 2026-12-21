@@ -92,7 +92,7 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
       id="research"
       title="Research"
       action={meta.ai && (
-        <Button size="sm" variant="outline" disabled={starting || running} onClick={() => void start()}>
+        <Button size="sm" variant="secondary" disabled={starting || running} onClick={() => void start()}>
           {list.some((r) => r.status === 'done') ? 'Research again' : 'Research'}
         </Button>
       )}

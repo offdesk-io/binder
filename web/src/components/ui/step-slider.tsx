@@ -1,5 +1,6 @@
 import * as React from 'react'
 import * as SliderPrimitive from '@radix-ui/react-slider'
+import { RiArrowDownSLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
 
 /* A fixed set of stops you drag to, click or arrow-key between: a rail with a tick at each stop, a fill up to the
@@ -38,6 +39,16 @@ interface StepSliderProps<V extends string = string> {
 const fillTo = (i: number, n: number) =>
   i === 0 ? '0%' : `calc(${i === n - 1 ? 'calc(100% - var(--step-inset))' : `${(i / (n - 1)) * 100}%`} + var(--step-cap))`
 const tickAt = (i: number, n: number) => (n < 2 ? '50%' : `${(i / (n - 1)) * 100}%`)
+/** From this many stops their names alternate between two rows. */
+const STAGGER_FROM = 5
+/** The most a stop's name may take without reaching its neighbour's in the same row: the gap to that neighbour, split
+ * between a centred pair, or taken whole by an end name, which grows one way. In one row the neighbour is the next
+ * stop; staggered, it is two stops along. */
+const stopWidth = (i: number, n: number, staggered: boolean) => {
+  if (n < 2) return '100%'
+  const gap = (staggered ? 2 : 1) * (100 / (n - 1))
+  return `${(i === 0 || i === n - 1 ? gap / 2 : gap).toFixed(3)}%`
+}
 
 function StepSlider<V extends string = string>({
   steps,
@@ -54,6 +65,7 @@ function StepSlider<V extends string = string>({
   const [drag, setDrag] = React.useState<number | null>(null)
   const idx = drag ?? committed
   const colour = steps[idx]?.colour
+  const staggered = n >= STAGGER_FROM
   const commit = (i: number) => { if (i !== committed) onChange(steps[i].value) }
   // The ends are pulled in so the handle parked there clears the rail's tip.
   const pull = n < 2 ? '' : idx === 0 ? 'translateX(var(--step-inset))' : idx === n - 1 ? 'translateX(calc(-1 * var(--step-inset)))' : ''
@@ -108,19 +120,23 @@ function StepSlider<V extends string = string>({
           style={{ transform: `${pull} ${drag === null ? '' : 'scale(1.15)'}`.trim() || undefined }}
         />
       </SliderPrimitive.Root>
-      {/* Capped to a fair share of the width, so a long name wraps rather than running into its neighbour. */}
-      <div className="relative mt-1.5 h-7 text-xs text-muted-foreground">
+      {/* Names never break inside a word. With five or more stops they alternate between two rows, so each has the
+       * room of two stops; one still too long for that is cut short with an ellipsis and keeps its name as a title. */}
+      <div className={cn('relative mt-1.5 text-xs text-muted-foreground', staggered ? 'h-9' : 'h-7')}>
         {steps.map((s, i) => (
           <span
             key={s.value}
             data-slot="step-slider-stop"
             data-i={i}
+            title={s.label}
             className={cn(
-              'absolute top-0 rounded-md px-1 py-0.5 text-center leading-[1.3] [overflow-wrap:break-word] [transform:translateX(-50%)] hover:bg-muted hover:text-foreground',
+              'absolute rounded-md px-1 py-0.5 text-center leading-[1.3] [transform:translateX(-50%)] hover:bg-muted hover:text-foreground',
               'first:text-left first:[transform:translateX(0)] last:text-right last:[transform:translateX(-100%)]',
+              staggered ? 'truncate' : '[overflow-wrap:normal] [word-break:keep-all]',
+              staggered && i % 2 === 1 ? 'top-[1.15rem]' : 'top-0',
               i === idx && 'font-semibold text-foreground',
             )}
-            style={{ left: tickAt(i, n), maxWidth: `${(100 / n).toFixed(3)}%` }}
+            style={{ left: tickAt(i, n), maxWidth: stopWidth(i, n, staggered) }}
             onClick={disabled ? undefined : () => commit(i)}
           >
             {s.label}
@@ -134,15 +150,19 @@ function StepSlider<V extends string = string>({
   return (
     <div data-slot="step-slider-pick" className={className}>
       {slider}
-      <select
-        className="hidden w-full max-[641px]:block"
-        aria-label={label}
-        disabled={disabled}
-        value={committed}
-        onChange={(e) => commit(Number(e.target.value))}
-      >
-        {steps.map((s, i) => <option key={s.value} value={i}>{s.label}</option>)}
-      </select>
+      {/* A native select, so a phone opens its own picker, drawn as the theme's Select trigger. */}
+      <div className="relative hidden max-[641px]:block">
+        <select
+          className="h-8 w-full appearance-none rounded-2xl border border-transparent bg-input/50 pr-8 pl-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-50"
+          aria-label={label}
+          disabled={disabled}
+          value={committed}
+          onChange={(e) => commit(Number(e.target.value))}
+        >
+          {steps.map((s, i) => <option key={s.value} value={i}>{s.label}</option>)}
+        </select>
+        <RiArrowDownSLine aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      </div>
     </div>
   )
 }

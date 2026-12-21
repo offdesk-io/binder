@@ -1,14 +1,12 @@
-import { ToneBadge } from '@/components/ui/tone-badge'
 import { ItemCard, type ItemCardProps } from '@/components/ui/item-card'
 import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useSession } from '../app/session'
 import type { Org } from '../api/types'
 import { stripeColour } from '../lib/colour'
 import { ago, firstLine, moneyShort } from '../lib/format'
-import { ownerInitials, ownerName } from '../lib/owners'
 import { openInPlace } from '../lib/openInPlace'
 import { DueDate } from './ColourTag'
+import { OwnerAvatar } from './OwnerAvatar'
 import { SectorLabel } from './SectorLabel'
 import { StatusTag } from './StatusTag'
 
@@ -31,24 +29,23 @@ interface OrgCardProps extends Omit<ItemCardProps, 'title'> {
   /** A click anywhere on the card opens it, as the name's link does. The click is handled once, on the card, and the
    * link stays a real link for the keyboard and a modified click. */
   openOnCard?: boolean
+  /** The stage's stripe down the left edge. A board leaves it off, since its column carries the stage's line. */
+  stripe?: boolean
 }
 
 /**
  * One organisation as a card: sector as the eyebrow in muted text, the name, the summary's first line, and a
- * row of chips (value, the initials of whoever handles it). The left stripe takes its colour from the stage. A referrer
+ * footer row (the value, and the initials of whoever handles it at the far end). The left stripe takes its colour from
+ * the stage. A referrer
  * is a person, so its card has no eyebrow, counts who they introduced and says when we were last
  * in touch, with no value. Any other ItemCard prop passes through. The name link carries data-org-open, so the drawer can hand focus back to this card when it closes.
  */
-export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, ...rest }: OrgCardProps) {
-  const { owners } = useSession().meta
+export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, stripe = true, ...rest }: OrgCardProps) {
   const open = (e: MouseEvent<HTMLElement>) => {
     if (onOpen) openInPlace(e, () => onOpen(org))
   }
   const referrer = org.kind === 'referrer'
   const summary = firstLine(org.summary)
-  const handler = org.owner_email && (
-    <span className="tn-custom-avatar" title={`Handled by ${ownerName(owners, org.owner_email)}`}>{ownerInitials(owners, org.owner_email)}</span>
-  )
   return (
     <ItemCard
       eyebrow={!referrer && org.sector?.trim() ? <SectorLabel sector={org.sector} /> : undefined}
@@ -58,22 +55,24 @@ export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, ..
         </Link>
       }
       titleAs="h3"
-      accent={stripeColour(org.status)}
+      accent={stripe ? stripeColour(org.status) : undefined}
       tags={showStatus ? <StatusTag status={org.status} /> : undefined}
       interactive={openOnCard || undefined}
       onClick={openOnCard ? open : undefined}
-      summary={summary ? <span className={referrer ? 'tn-custom-muted tn-custom-clamp' : 'tn-custom-muted'}>{summary}</span> : undefined}
+      summary={summary ? <span className={referrer ? 'tn-custom-muted tn-custom-clamp' : 'tn-custom-muted line-clamp-1'}>{summary}</span> : undefined}
       footer={
-        <span className="tn-custom-chiprow">
-          {referrer ? (
-            <>
-              {org.introduced.length > 0 && <ToneBadge>{org.introduced.length} introduced</ToneBadge>}
-              {org.last_contact && <ToneBadge>{ago(org.last_contact)}</ToneBadge>}
-            </>
-          ) : (
-            org.value_estimate != null && <ToneBadge>{moneyShort(org.value_estimate)}</ToneBadge>
-          )}
-          {handler}
+        <span className="flex items-center justify-between gap-2">
+          <span className="flex flex-wrap items-center gap-x-2 font-medium tabular-nums">
+            {referrer ? (
+              <>
+                {org.introduced.length > 0 && <span>{org.introduced.length} introduced</span>}
+                {org.last_contact && <span className="font-normal text-muted-foreground">{ago(org.last_contact)}</span>}
+              </>
+            ) : (
+              org.value_estimate != null && <span>{moneyShort(org.value_estimate)}</span>
+            )}
+          </span>
+          <OwnerAvatar email={org.owner_email} chip />
         </span>
       }
       {...rest}

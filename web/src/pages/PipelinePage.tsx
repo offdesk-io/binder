@@ -1,3 +1,4 @@
+import { RiLayoutColumnLine, RiListUnordered } from '@remixicon/react'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
@@ -21,7 +22,7 @@ import { usePathChoice, useUrlText } from '../lib/useUrlState'
 import { LEADS_VIEW, type View } from '../lib/views'
 import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
-import { COMPANY_HEADS, TableHead } from './pipeline/TableHead'
+import { COMPANY_HEADS, StageTable } from './pipeline/TableHead'
 
 /** The leads, with every client ever won, which has no time limit. */
 function load(): Promise<Org[]> {
@@ -113,11 +114,14 @@ export function PipelinePage() {
   const filtering = owner !== '' || find.trim() !== ''
 
   return (
-    <div className="tn-stack">
+    <div className="flex flex-col gap-3">
       <h1 className="tn-custom-sr-only">Pipeline</h1>
       <FilterBar
-        left={<SegmentedControl aria-label="View" value={view} onChange={chooseView}
-          options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} />}
+        left={<SegmentedControl aria-label="View" variant="outline" value={view} onChange={chooseView}
+          options={[
+            { value: 'list', label: <><RiListUnordered aria-hidden="true" />List</> },
+            { value: 'board', label: <><RiLayoutColumnLine aria-hidden="true" />Board</> },
+          ]} />}
         find={find} onFind={setFind} noun="organisations"
         owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data, me.email, owner, meta.owners) }}
         onAdd={() => addOrganisation()} />
@@ -130,15 +134,12 @@ export function PipelinePage() {
           onOpen={(o) => drawer.open(o.slug)} onMove={moveTo}
           onAdd={(status) => addOrganisation({ kind: 'lead', status })} />
       ) : (
-        <div className="tn-table-wrap">
-          <table className="tn-custom-table tn-custom-pipeline-table" aria-label="Leads by stage">
-            {!phone && <TableHead heads={COMPANY_HEADS} />}
-            {groups.map((g) => (
-              <StageGroup key={g.status} stage={g} phone={phone} columns={columns} forceOpen={!!find.trim()}
-                onOpen={(o) => drawer.open(o.slug)} />
-            ))}
-          </table>
-        </div>
+        <StageTable label="Leads by stage" heads={phone ? undefined : COMPANY_HEADS}>
+          {groups.map((g) => (
+            <StageGroup key={g.status} stage={g} phone={phone} columns={columns} forceOpen={!!find.trim()}
+              onOpen={(o) => drawer.open(o.slug)} />
+          ))}
+        </StageTable>
       )}
       {drawerEl}
     </div>

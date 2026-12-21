@@ -375,5 +375,7 @@ test('a referrer’s page and edit form never say organisation', async () => {
 test('a person\'s preferred channel is on their line under People', async () => {
   stubs({ 'GET /api/orgs/1/contacts': () => [contact({ id: 5, name: 'Renato', email: 'renato@example.com', preferred_channel: 'whatsapp' })] })
   page()
-  expect(await screen.findByText('renato@example.com · Prefers WhatsApp')).toBeInTheDocument()
+  // The contact line: the email, then the channel they prefer.
+  const line = (await screen.findByText('Prefers WhatsApp')).parentElement!
+  expect(line).toHaveTextContent(/renato@example\.com.*Prefers WhatsApp/)
 })

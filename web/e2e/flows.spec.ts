@@ -186,7 +186,7 @@ test('a contact picked by name becomes a new referrer, and stays a contact at th
   expect(r.ok()).toBeTruthy()
   await page.goto('/partners')
   await page.getByRole('radio', { name: 'Referrers' }).click()
-  await page.getByRole('button', { name: '+ Add new' }).click()
+  await page.getByRole('button', { name: 'Add new' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).pressSequentially(name)
   const option = dialog.getByRole('option', { name: new RegExp(name) })

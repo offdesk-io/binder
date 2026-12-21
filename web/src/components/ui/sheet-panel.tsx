@@ -119,8 +119,8 @@ function SheetPanel({
           }
         }}
       >
-        <div data-slot="sheet-header" className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-          <SheetTitle className="min-w-0 flex-[1_1_auto] truncate">{title}</SheetTitle>
+        <div data-slot="sheet-header" className="flex flex-wrap items-center gap-2 pt-5 pr-4 pb-3 pl-6">
+          <SheetTitle className="min-w-0 flex-[1_1_auto] truncate font-heading text-lg">{title}</SheetTitle>
           <div
             ref={setTools}
             data-slot="sheet-tools"
@@ -138,7 +138,7 @@ function SheetPanel({
               right edge. */}
           <div
             data-slot="sheet-body"
-            className="flex flex-[1_1_auto] flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-3 pb-8 [overflow-wrap:break-word] *:max-w-full *:min-w-0"
+            className="flex flex-[1_1_auto] flex-col gap-6 overflow-y-auto overscroll-contain px-4 pt-2 pb-8 [overflow-wrap:break-word] *:max-w-full *:min-w-0"
           >
             {children}
           </div>

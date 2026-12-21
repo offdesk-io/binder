@@ -7,6 +7,13 @@ import { AT, org } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { PipelinePage } from './PipelinePage'
 
+/** A cell's text without the owner's avatar, whose initials sit before the name. */
+const textBesideAvatar = (cell: HTMLElement) => {
+  const copy = cell.cloneNode(true) as HTMLElement
+  copy.querySelectorAll('[data-slot=avatar]').forEach((a) => a.remove())
+  return copy.textContent
+}
+
 const a = org({ id: 1, name: 'Acme', slug: 'acme', status: 'lead', value_estimate: 12000 })
 const b = org({ id: 2, name: 'Bolt', slug: 'bolt', status: 'contacted' })
 const z = org({ id: 4, name: 'Zinc', slug: 'zinc', status: 'lead', value_estimate: 500 })
@@ -151,11 +158,12 @@ test('a row shows sector, the summary\'s first line, value, owner and last conta
   stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [full] })
   renderApp(<PipelinePage />)
   const row = (await screen.findByRole('link', { name: 'Acme' })).closest('tr')!
-  const cells = within(row).getAllByRole('cell').map((c) => c.textContent)
+  const cells = within(row).getAllByRole('cell').map(textBesideAvatar)
   expect(cells[1]).toBe('Retail and e-commerce')
   expect(cells[2]).toBe('Sells kilns')
   expect(cells[3]).toBe('€12,000')
   expect(cells[4]).toBe('Rui')
+  expect(within(row).getAllByRole('cell')[4].querySelector('[data-slot=avatar]')).toHaveTextContent('R')
   expect(cells[5]).toBe('never')
   expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Sector', 'Summary', 'Value', 'Handled by', 'Last contact'])
 })
@@ -292,12 +300,12 @@ test('the filter box narrows the rows, and says so when nothing is left', async 
   expect(screen.queryByRole('table')).toBeNull()
 })
 
-test('+ Add new saves a lead, opens it in the drawer and shows its row under Lead', async () => {
+test('Add new saves a lead, opens it in the drawer and shows its row under Lead', async () => {
   const user = userEvent.setup()
   stubFetch({ ...routes, ...cobaltRoutes })
   inLayout('/leads/list?owner=ana%40example.com')
   await user.type(await screen.findByRole('searchbox', { name: 'Filter organisations' }), 'zzz')
-  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   await user.type(screen.getByLabelText(/^Name/), 'Cobalt')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByRole('dialog', { name: 'Cobalt' })).toBeInTheDocument()

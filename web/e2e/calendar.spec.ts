@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { newOrg, openBusyDays, ownDay, unique } from './helpers'
 
 // The tests share one database, and a step ticked off logs an entry on today, so each test works in a month of its
-// own: 2031-03 (busy day), 2031-04 (drag), 2031-07 (shows a step and a call), 2031-08 (tick), 2031-11 (+ Add new).
+// own: 2031-03 (busy day), 2031-04 (drag), 2031-07 (shows a step and a call), 2031-08 (tick), 2031-11 (Add new).
 // The phone and the desktop run on one database, so each also takes its own day in the month.
 test('the calendar shows a next step and a logged call, and opens the organisation', async ({ page, request }, info) => {
   const name = unique('Calendar Studio')
@@ -141,12 +141,12 @@ test('on a large screen the month fills the window and a busy day scrolls inside
   await page.screenshot({ path: `test-results/shots/calendar-fill-${info.project.name}.png` })
 })
 
-test('+ Add new picks an organisation, adds its next step there, and the month shows it', async ({ page, request }, info) => {
+test('Add new picks an organisation, adds its next step there, and the month shows it', async ({ page, request }, info) => {
   const name = unique('Picked Studio')
   const org = await newOrg(request, name)
   const day = ownDay('2031-11', info.project.name)
   await page.goto('/calendar?month=2031-11')
-  await page.getByRole('button', { name: '+ Add new' }).click()
+  await page.getByRole('button', { name: 'Add new' }).click()
   const picker = page.getByRole('dialog', { name: 'Add a next step' })
   await picker.getByRole('combobox', { name: 'Find an organisation' }).fill(name.split(' ').pop()!)
   await picker.getByRole('option').filter({ hasText: name }).click()

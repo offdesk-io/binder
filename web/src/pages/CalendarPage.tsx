@@ -162,7 +162,7 @@ export function CalendarPage() {
   }, [phone])
 
   const reload = () => { feed.reload(); orgs.reload() }
-  // "+ Add new": a next step belongs to an organisation, so one is picked first, then the record's own step form opens
+  // "Add new": a next step belongs to an organisation, so one is picked first, then the record's own step form opens
   // for it. Its people load once it is picked.
   const [picking, setPicking] = useState(false)
   const [adding, setAdding] = useState<Org>()

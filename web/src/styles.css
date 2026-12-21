@@ -2,31 +2,6 @@
  * This file adds only what Tenon does not have: header and bar placement, colour on text, and divided lists.
  * Every value here reads a semantic --tenon-* token. Page classes are tn-custom-*. */
 
-/* Card stripe colours by stage, steps 1 to 8 (see stripeColour in lib/colour.ts). Parked, lost and dropped are greys that
- * lighten for dark mode. The dark selectors mirror Tenon's own: the system preference unless light is forced, or dark set. */
-:root {
-  --binder-stripe-1: var(--tenon-color-neutral-400);
-  --binder-stripe-2: var(--tenon-color-red-450);
-  --binder-stripe-3: var(--tenon-color-orange-400);
-  --binder-stripe-4: var(--tenon-color-offdesk-yellow-250);
-  --binder-stripe-5: var(--tenon-color-green-500);
-  --binder-stripe-6: var(--tenon-color-neutral-650);
-  --binder-stripe-7: var(--tenon-color-neutral-750);
-  --binder-stripe-8: var(--tenon-color-neutral-850);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --binder-stripe-6: var(--tenon-color-neutral-500);
-    --binder-stripe-7: var(--tenon-color-neutral-600);
-    --binder-stripe-8: var(--tenon-color-neutral-700);
-  }
-}
-:root[data-theme="dark"], :root[data-theme="offdesk-dark"] {
-  --binder-stripe-6: var(--tenon-color-neutral-500);
-  --binder-stripe-7: var(--tenon-color-neutral-600);
-  --binder-stripe-8: var(--tenon-color-neutral-700);
-}
-
 /* Links underline on hover only: dense lists would otherwise be all rule. */
 /* No double-tap zoom on a phone; the viewport tag in index.html blocks pinch. */
 body { touch-action: manipulation; }
@@ -73,8 +48,8 @@ a:hover { text-decoration: underline; }
 /* A dot in a stage or type colour, for a column head, a segment or an activity line. Decorative: the label beside it is the meaning. */
 .tn-custom-dot {
   display: inline-block; flex: none; vertical-align: middle;
-  width: var(--tenon-dimension-075); height: var(--tenon-dimension-075);
-  border-radius: var(--tenon-radius-full);
+  width: 0.5rem; height: 0.5rem;
+  border-radius: 9999px;
   background: var(--tn-dot);
 }
 
@@ -103,47 +78,13 @@ a:hover { text-decoration: underline; }
 .tn-custom-grow { flex: 1; }
 .tn-custom-loading { display: flex; justify-content: center; padding: var(--tenon-dimension-400); }
 
-/* A card's sector label: small, bold, uppercase, in the muted text colour. */
-.tn-custom-sector {
-  font-size: var(--tenon-typography-size-xs); font-weight: 700;
-  letter-spacing: .03em; text-transform: uppercase;
-  color: var(--tenon-text-subtle);
-}
+/* A sector label: plain text, sized and coloured by where it sits (the card's eyebrow, a table cell). */
+.tn-custom-sector { color: inherit; }
 /* The chip row under a card's title. */
-.tn-custom-chiprow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tenon-dimension-050); }
-.tn-custom-avatar {
-  display: inline-grid; place-items: center;
-  min-width: 1.6rem; height: 1.6rem; padding: 0 4px; box-sizing: border-box;
-  border-radius: var(--tenon-radius-full);
-  background: var(--tenon-background-neutral); color: var(--tenon-text-subtle);
-  font-size: var(--tenon-typography-size-xs); font-weight: 650;
-}
-
-/* The Pipeline: one table, a folding heading row per stage in the uppercase head type, then the stage's rows. */
-.tn-custom-stage-head th { padding: 0; background: var(--tenon-background-neutral); }
-.tn-custom-stage-toggle {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 9px 12px; border: 0; background: transparent; cursor: pointer; text-align: left;
-  font: inherit; font-size: var(--tenon-typography-size-sm); font-weight: 700;
-  letter-spacing: .03em; text-transform: uppercase; color: var(--tenon-text-default);
-}
-.tn-custom-stage-chevron {
-  width: .45em; height: .45em; flex: none;
-  border-right: .13em solid currentColor; border-bottom: .13em solid currentColor;
-  transform: rotate(-45deg); transition: transform .15s ease;
-}
-.tn-custom-stage-toggle[aria-expanded="true"] .tn-custom-stage-chevron { transform: rotate(45deg); }
-/* Figures keep their case: €12.5k, not €12.5K. */
-.tn-custom-stage-figures { font-weight: 600; color: var(--tenon-text-faint); text-transform: none; }
-.tn-custom-pipeline-table .tn-custom-stage-step { white-space: normal; }
-.tn-custom-stage-step [data-slot="badge"] { margin-left: var(--tenon-dimension-050); }
-/* On a phone each organisation is one cell on two lines: name and sector, then the rest small and muted. */
-.tn-custom-pipeline-table td.tn-custom-stage-item { white-space: normal; }
+/* Parts of a line that wrap together: a role and a place, a name and its status. */
 .tn-custom-stage-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.tn-custom-stage-sub { gap: 2px 6px; margin-top: 2px; font-size: var(--tenon-typography-size-xs); color: var(--tenon-text-subtle); align-items: center; }
-/* A dot before every part but the first, so a wrapped line never ends on a dot alone. */
-.tn-custom-stage-sub > * + *::before { content: '·'; margin-right: 6px; color: var(--tenon-text-faint); }
-@media (prefers-reduced-motion: reduce) { .tn-custom-stage-chevron { transition: none; } }
+.tn-custom-chiprow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tenon-dimension-050); }
+
 
 /* Two grid columns, the first wider, with their tops aligned. */
 .tn-custom-split { align-items: start; }
@@ -194,9 +135,6 @@ a:hover { text-decoration: underline; }
   border-left: var(--tenon-dimension-025) solid var(--tenon-stroke-subtle);
 }
 
-/* People on an organisation: name and detail on the left, Edit spanning both lines on the right. */
-.tn-custom-people > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--tenon-dimension-100); }
-.tn-custom-person-edit { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
 
 /* Key-value facts, as a description list. */
 .tn-custom-facts {
@@ -330,14 +268,6 @@ a:hover { text-decoration: underline; }
 }
 .tn-custom-pill-tab[aria-pressed="true"] .tn-custom-chip-count { background: var(--tenon-background-neutral); }
 
-/* The filter bar (components/FilterBar.tsx): the page's own controls, then the filter box, Handled by and Add new at its right end. */
-.tn-custom-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.tn-custom-filterbar-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.tn-custom-filterbar-end { display: flex; align-items: center; gap: 6px 10px; margin-left: auto; }
-/* On a phone the right side goes under the chips: the filter box on a full-width line, then Handled by and Add new. */
-@media (max-width: 767px) {
-  .tn-custom-filterbar-end { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0; }
-}
 
 /* Home's figures: one raised panel, three figures side by side. */
 .tn-custom-figures {

@@ -1,3 +1,4 @@
+import { RiAddLine } from '@remixicon/react'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
@@ -44,7 +45,7 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
   }
 
   return (
-    <Section id="next-steps" title="Next steps" action={<Button size="sm" variant="default" onClick={onAdd} aria-label="Add next step">Add</Button>}>
+    <Section id="next-steps" title="Next steps" action={<Button size="sm" variant="secondary" onClick={onAdd} aria-label="Add next step"><RiAddLine data-icon="inline-start" />Add</Button>}>
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       {org.steps.length === 0 ? (
         <EmptyNote variant="boxed">No next steps.</EmptyNote>

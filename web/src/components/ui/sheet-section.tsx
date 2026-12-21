@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
  * so the browser holds it open or shut and nothing here keeps state.
  *
  * Three distances, set here and nowhere else: the title to the first line
- * 8px, item to item 8px (12px in a form), and 12px either side of the rule,
+ * 12px, item to item 8px (12px in a form), and 24px either side of the rule,
  * the gap of the column the sections stand in. */
 
 interface SheetSectionProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title' | 'onToggle'> {
@@ -60,7 +60,7 @@ function SheetSection({
   const classes = cn(
     'group/section block min-w-0',
     // A rule between two sections. The first in a column has nothing above it to be told apart from.
-    '[[data-slot=sheet-section]+&]:border-t [[data-slot=sheet-section]+&]:border-t-border [[data-slot=sheet-section]+&]:pt-3',
+    '[[data-slot=sheet-section]+&]:border-t [[data-slot=sheet-section]+&]:border-t-border [[data-slot=sheet-section]+&]:pt-6',
     className,
   )
   const head = (
@@ -77,7 +77,7 @@ function SheetSection({
       />
       <h3
         data-slot="sheet-section-title"
-        className="m-0 min-w-0 font-heading text-sm leading-normal font-medium text-inherit"
+        className="m-0 min-w-0 font-heading text-sm leading-normal font-semibold text-inherit"
       >
         {title}
       </h3>
@@ -93,7 +93,7 @@ function SheetSection({
   )
   const headClass = 'flex min-w-0 items-center gap-1 text-foreground'
   const body = children != null && children !== false ? (
-    <div className={cn('mt-2 flex min-w-0 flex-col', layout === 'form' ? 'gap-3' : 'gap-2')}>{children}</div>
+    <div className={cn('mt-3 flex min-w-0 flex-col', layout === 'form' ? 'gap-3' : 'gap-2')}>{children}</div>
   ) : null
 
   if (!collapsible) {

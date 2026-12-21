@@ -289,7 +289,7 @@ test('New in the header adds a client row, clears what would hide it, and closin
   expect(screen.getByRole('link', { name: 'Mmm' })).toHaveFocus()
 })
 
-test('+ Add new opens the New form as a client, and the filter bar holds every filter', async () => {
+test('Add new opens the New form as a client, and the filter bar holds every filter', async () => {
   const user = userEvent.setup()
   stubFetch({ [NAME]: () => [acme, bolt], ...introducers })
   const { container } = renderApp(
@@ -303,8 +303,8 @@ test('+ Add new opens the New form as a client, and the filter bar holds every f
   await screen.findByRole('link', { name: 'Bolt' })
   const bar = container.querySelector('.tn-custom-filterbar') as HTMLElement
   expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent))
-    .toEqual(['Status', 'Tag', 'Sort', 'Handled by', '+ Add new'])
-  await user.click(within(bar).getByRole('button', { name: '+ Add new' }))
+    .toEqual(['Status', 'Tag', 'Sort', 'Handled by', 'Add new'])
+  await user.click(within(bar).getByRole('button', { name: 'Add new' }))
   expect(within(screen.getByRole('dialog')).getByRole('radio', { name: 'Client' })).toHaveAttribute('aria-checked', 'true')
 })
 

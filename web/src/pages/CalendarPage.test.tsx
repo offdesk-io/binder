@@ -219,18 +219,18 @@ test('the filter box narrows the days and the undated list by organisation or te
   expect(screen.getByText('Nothing matches these filters this month.')).toBeInTheDocument()
 })
 
-test('the bar ends with the filter box, Handled by and + Add new, all of them working', async () => {
+test('the bar ends with the filter box, Handled by and Add new, all of them working', async () => {
   routes()
   const { container } = renderApp(<CalendarPage />, '/calendar')
   await screen.findByText('Past Co')
   const end = container.querySelector('.tn-custom-filterbar-end') as HTMLElement
-  expect(within(end).getByRole('searchbox', { name: 'Filter calendar' })).toHaveAttribute('placeholder', 'Filter calendar…')
+  expect(within(end).getByRole('searchbox', { name: 'Filter calendar' })).toHaveAttribute('placeholder', 'Filter calendar')
   expect(within(end).getByRole('button', { name: 'Handled by' })).toBeEnabled()
-  expect(within(end).getByRole('button', { name: '+ Add new' })).toBeEnabled()
-  expect(within(end).getByRole('button', { name: '+ Add new' })).not.toHaveAttribute('title')
+  expect(within(end).getByRole('button', { name: 'Add new' })).toBeEnabled()
+  expect(within(end).getByRole('button', { name: 'Add new' })).not.toHaveAttribute('title')
 })
 
-test('+ Add new picks an organisation, opens its next-step form, saves the step there and reloads the month', async () => {
+test('Add new picks an organisation, opens its next-step form, saves the step there and reloads the month', async () => {
   const user = userEvent.setup()
   let month = FEED
   const calls = routes({
@@ -244,7 +244,7 @@ test('+ Add new picks an organisation, opens its next-step form, saves the step 
   })
   renderApp(<CalendarPage />, '/calendar')
   await screen.findByText('Past Co')
-  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   const picker = await screen.findByRole('dialog', { name: 'Add a next step' })
   await user.type(within(picker).getByRole('combobox', { name: 'Find an organisation' }), 'bol')
   expect(within(picker).queryByRole('option', { name: /^Acme/ })).toBeNull()
@@ -268,7 +268,7 @@ test('closing the picker opens no form and saves nothing', async () => {
   const calls = routes()
   renderApp(<CalendarPage />, '/calendar')
   await screen.findByText('Past Co')
-  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   await screen.findByRole('dialog', { name: 'Add a next step' })
   await user.keyboard('{Escape}')
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

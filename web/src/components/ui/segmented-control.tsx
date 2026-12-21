@@ -25,9 +25,12 @@ interface SegmentedControlProps<V extends string = string>
   onChange: (value: V) => void
   /** A group of radios needs a name: View, Period. */
   'aria-label': string
+  /** 'tabs' is the muted strip; 'outline' is a row of joined outlined buttons, the chosen one filled, for a view
+   * switch at the start of a filter bar. */
+  variant?: 'tabs' | 'outline'
 }
 
-function SegmentedControl<V extends string = string>({ options, value, onChange, className, ...rest }: SegmentedControlProps<V>) {
+function SegmentedControl<V extends string = string>({ options, value, onChange, variant = 'tabs', className, ...rest }: SegmentedControlProps<V>) {
   const group = React.useRef<HTMLDivElement>(null)
 
   const move = (e: React.KeyboardEvent<HTMLButtonElement>, from: number) => {
@@ -52,7 +55,12 @@ function SegmentedControl<V extends string = string>({ options, value, onChange,
       data-slot="segmented-control"
       value={value}
       onValueChange={(v) => onChange(v as V)}
-      className={cn('inline-flex h-8 w-fit items-center rounded-2xl bg-muted p-[3px] text-muted-foreground', className)}
+      data-variant={variant}
+      className={cn(
+        'inline-flex h-8 w-fit items-center',
+        variant === 'tabs' ? 'rounded-2xl bg-muted p-[3px] text-muted-foreground' : 'rounded-2xl',
+        className,
+      )}
       {...rest}
     >
       {options.map((o, i) => (
@@ -63,9 +71,18 @@ function SegmentedControl<V extends string = string>({ options, value, onChange,
           disabled={o.disabled}
           data-value={o.value}
           className={cn(
-            'inline-flex h-full cursor-pointer items-center justify-center rounded-2xl border border-transparent px-2.5 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all outline-none',
-            'not-disabled:hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-muted-foreground',
-            'data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm dark:data-[state=checked]:border-input dark:data-[state=checked]:bg-input/30',
+            'inline-flex h-full cursor-pointer items-center justify-center gap-1 text-sm font-medium whitespace-nowrap transition-all outline-none',
+            'disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+            variant === 'tabs' && [
+              'rounded-2xl border border-transparent px-2.5 text-foreground/60 not-disabled:hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-muted-foreground',
+              'data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm dark:data-[state=checked]:border-input dark:data-[state=checked]:bg-input/30',
+            ],
+            // The preview's outline toggle group with no spacing: one border round the row, a rule between items.
+            variant === 'outline' && [
+              'border border-l-0 border-input bg-transparent px-2 text-foreground first:rounded-l-2xl first:border-l last:rounded-r-2xl',
+              'not-disabled:hover:bg-muted focus-visible:z-10 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30',
+              'data-[state=checked]:bg-muted',
+            ],
           )}
         >
           {o.label}

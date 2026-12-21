@@ -1,8 +1,9 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
+import { act } from 'react'
 import { renderApp } from '../test/render'
-import { StepEntry } from './StepEntry'
+import { DROP_ASK_MS, StepEntry } from './StepEntry'
 
 const base = { type: 'call', people: [] as string[], meta: 'Rui', text: 'Intro call' }
 
@@ -48,4 +49,22 @@ test('the compact card is one line, with the full text as its tooltip, and keeps
   expect(card.textContent).toBe('14:30CallAcmeSend the long proposal')
   await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mark done: Acme' }))
   expect(done).toHaveBeenCalledTimes(1)
+})
+
+test('Drop asks again once its confirmation has waited too long', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const drop = vi.fn()
+    renderApp(<StepEntry {...base} kind="next" at="2026-12-05" onDrop={drop} dropLabel="x" />)
+    await user.click(screen.getByRole('button', { name: 'Drop step: x' }))
+    expect(screen.getByRole('button', { name: 'Confirm drop: x' })).toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(DROP_ASK_MS) })
+    await user.click(screen.getByRole('button', { name: 'Drop step: x' }))
+    expect(drop).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Confirm drop: x' }))
+    expect(drop).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.useRealTimers()
+  }
 })

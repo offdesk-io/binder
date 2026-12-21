@@ -25,7 +25,7 @@ interface Props {
 }
 
 /**
- * A person's name, completed from the contacts at every company. Tenon has no combobox, so this is its FormField with a
+ * A person's name, completed from the contacts at every company. The theme has no combobox, so this is a FormField with a
  * list under it: arrows move, Enter or a click picks, Escape closes the list and leaves the form open. The list opens
  * only on typing, and a failed search offers nothing.
  */

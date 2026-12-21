@@ -128,8 +128,6 @@ export function ThemeProvider({
 
       root.classList.remove("light", "dark")
       root.classList.add(resolvedTheme)
-      // Tenon's CSS, still loaded for the screens not yet restyled, follows data-theme.
-      root.dataset.theme = resolvedTheme
 
       if (restoreTransitions) {
         restoreTransitions()

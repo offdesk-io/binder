@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button'
  * to and not yet moved in its items, which would otherwise snap back for a
  * render and then jump. A hold lets go once the items show the move.
  *
- * The drag, as Tenon's: the fade waits a tick for the browser's picture, the
+ * The drag: the fade waits a tick for the browser's picture, the
  * picture is the whole card, the column body claims the drop so nothing above
  * handles it twice, and the drop is the real end of the drag, since a card
  * redrawn in another column may never get its dragend.

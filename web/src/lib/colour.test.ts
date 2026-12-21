@@ -34,10 +34,10 @@ describe('stage colour', () => {
     expect(stageColour('what')).toMatchObject({ tone: 'neutral' })
   })
 
-  test('every stage mark is its own --stage-* variable, and every type mark a Tenon token, never a hex value', () => {
+  test('every stage mark is its own --stage-* variable, and every type mark a theme variable, never a hex value', () => {
     for (const [s, c] of Object.entries(STAGE)) expect(c.mark).toBe(`var(--stage-${s})`)
     for (const c of Object.values(TYPE)) {
-      expect(c.mark).toMatch(/^var\(--tenon-(chart|text)-[a-z0-9-]+\)$/)
+      expect(c.mark).toMatch(/^var\(--(tag-\d+|faint)\)$/)
       expect(c.mark).not.toMatch(/color-/)
     }
   })

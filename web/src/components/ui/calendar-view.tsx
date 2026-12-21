@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-/* Month grids with things on their days: Tenon's CalendarView with the parts
+/* Month grids with things on their days: a calendar view with the parts
  * Binder's calendar uses. Each month is a table, weeks as rows and weekdays
  * as column heads, because that is what a screen reader walks by row and
  * column; weeks start on Monday and dates are local YYYY-MM-DD.

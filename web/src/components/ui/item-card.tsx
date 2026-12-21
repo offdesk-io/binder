@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 /* A record as a small card, the preview board's card: an optional eyebrow, a
  * title, a summary, tags, a meta line and a footer, with a stripe down the left
  * edge in the `accent` colour. `interactive` makes the whole card a click
- * target. The stripe's colour travels as --tenon-card-accent, so a test or a
+ * target. The stripe's colour travels as --card-accent, so a test or a
  * stylesheet can read it. */
 
 interface ItemCardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
@@ -42,11 +42,11 @@ function ItemCard({
   return (
     <article
       data-slot="item-card"
-      style={accent ? ({ '--tenon-card-accent': accent, ...style } as React.CSSProperties) : style}
+      style={accent ? ({ '--card-accent': accent, ...style } as React.CSSProperties) : style}
       className={cn(
         'relative flex flex-col gap-1.5 overflow-hidden rounded-md bg-card p-4 text-sm text-card-foreground shadow-sm ring-1 ring-foreground/5 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 dark:ring-foreground/10',
         accent &&
-          "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-[var(--tenon-card-accent)] before:content-['']",
+          "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-[var(--card-accent)] before:content-['']",
         interactive && 'cursor-pointer transition-shadow hover:ring-foreground/15',
         className,
       )}

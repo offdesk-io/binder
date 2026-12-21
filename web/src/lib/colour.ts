@@ -4,7 +4,7 @@ import { todayIso } from './format'
 /**
  * What colour means in Binder, in one place. Every colour is a ToneBadge `tone` (status colour) or `chart` (one
  * categorical colour per stage or type), plus the variable that paints a mark such as a dot or a card's stripe:
- * `--stage-*` for a stage, a Tenon token for anything else. The text label always stays beside the colour.
+ * `--stage-*` for a stage, a tag colour variable for anything else. The text label always stays beside the colour.
  */
 export interface Colour {
   tone?: BadgeTone
@@ -13,9 +13,9 @@ export interface Colour {
   mark: string
 }
 
-const chart = (n: BadgeChart): Colour => ({ chart: n, mark: `var(--tenon-chart-${n})` })
+const chart = (n: BadgeChart): Colour => ({ chart: n, mark: `var(--tag-${n})` })
 const tone = (t: BadgeTone, mark = ''): Colour => ({ tone: t, mark })
-const NEUTRAL = tone('neutral', 'var(--tenon-text-faint)')
+const NEUTRAL = tone('neutral', 'var(--faint)')
 
 /** A stage's mark is its live `--stage-*` variable from index.css, the colour the board's column line and the card
  * stripes use, so every dot, line and stripe for one stage is the same colour. Its badge keeps a tone or chart. */

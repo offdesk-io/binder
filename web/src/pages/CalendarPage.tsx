@@ -26,7 +26,7 @@ import { useIsWide } from '../lib/useIsWide'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 import { useUrlText } from '../lib/useUrlState'
 
-/** A busy day folds behind See all past this many. Tenon lists a day's untimed items first, and only a logged
+/** A busy day folds behind See all past this many. The calendar lists a day's untimed items first, and only a logged
  * interaction has a time, so the next steps are the ones that stay in view. */
 const MAX_PER_DAY = 3
 

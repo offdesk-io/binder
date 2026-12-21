@@ -1,22 +1,11 @@
 /* Binder's theme: the approved shadcn look (style base-rhea, neutral, Inter
  * and DM Sans), as in the look preview. Its variables are the one place a
- * colour is decided; components read them through Tailwind.
- *
- * Tenon's CSS still loads, in the `legacy` layer, for the screens not yet
- * restyled: below Tailwind's utilities, so a utility class wins, and above
- * its preflight. It goes with the last Tenon screen. */
-@layer theme, base, legacy, components, utilities;
-@import "@tiagopedras/tenon/tenon.css" layer(legacy);
-@import "@tiagopedras/tenon/tenon-react.css" layer(legacy);
-@import "@tiagopedras/tenon/tn-page.css" layer(legacy);
-@import "./styles.css" layer(legacy);
+ * colour is decided; components read them through Tailwind. */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/dm-sans";
-/* Tailwind names for Tenon's roles, for the screens not yet restyled. */
-@import "./theme/legacy-tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -80,6 +69,39 @@
     --line-8: #a34fc4;
     --line-9: #1f9a9a;
     --line-10: #8a6d4b;
+    /* Status colours: coloured text, a pale fill and an edge for each. */
+    --success-text: rgb(23 113 62);
+    --success-subtle: rgb(226 244 230);
+    --success-border: rgb(50 141 85);
+    --warning-text: rgb(149 94 0);
+    --warning-subtle: rgb(250 236 220);
+    --warning-border: rgb(165 106 17);
+    --error-text: rgb(192 43 41);
+    --error-subtle: rgb(255 233 230);
+    --error-border: rgb(209 58 53);
+    --info-text: rgb(26 85 198);
+    --info-subtle: rgb(230 239 255);
+    --info-border: rgb(48 112 236);
+    --running-text: rgb(155 63 0);
+    --running-subtle: rgb(255 233 224);
+    --running-border: rgb(195 81 0);
+    --accent-text: rgb(36 98 218);
+    --selected: rgb(230 239 255);
+    --focus-accent: rgb(48 112 236);
+    --due-over: rgb(173 30 31);
+    --due-soon: rgb(115 71 0);
+    --faint: rgb(102 108 120);
+    /* The ten tag colours: one per stage or interaction type, as text on a chip. */
+    --tag-1: rgb(36 98 218);
+    --tag-2: rgb(175 72 0);
+    --tag-3: rgb(118 71 211);
+    --tag-4: rgb(35 127 73);
+    --tag-5: rgb(180 50 109);
+    --tag-6: rgb(5 121 142);
+    --tag-7: rgb(144 95 51);
+    --tag-8: rgb(77 90 216);
+    --tag-9: rgb(192 43 41);
+    --tag-10: rgb(97 109 124);
 }
 
 .dark {
@@ -132,6 +154,37 @@
     --line-8: #c585e0;
     --line-9: #4ec4c4;
     --line-10: #b8956a;
+    --success-text: rgb(103 182 128);
+    --success-subtle: rgb(4 41 19);
+    --success-border: rgb(83 169 112);
+    --warning-text: rgb(226 180 128);
+    --warning-subtle: rgb(50 28 0);
+    --warning-border: rgb(205 149 81);
+    --error-text: rgb(255 136 124);
+    --error-subtle: rgb(68 6 7);
+    --error-border: rgb(239 92 83);
+    --info-text: rgb(108 159 255);
+    --info-subtle: rgb(5 29 78);
+    --info-border: rgb(84 143 255);
+    --running-text: rgb(252 142 89);
+    --running-subtle: rgb(60 19 0);
+    --running-border: rgb(242 123 62);
+    --accent-text: rgb(108 159 255);
+    --selected: rgb(5 29 78);
+    --focus-accent: rgb(84 143 255);
+    --due-over: rgb(255 136 124);
+    --due-soon: rgb(226 180 128);
+    --faint: rgb(141 148 160);
+    --tag-1: rgb(131 175 255);
+    --tag-2: rgb(252 142 89);
+    --tag-3: rgb(180 157 255);
+    --tag-4: rgb(123 194 145);
+    --tag-5: rgb(248 133 177);
+    --tag-6: rgb(114 188 208);
+    --tag-7: rgb(211 165 128);
+    --tag-8: rgb(150 169 255);
+    --tag-9: rgb(255 136 124);
+    --tag-10: rgb(166 177 190);
 }
 
 @theme inline {
@@ -168,6 +221,27 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-success-text: var(--success-text);
+    --color-success-subtle: var(--success-subtle);
+    --color-success-border: var(--success-border);
+    --color-warning-text: var(--warning-text);
+    --color-warning-subtle: var(--warning-subtle);
+    --color-warning-border: var(--warning-border);
+    --color-error-text: var(--error-text);
+    --color-error-subtle: var(--error-subtle);
+    --color-error-border: var(--error-border);
+    --color-info-text: var(--info-text);
+    --color-info-subtle: var(--info-subtle);
+    --color-info-border: var(--info-border);
+    --color-running-text: var(--running-text);
+    --color-running-subtle: var(--running-subtle);
+    --color-running-border: var(--running-border);
+    --color-accent-text: var(--accent-text);
+    --color-selected: var(--selected);
+    --color-border-accent: var(--focus-accent);
+    --color-status-over: var(--due-over);
+    --color-status-soon: var(--due-soon);
+    --shadow-popover: 0 10px 28px 0 #0a0c103d, 0 2px 6px 0 #0a0c1024;
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -189,30 +263,12 @@
     }
 }
 
-/* A link drawn as a Button takes the button's colour, not Tenon's link blue.
- * Above the legacy layer, below the utilities that colour a variant. */
-@layer components {
-  a[data-slot="button"] {
-    color: inherit;
-    text-decoration: none;
-  }
-  /* A text link takes the text around it; Tenon's link blue is gone. */
-  a:not([data-slot="button"]) {
-    color: inherit;
-  }
-}
-
-/* Until Tenon goes, the screens still drawn by it read this theme's fonts and
- * neutrals, in light and dark. Unlayered, so it outranks Tenon's own. */
-:root {
-    --tenon-typography-family-sans: 'Inter Variable', sans-serif;
-    --tenon-typography-family-inter: 'Inter Variable', sans-serif;
-    --tenon-background-default: var(--background);
-    --tenon-background-raised: var(--card);
-    --tenon-background-sunken: var(--muted);
-    --tenon-background-subtle: var(--muted);
-    --tenon-text-default: var(--foreground);
-    --tenon-text-subtle: var(--muted-foreground);
-    --tenon-stroke-default: var(--border);
-    --tenon-stroke-subtle: var(--border);
+/* Document rules. The viewport tag in index.html blocks pinch, so this stops the double-tap zoom on a phone. */
+@layer base {
+  body { touch-action: manipulation; }
+  /* The window frame is the body, so the app's root element adds no box of its own. */
+  #root { display: contents; }
+  /* Links underline on hover only: dense lists would otherwise be all rule. */
+  a:hover { text-decoration: underline; }
+  a[data-slot="button"]:hover { text-decoration: none; }
 }

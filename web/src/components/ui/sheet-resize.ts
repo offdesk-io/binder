@@ -1,6 +1,6 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 
-/* Dragging the sheet's left edge to make it wider, as Tenon's Drawer did,
+/* Dragging the sheet's left edge to make it wider, as the earlier drawer did,
  * with the width remembered across reloads.
  *
  * Plain event handlers rather than hooks. While the pointer is down the

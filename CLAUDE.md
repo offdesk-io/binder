@@ -2,7 +2,7 @@
 
 The Offdesk leads and clients manager, at `https://binder.offdesk.io`. It is a
 sibling to Bench, the team's to-do board: the two share the Offdesk sign-in and
-the Tenon design system, and run on the same Hetzner server. Binder owns the
+run on the same Hetzner server. Binder owns the
 record for each lead and client. Bench owns the work.
 
 Read before changing anything:
@@ -22,7 +22,7 @@ Read before changing anything:
 The plans, each one spec → plan → build → review:
 
 1. Core API: merged to `main`.
-2. Frontend (React + Vite + TypeScript + Tenon, desktop and phone): done.
+2. Frontend (React + Vite + TypeScript + shadcn components, desktop and phone): done.
 3. AI (research briefs and paste-and-summarise): done.
 4. Bench link and import: merged to `main`. Bench's side (`feature/lead-tag`)
    is a PR for the owner's review.
@@ -119,10 +119,14 @@ services and never run in CI.
 
 - The app lives in `web/`. FastAPI serves its build (`binder/web.py`), with
   `index.html` for any path not under `/api`, so `/o/<slug>` links work.
-- Use a Tenon component before writing one. CSS in `web/src/styles.css` reads
-  `var(--tenon-…)` tokens only: no hex colours, no font names. The one
-  exception is the wordmark's brand colours, in `web/src/app/Wordmark.tsx`,
-  as Bench does with its own.
+- Build from the shadcn components in `web/src/components/ui` (Base UI
+  primitives, Remix icons) before writing one, and style with Tailwind
+  utilities. The theme lives in `web/src/index.css`: every colour, font and
+  radius is a variable there, so a component reads a theme name
+  (`bg-card`, `text-muted-foreground`) and never a hex colour or a font
+  name. Stage colours are `--stage-*`, chart and tag colours `--line-*` and
+  `--tag-*`. The one exception is the wordmark's brand colours, in
+  `web/src/app/Wordmark.tsx`, as Bench does with its own.
 - `web/src/api/types.ts` and the README's API section describe the same
   shapes. Change them together.
 - Every fetch goes through `web/src/api/client.ts`, which adds `X-Binder: 1`

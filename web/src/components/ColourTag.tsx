@@ -4,7 +4,7 @@ import { dueTone, type Colour } from '../lib/colour'
 import { day } from '../lib/format'
 
 /**
- * A ToneBadge in a Binder colour. Tenon draws a chart colour as text on the neutral chip, and in light mode six of
+ * A ToneBadge in a Binder colour. A chart colour is text on the neutral chip, and in light mode six of
  * the ten fail AA there. On the raised surface each reaches AA in both themes, so a chart colour sits on a raised
  * chip with a hairline edge. The label is always there beside the colour.
  */

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
  * rather than a Toggle Group, because it is a radiogroup (the theme's Base UI
  * set has none yet): Tab lands on the chosen segment and the arrow keys move and choose,
  * round the ends, skipping a disabled one. The arrows are handled here, as
- * Tenon did: Radix chooses only if the key is still down once focus has
+ * the old design system did: Radix chooses only if the key is still down once focus has
  * moved, which a quick press or a screen reader's key event misses. Inside a
  * form Radix adds a hidden radio input after each segment, aria-hidden and
  * out of the tab order. */
@@ -34,7 +34,7 @@ function SegmentedControl<V extends string = string>({ options, value, onChange,
   const group = React.useRef<HTMLDivElement>(null)
 
   const move = (e: React.KeyboardEvent<HTMLButtonElement>, from: number) => {
-    // Radix would move focus, not the choice, on these; Tenon left them alone.
+    // Radix would move focus, not the choice, on these; the earlier control left them alone.
     if (['Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) { e.preventDefault(); return }
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
     if (!step || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return

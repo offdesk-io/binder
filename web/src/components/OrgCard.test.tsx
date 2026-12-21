@@ -145,7 +145,7 @@ test('the stripe takes its colour from the stage', () => {
   const stripes = { lead: 'lead', proposal_sent: 'proposal_sent', won: 'won', lost: 'lost', mystery: 'lead' }
   for (const [status, stage] of Object.entries(stripes)) {
     const { container, unmount } = renderApp(<OrgCard org={org({ status })} />)
-    expect(container.querySelector('[data-slot="item-card"]')).toHaveStyle({ '--tenon-card-accent': `var(--stage-${stage})` })
+    expect(container.querySelector('[data-slot="item-card"]')).toHaveStyle({ '--card-accent': `var(--stage-${stage})` })
     unmount()
   }
 })

@@ -1,6 +1,6 @@
 # Binder
 
-Leads and clients for Offdesk. Sibling to Bench: same sign-in, same Tenon design system.
+Leads and clients for Offdesk. Sibling to Bench: same sign-in, built with shadcn/ui (Base UI, Remix icons).
 Design: `docs/superpowers/specs/2026-11-11-binder-design.md`.
 
 ```

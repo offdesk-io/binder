@@ -38,7 +38,7 @@ export function thanks(o: Partial<Thanks> = {}): Thanks {
 
 export function interaction(o: Partial<Interaction> = {}): Interaction {
   return {
-    id: 7, org_id: 1, type: 'call', happened_at: AT, summary: 'Talked budgets', next_step: null,
+    id: 7, org_id: 1, type: 'call', channel: null, happened_at: AT, summary: 'Talked budgets', next_step: null,
     next_step_due: null, contact_ids: [], author_email: 'ana@example.com',
     created_at: AT, updated_at: AT, updated_by: 'ana@example.com', ...o,
   }
@@ -46,14 +46,14 @@ export function interaction(o: Partial<Interaction> = {}): Interaction {
 
 export function step(o: Partial<Step> = {}): Step {
   return {
-    id: 4, org_id: 1, type: 'call', text: 'Call Bo', due: '2026-12-05', start_time: null, duration_minutes: null,
+    id: 4, org_id: 1, type: 'call', channel: null, text: 'Call Bo', due: '2026-12-05', start_time: null, duration_minutes: null,
     contact_ids: [], created_at: AT, updated_at: AT, updated_by: 'ana@example.com', ...o,
   }
 }
 
 export function activity(o: Partial<ActivityItem> = {}): ActivityItem {
   return {
-    kind: 'status', id: 1, org_id: 2, org_name: 'Bolt', org_slug: 'bolt', at: AT, type: null,
+    kind: 'status', id: 1, org_id: 2, org_name: 'Bolt', org_slug: 'bolt', at: AT, type: null, channel: null,
     summary: null, from_status: 'lead', to_status: 'contacted', by_email: 'ana@example.com', ...o,
   }
 }

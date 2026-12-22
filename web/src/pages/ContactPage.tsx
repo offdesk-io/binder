@@ -160,7 +160,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
                   {planned.map((s) => (
                     <li key={s.id}>
                       <StepEntry
-                        kind="next" type={s.type} at={s.due}
+                        kind="next" type={s.type} channel={s.channel} at={s.due}
                         time={s.start_time ? timeSpan(s.start_time, s.duration_minutes) : undefined}
                         meta="Planned"
                         people={s.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
@@ -191,7 +191,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
                   {history.data.map((i) => (
                     <li key={i.id}>
                       <StepEntry
-                        kind="past" type={i.type} at={i.happened_at} time={clock(i.happened_at)}
+                        kind="past" type={i.type} channel={i.channel} at={i.happened_at} time={clock(i.happened_at)}
                         meta={ownerName(meta.owners, i.author_email)} text={i.summary}
                         next={i.next_step ? { text: i.next_step, due: i.next_step_due } : undefined}
                         people={i.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}

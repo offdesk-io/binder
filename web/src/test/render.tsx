@@ -17,6 +17,7 @@ export const SESSION: Session = {
     referrer_statuses: ['identified', 'contacted', 'in_talks', 'terms_sent', 'active', 'paused', 'dropped'],
     interaction_types: ['call', 'email', 'meeting', 'message', 'note'],
     step_types: ['call', 'email', 'meeting', 'message'],
+    step_channels: { call: ['phone', 'video'], email: [], meeting: ['in_person'], message: ['whatsapp', 'linkedin', 'sms', 'slack'], note: [] },
     relationships: ['cold', 'warm', 'strong'],
     channels: ['whatsapp', 'email', 'linkedin', 'phone'],
     languages: ['pt', 'en', 'fr'],

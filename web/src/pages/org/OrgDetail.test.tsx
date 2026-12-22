@@ -174,7 +174,7 @@ test.each([['lead', true], ['referrer', false]] as const)('research on a %s offe
 
 test('in the drawer, ticking a next step reloads the record and the timeline', async () => {
   const user = userEvent.setup()
-  const step = { id: 4, org_id: 1, type: 'call', text: 'Call Bo', due: null, start_time: null, duration_minutes: null, contact_ids: [], created_at: AT, updated_at: AT, updated_by: 'ana@example.com' }
+  const step = { id: 4, org_id: 1, type: 'call', channel: null, text: 'Call Bo', due: null, start_time: null, duration_minutes: null, contact_ids: [], created_at: AT, updated_at: AT, updated_by: 'ana@example.com' }
   let loads = 0
   const calls = stubFetch({
     ...detailRoutes,
@@ -188,7 +188,7 @@ test('in the drawer, ticking a next step reloads the record and the timeline', a
 })
 
 test('in the drawer, Next steps sits above the Timeline, lists the steps and has no Next step fields or Mark done', async () => {
-  const step = { id: 4, org_id: 1, type: 'call', text: 'Call Bo', due: '2026-12-05', start_time: '10:00', duration_minutes: 60, contact_ids: [5], created_at: AT, updated_at: AT, updated_by: 'ana@example.com' }
+  const step = { id: 4, org_id: 1, type: 'call', channel: null, text: 'Call Bo', due: '2026-12-05', start_time: '10:00', duration_minutes: 60, contact_ids: [5], created_at: AT, updated_at: AT, updated_by: 'ana@example.com' }
   stubFetch({
     ...detailRoutes,
     'GET /api/orgs/by-slug/acme': () => org({ next_step: 'Call Bo', next_step_due: '2026-12-05', steps: [step] }),

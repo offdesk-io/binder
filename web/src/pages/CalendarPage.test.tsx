@@ -19,7 +19,7 @@ afterEach(() => {
 function item(o: Partial<CalendarItem>): CalendarItem {
   return {
     title: o.org_name ?? 'Acme',
-    kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', at: '2026-12-01T10:00:00.000000+00:00', updated_at: '2026-12-01T10:00:01.000000+00:00',
+    kind: 'interaction', id: 1, date: '2026-12-01', text: 'Talked', type: 'call', channel: null, at: '2026-12-01T10:00:00.000000+00:00', updated_at: '2026-12-01T10:00:01.000000+00:00',
     org_id: 1, org_name: 'Acme', org_slug: 'acme', owner_email: 'ana@example.com', overdue: false, start_time: null, duration_minutes: null, ...o,
   }
 }
@@ -36,7 +36,7 @@ const FEED: CalendarFeed = {
     item({ id: 3, date: '2026-12-20', org_name: 'Later Co', type: 'email' }),
   ],
   undated: [
-    { id: 9, title: 'Someday Co', type: 'note', contact_ids: [], updated_at: '2026-11-30T09:00:00.000000+00:00', org_id: 8, org_name: 'Someday Co', org_slug: 'someday', owner_email: 'ana@example.com', text: 'Think about it' },
+    { id: 9, title: 'Someday Co', type: 'note', channel: null, contact_ids: [], updated_at: '2026-11-30T09:00:00.000000+00:00', org_id: 8, org_name: 'Someday Co', org_slug: 'someday', owner_email: 'ana@example.com', text: 'Think about it' },
   ],
 }
 
@@ -258,7 +258,7 @@ test('Add new picks an organisation, opens its next-step form, saves the step th
   await user.click(within(form).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(calls.find((c) => c.key === 'POST /api/orgs/2/steps')?.body).toEqual(
-    { type: 'call', text: 'Send the deck', due: '2026-12-22', start_time: null, contact_ids: [] })
+    { type: 'call', channel: null, text: 'Send the deck', due: '2026-12-22', start_time: null, contact_ids: [] })
   expect(await screen.findByText('Call Bolt')).toBeInTheDocument()
   expect(calls.filter((c) => c.key === MONTH)).toHaveLength(2)
 })

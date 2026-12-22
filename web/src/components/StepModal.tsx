@@ -10,7 +10,7 @@ import { api } from '../api/endpoints'
 import type { Contact, Interaction, InteractionFields, Step, Summary } from '../api/types'
 import { useSession } from '../app/session'
 import { typeColour } from '../lib/colour'
-import { fromLocalInput, label, toLocalInput } from '../lib/format'
+import { channelLabel, fromLocalInput, label, toLocalInput } from '../lib/format'
 import { ColourDot } from './ColourTag'
 import { changed, orNull, saveErrorText, text } from '../lib/forms'
 import { ConfirmDelete } from './ConfirmDelete'
@@ -18,11 +18,15 @@ import { ConfirmDelete } from './ConfirmDelete'
 /** What the form needs from an interaction. A timeline item has all of it. */
 export type Loggable = Pick<
   Interaction,
-  'id' | 'updated_at' | 'type' | 'summary' | 'happened_at' | 'next_step' | 'next_step_due' | 'contact_ids'
+  'id' | 'updated_at' | 'type' | 'channel' | 'summary' | 'happened_at' | 'next_step' | 'next_step_due' | 'contact_ids'
 >
 
 export interface LogFormState {
   type: string
+  /** How it happens, or ''. On a new item it counts only once `byHand`: until then the form pre-fills it. */
+  channel: string
+  /** The person has picked or cleared How themselves. */
+  byHand?: boolean
   date: string
   time: string
   contact_ids: number[]
@@ -38,6 +42,7 @@ export function logForm(i?: Loggable, preselect: number[] = [], now: Date = new 
   const when = toLocalInput(i?.happened_at ?? now.toISOString())
   return {
     type: i?.type ?? type,
+    channel: text(i?.channel),
     date: when.slice(0, 10),
     time: when.slice(11, 16),
     contact_ids: i?.contact_ids ?? preselect,
@@ -51,6 +56,7 @@ export function logForm(i?: Loggable, preselect: number[] = [], now: Date = new 
 export function nextForm(s?: Step, preselect: number[] = [], type = 'call'): LogFormState {
   return {
     type: s?.type ?? type,
+    channel: text(s?.channel),
     date: text(s?.due),
     time: text(s?.start_time),
     contact_ids: s?.contact_ids ?? preselect,
@@ -65,6 +71,7 @@ export function logBody(f: LogFormState, base?: Loggable): InteractionFields {
   const sameTime = base && `${f.date}T${f.time}` === toLocalInput(base.happened_at)
   return {
     type: f.type,
+    channel: f.channel || null,
     summary: f.summary.trim(),
     happened_at: sameTime ? base.happened_at : fromLocalInput(`${f.date}T${f.time}`),
     contact_ids: sorted(f.contact_ids),
@@ -77,6 +84,7 @@ export function logBody(f: LogFormState, base?: Loggable): InteractionFields {
 export function stepBody(f: LogFormState) {
   return {
     type: f.type,
+    channel: f.channel || null,
     text: f.summary.trim(),
     due: f.date || null,
     start_time: f.time || null,
@@ -84,14 +92,30 @@ export function stepBody(f: LogFormState) {
   }
 }
 
+/** What How shows, and what is saved. An item being edited keeps what it has, a blank included, and loses it only to a
+ * type that does not take it. A new one keeps a choice made by hand (a cleared one too) while the type takes it, and
+ * is otherwise pre-filled: with the type's only channel, or the first ticked person's preferred one when it fits. */
+export function howOf(f: LogFormState, allowed: string[], editing: boolean, contacts: Contact[]): string {
+  const fits = allowed.includes(f.channel)
+  if (editing) return fits ? f.channel : ''
+  if (f.byHand && (fits || !f.channel)) return f.channel
+  if (allowed.length === 1) return allowed[0]
+  const preferred = contacts.find((c) => c.id === f.contact_ids[0])?.preferred_channel
+  return preferred && allowed.includes(preferred) ? preferred : ''
+}
+
 const sorted = (ids: number[]) => [...ids].sort((a, b) => a - b)
 
 /** The form after a summary: the summary's values where it has them, the form's where it does not.
- * People not in `known` (when it is known) and types the API does not have are dropped. */
-export function fromSummary(f: LogFormState, s: Summary, types: string[], known: Set<number> | undefined): LogFormState {
+ * People not in `known` (when it is known), types the API does not have and a channel the new type does not take are dropped. */
+export function fromSummary(f: LogFormState, s: Summary, types: string[], known: Set<number> | undefined, channels: Record<string, string[]> = {}): LogFormState {
   const when = s.happened_at ? toLocalInput(s.happened_at) : ''
+  const type = types.includes(s.type) ? s.type : f.type
+  const fits = (channels[type] ?? []).includes(f.channel)
   return {
-    type: types.includes(s.type) ? s.type : f.type,
+    type,
+    channel: fits ? f.channel : '',
+    byHand: f.byHand && (fits || !f.channel),
     date: when.slice(0, 10) || f.date,
     time: when.slice(11, 16) || f.time,
     contact_ids: known ? s.contact_ids.filter((id) => known.has(id)) : s.contact_ids,
@@ -192,6 +216,9 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
       contact_ids: f.contact_ids.includes(id) ? f.contact_ids.filter((c) => c !== id) : [...f.contact_ids, id],
     }))
 
+  const channels = meta.step_channels[form.type] ?? []
+  const channel = howOf(form, channels, editing, people)
+
   async function summarise() {
     if (summarising || !paste.trim()) return
     const mine = ++generation.current
@@ -201,7 +228,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
       const s = await api.summarise(orgId, paste)
       if (mine !== generation.current) return
       const known = contacts ? new Set(contacts.map((c) => c.id)) : undefined
-      setForm((f) => fromSummary(f, s, meta.interaction_types, known))
+      setForm((f) => fromSummary(f, s, meta.interaction_types, known, meta.step_channels))
       setPasting(false)
       setPaste('')
       setFilled(true)
@@ -232,7 +259,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
     setError(undefined)
     try {
       if (kind === 'past') {
-        const body = logBody(form, base)
+        const body = logBody({ ...form, channel }, base)
         body.contact_ids = keep(body.contact_ids)
         if (base) {
           const diff = changed<InteractionFields>({ ...base, contact_ids: sorted(base.contact_ids) }, body)
@@ -241,7 +268,7 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
           await api.createInteraction(orgId, body)
         }
       } else {
-        const body = { ...stepBody(form), contact_ids: keep(sorted(form.contact_ids)) }
+        const body = { ...stepBody({ ...form, channel }), contact_ids: keep(sorted(form.contact_ids)) }
         if (baseStep) {
           const diff = changed(stepBody(nextForm(baseStep)), body)
           if (Object.keys(diff).length > 0) await api.patchStep(baseStep.id, { ...diff, updated_at: baseStep.updated_at })
@@ -324,11 +351,25 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
               <FormFieldLabel>Type</FormFieldLabel>
               <SegmentedControl
                 aria-label="Type"
+                // Five types do not fit a phone's width in one row.
+                className="h-auto max-w-full flex-wrap [&>button]:h-[26px]"
                 value={form.type}
                 onChange={(type) => setForm((f) => ({ ...f, type }))}
                 options={(kind === 'next' ? meta.step_types : meta.interaction_types).map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
               />
             </FormFieldGroup>
+            {channels.length > 0 && (
+              <FormFieldGroup>
+                <FormFieldLabel>How</FormFieldLabel>
+                <SegmentedControl
+                  aria-label="How"
+                  value={channel}
+                  onChange={(c) => setForm((f) => ({ ...f, channel: c, byHand: true }))}
+                  onClear={() => setForm((f) => ({ ...f, channel: '', byHand: true }))}
+                  options={channels.map((c) => ({ value: c, label: channelLabel(c) }))}
+                />
+              </FormFieldGroup>
+            )}
             {people.length > 0 && (
               <FormFieldGroup>
                 <FormFieldLabel>People</FormFieldLabel>

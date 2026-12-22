@@ -71,6 +71,8 @@ export interface Step {
   id: number
   org_id: number
   type: string
+  /** How it happens: one of meta's `step_channels` for the type, or null. */
+  channel: string | null
   text: string
   due: string | null
   /** `HH:MM` on the due day in the team's time zone, or null. Only with a due date. */
@@ -207,6 +209,8 @@ export interface Interaction {
   id: number
   org_id: number
   type: string
+  /** How it happens: one of meta's `step_channels` for the type, or null. */
+  channel: string | null
   happened_at: string
   summary: string
   next_step: string | null
@@ -266,6 +270,8 @@ export interface ActivityItem {
   org_slug: string
   at: string
   type: string | null
+  /** How it happens: one of meta's `step_channels` for the type, or null. */
+  channel: string | null
   summary: string | null
   from_status: string | null
   to_status: string | null
@@ -292,6 +298,8 @@ export interface CalendarItem extends CalendarOrg {
    * first contact, else the organisation's primary contact, else the organisation's name. */
   title: string
   type: string | null
+  /** How it happens: one of meta's `step_channels` for the type, or null. */
+  channel: string | null
   at: string | null
   /** A step's `HH:MM` and length, null without one and on an interaction. */
   start_time: string | null
@@ -309,6 +317,8 @@ export interface UndatedStep extends CalendarOrg {
   /** The step's id. */
   id: number
   type: string
+  /** How it happens: one of meta's `step_channels` for the type, or null. */
+  channel: string | null
   text: string
   /** As on a calendar item. */
   title: string
@@ -336,6 +346,8 @@ export interface FeedLinks {
 export interface UpcomingStep {
   id: number
   type: string
+  /** How it happens: one of meta's `step_channels` for the type, or null. */
+  channel: string | null
   text: string
   due: string | null
   start_time: string | null
@@ -406,6 +418,8 @@ export interface Meta {
   interaction_types: string[]
   /** What a planned step can be: the interaction types without `note`. */
   step_types: string[]
+  /** The channels each type takes; an empty list for email and note. */
+  step_channels: Record<string, string[]>
   relationships: string[]
   /** How a contact can prefer to be reached. */
   channels: string[]
@@ -439,6 +453,8 @@ export interface NextStepDone {
 /** A new planned step; its type is a message when left out. */
 export interface StepInput {
   type?: string
+  /** One of meta's `step_channels` for the type; null clears it. */
+  channel?: string | null
   text: string
   due?: string | null
   start_time?: string | null
@@ -449,6 +465,8 @@ export interface StepInput {
 export interface StepPatch {
   updated_at: string
   type?: string
+  /** One of meta's `step_channels` for the type; null clears it. */
+  channel?: string | null
   text?: string
   due?: string | null
   start_time?: string | null
@@ -530,6 +548,8 @@ export interface ThanksPut {
 
 export interface InteractionFields {
   type: string
+  /** How it happens: one of meta's `step_channels` for the type, or null. */
+  channel: string | null
   summary: string
   happened_at: string
   next_step: string | null

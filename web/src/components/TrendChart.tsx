@@ -78,8 +78,8 @@ export function TrendChart({ title, by, buckets, series, under }: Props) {
         <svg className="block h-auto w-full" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title}, per ${by}`}>
           <defs>
             <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={`var(--line-${series[0]?.colour})`} stopOpacity=".22" />
-              <stop offset="1" stopColor={`var(--line-${series[0]?.colour})`} stopOpacity="0" />
+              <stop offset="0" style={{ stopColor: `var(--line-${series[0]?.colour})`, stopOpacity: 0.22 }} />
+              <stop offset="1" style={{ stopColor: `var(--line-${series[0]?.colour})`, stopOpacity: 0 }} />
             </linearGradient>
           </defs>
           {buckets.map((b, i) => <line key={b} className={GRID} x1={f(cx(i))} y1={TOP} x2={f(cx(i))} y2={BASE} />)}

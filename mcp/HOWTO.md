@@ -31,6 +31,11 @@ happened last time; and to write down what was just done.
   if there is one, with its due date, time and type when agreed. That next step becomes a planned step,
   after any already planned, so it reaches the calendar and the Actions feed. Write what was said and
   agreed, not your opinion of it.
+- **Channel.** `binder.log`, `binder.next_step` and `binder.edit_step` take an optional `channel`, how it
+  happens: `phone` or `video` for a call, `in_person` for a meeting, `whatsapp`, `linkedin`, `sms` or `slack`
+  for a message; an email and a note have none. A video call is a `call`; a `meeting` is in person. The next
+  step given with `binder.log` or `binder.add_org` takes `next_step_channel`. In `binder.next_step` and
+  `binder.edit_step`, `null` clears it.
 - **Next steps.** An organisation can have several planned steps; the next step is the first of them
   (the earliest due), and `binder.org` lists the rest. `binder.next_step` sets or changes that first
   one, with an optional `time` (HH:MM) and `type` (call, email, meeting, message) that stay as they

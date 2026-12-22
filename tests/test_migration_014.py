@@ -45,7 +45,9 @@ def test_a_v13_database_keeps_every_row_and_gets_one_step_per_next_step(tmp_path
     monkeypatch.setattr("binder.db.MIGRATIONS", REAL_MIGRATIONS)
     migrate(conn, path)
     assert conn.execute("PRAGMA user_version").fetchone()[0] >= 14
-    assert _snapshot(conn) == before
+    after = _snapshot(conn)
+    assert [r[:-1] for r in after.pop("interactions")] == before.pop("interactions")  # 024 adds channel
+    assert after == before
     steps = [tuple(r) for r in conn.execute(
         "SELECT o.slug, s.type, s.text, s.due, s.created_at, s.updated_by FROM steps s "
         "JOIN organisations o ON o.id = s.org_id ORDER BY s.id")]

@@ -47,6 +47,8 @@ def test_meta_lists_the_vocabularies(client):
         "referrer_statuses": list(statuses.REFERRER_STATUSES),
         "interaction_types": list(statuses.INTERACTION_TYPES),
         "step_types": list(statuses.STEP_TYPES),
+        "step_channels": {"call": ["phone", "video"], "email": [], "meeting": ["in_person"],
+                          "message": ["whatsapp", "linkedin", "sms", "slack"], "note": []},
         "relationships": list(statuses.RELATIONSHIPS),
         "channels": list(statuses.CHANNELS),
         "languages": list(statuses.LANGUAGES),

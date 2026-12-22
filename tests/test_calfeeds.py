@@ -331,3 +331,32 @@ def test_a_title_names_the_first_attached_contact_else_the_primary_one_else_the_
     assert step_rows.title(db, "call", org["id"], step["id"]) == "Call Pat Primary"
     c.patch("/api/steps/%d" % step["id"], json={"updated_at": step["updated_at"], "contact_ids": [other["id"]]})
     assert step_rows.title(db, "message", org["id"], step["id"]) == "Message Sam Other"
+
+
+# --- video calls ---
+
+def _summaries(c, feed_id):
+    return sorted(e["SUMMARY"] for e in _events(_get(c, feed_id).text))
+
+
+def test_a_video_call_on_a_lead_is_a_meeting_and_phone_and_blank_calls_are_actions(fclient):
+    lead, partner = _org(fclient, "Lead Co"), _org(fclient, "Partner Co", kind="partner")
+    today = datetime.date.today().isoformat()
+    made = {}
+    for o in (lead, partner):
+        for channel in ("video", "phone", None):
+            made[(o["id"], channel)] = _step(fclient, o, "Ring", "call", due=today, channel=channel)
+        for channel in ("video", "phone", None):
+            r = fclient.post("/api/orgs/%d/interactions" % o["id"],
+                             json={"type": "call", "summary": "Rang", "channel": channel})
+            assert r.status_code == 201, r.text
+    _step(fclient, lead, "Meet", "meeting", due=today, channel="in_person")
+    actions = _summaries(fclient, calfeeds.actions_id("ana@example.com"))
+    assert actions == sorted(["Phone call Lead Co", "Call Lead Co", "Video call Partner Co", "Phone call Partner Co",
+                              "Call Partner Co"])
+    meetings = _summaries(fclient, calfeeds.MEETINGS_ID)
+    # the planned video call, the logged one and the planned meeting
+    assert meetings == sorted(["Video call Lead Co", "Video call Lead Co", "In-person meeting Lead Co"])
+    uids = {e["UID"] for e in _events(_get(fclient, calfeeds.MEETINGS_ID).text)}
+    assert "step-%d@binder" % made[(lead["id"], "video")]["id"] in uids
+    assert any(u.startswith("interaction-") for u in uids)

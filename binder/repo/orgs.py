@@ -12,7 +12,7 @@ from . import hooks as hook_queue, like, row, steps as step_rows
 FIELDS = ("name", "website", "sector", "size", "location", "phone", "owner_email", "source",
           "value_estimate", "tags", "summary", "next_step", "next_step_due", "introduced_by_id", "works_at")
 # The single Next step fields write the first planned step (repo/steps.py), which is copied back into them.
-STEP_FIELDS = ("next_step", "next_step_due", "next_step_time", "next_step_type")
+STEP_FIELDS = ("next_step", "next_step_due", "next_step_time", "next_step_type", "next_step_channel")
 # A referrer is a person: these fields live on its primary contact, and these are refused on the record.
 PERSON_FIELDS = ("email", "phone", "linkedin_url")
 NOT_FOR_REFERRERS = ("website", "size", "sector")
@@ -33,7 +33,7 @@ WON_AT = "(SELECT max(at) FROM status_history h WHERE h.org_id = o.id AND h.to_s
 PERSON = ("(SELECT json_object('contact_id', c.id, 'email', c.email, 'phone', c.phone, 'linkedin_url', "
           "c.linkedin_url) FROM contacts c WHERE o.kind = 'referrer' AND c.org_id = o.id AND c.is_primary = 1)")
 # Every planned step, still to do, as JSON; _out puts them in order (steps.ORDER).
-STEPS = ("(SELECT json_group_array(json_object('id', s.id, 'org_id', s.org_id, 'type', s.type, 'text', s.text, "
+STEPS = ("(SELECT json_group_array(json_object('id', s.id, 'org_id', s.org_id, 'type', s.type, 'channel', s.channel, 'text', s.text, "
          "'due', s.due, 'start_time', s.start_time, 'duration_minutes', s.duration_minutes, 'created_at', s.created_at, 'updated_at', s.updated_at, 'updated_by', s.updated_by, "
          "'contact_ids', json((SELECT json_group_array(contact_id) FROM "
          "(SELECT contact_id FROM step_contacts WHERE step_id = s.id ORDER BY contact_id))))) "

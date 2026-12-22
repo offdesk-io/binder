@@ -541,3 +541,51 @@ async def test_org_shows_a_next_step_with_a_due_date_and_no_words(server, direct
     [st] = direct.get("/api/orgs/%d" % o["id"]).json()["steps"]
     out = text(await call(server, "org", {"slug": "wordless-lda"}))
     assert "Next step (%s): (no words), due 2026-12-09 (message)" % _sid(st) in out
+
+
+async def test_log_takes_a_channel_and_says_it_in_words(server, direct, acme):
+    r = await call(server, "log", {"slug": "acme-studio", "type": "meeting", "channel": "in_person", "summary": "Met",
+                                   "next_step": "Ping", "next_step_type": "message",
+                                   "next_step_channel": "whatsapp"})
+    assert not r.is_error, text(r)
+    assert "Logged an in-person meeting on" in text(r) and "(WhatsApp message)" in text(r)
+    out = text(await call(server, "org", {"slug": "acme-studio"}))
+    assert "in-person meeting by ana@example.com" in out
+    assert "(WhatsApp message)" in out
+    r = await call(server, "log", {"slug": "acme-studio", "type": "message", "channel": "whatsapp", "summary": "Sent"})
+    assert "Logged a WhatsApp message on" in text(r)
+
+
+async def test_log_refuses_a_next_step_channel_without_a_next_step(server, seen, acme):
+    r = await call(server, "log", {"slug": "acme-studio", "type": "call", "summary": "x", "next_step_channel": "video"})
+    assert r.is_error and "need a next_step" in text(r)
+    assert not [q for q in seen if q.method == "POST"]
+
+
+async def test_a_channel_that_does_not_fit_comes_back_from_binder(server, acme):
+    r = await call(server, "log", {"slug": "acme-studio", "type": "email", "channel": "phone", "summary": "x"})
+    assert r.is_error and "An email has no channel" in text(r)
+
+
+async def test_next_step_and_edit_step_set_and_clear_the_channel(server, direct, acme):
+    org = acme["org"]
+    r = await call(server, "next_step", {"slug": "acme-studio", "next_step": "Ring", "type": "call",
+                                         "channel": "phone", "updated_at": org["updated_at"]})
+    assert not r.is_error, text(r)
+    assert "(phone call)" in text(r)
+    assert "(phone call)" in text(await call(server, "pipeline", {}))
+    step = direct.get("/api/orgs/%d" % org["id"]).json()["steps"][0]
+    r = await call(server, "edit_step", {"id": step["id"], "channel": "video", "updated_at": step["updated_at"]})
+    assert not r.is_error and "(video call)" in text(r)
+    step = direct.get("/api/steps/%d" % step["id"]).json()
+    r = await call(server, "edit_step", {"id": step["id"], "channel": None, "updated_at": step["updated_at"]})
+    assert not r.is_error and "(call)" in text(r)
+    r = await call(server, "edit_step", {"id": step["id"], "channel": "fax", "updated_at": step["updated_at"]})
+    assert r.is_error and "phone, video, in_person" in text(r)
+
+
+async def test_add_org_takes_a_next_step_channel(server, direct):
+    r = await call(server, "add_org", {"name": "New Co", "next_step": "Ring", "next_step_type": "call",
+                                       "next_step_channel": "video"})
+    assert not r.is_error, text(r)
+    assert direct.get("/api/orgs/by-slug/new-co").json()["steps"][0]["channel"] == "video"

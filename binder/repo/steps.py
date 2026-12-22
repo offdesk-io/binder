@@ -13,11 +13,10 @@ from typing import Any, Dict, List, Optional
 
 from ..db import now
 from ..errors import Conflict, Invalid, NotFound
-from ..statuses import STEP_TYPES as TYPES
+from ..statuses import STEP_TYPES as TYPES, TYPE_CHANNELS, check_channel, display_verb
 from . import row
 
-VERBS = {"call": "Call", "email": "Email", "message": "Message", "meeting": "Meeting", "note": "Note"}
-FIELDS = ("type", "text", "due", "start_time", "duration_minutes")
+FIELDS = ("type", "channel", "text", "due", "start_time", "duration_minutes")
 DEFAULT_MINUTES = 30
 ORDER = "due IS NULL, due, id"
 
@@ -29,9 +28,10 @@ def _with_contacts(conn, d: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]
     return d
 
 
-def title(conn, kind: Optional[str], org_id: int, step_id: Optional[int] = None) -> str:
+def title(conn, kind: Optional[str], org_id: int, step_id: Optional[int] = None,
+          channel: Optional[str] = None) -> str:
     """The calendar title of a step or logged interaction, "<Verb> <person>", always in English: the verb is the type's
-    (Call, Email, Message, Meeting), the person the step's first attached contact (a step given by `step_id`), else the
+    (Call, Email, Message, Meeting) or, with a channel, its words ("Video call"), the person the step's first attached contact (a step given by `step_id`), else the
     organisation's primary contact, else the organisation's name. The same words on the calendar page and in the feeds."""
     who = None
     if step_id is not None:
@@ -42,7 +42,7 @@ def title(conn, kind: Optional[str], org_id: int, step_id: Optional[int] = None)
         who = conn.execute("SELECT name FROM contacts WHERE org_id = ? AND is_primary = 1", (org_id,)).fetchone()
     if who is None:
         who = conn.execute("SELECT name FROM organisations WHERE id = ?", (org_id,)).fetchone()
-    return ("%s %s" % (VERBS.get(kind or "", "Note"), who[0] if who else "")).strip()
+    return ("%s %s" % (display_verb(kind, channel), who[0] if who else "")).strip()
 
 
 def _check(conn, org_id: int, data: Dict[str, Any]) -> None:
@@ -55,6 +55,18 @@ def _check(conn, org_id: int, data: Dict[str, Any]) -> None:
                              % ",".join("?" * len(ids)), [org_id] + list(ids)).fetchone()[0]
         if found != len(set(ids)):
             raise Invalid("Every contact must belong to this organisation")
+
+
+def settle_channel(data: Dict[str, Any], current: Optional[Dict[str, Any]] = None,
+                   default_type: str = "message") -> None:
+    """Checks the `channel` in `data` (a new step or interaction, or a patch over `current`) against the type it will
+    have. A patch that changes the type and says nothing of the channel keeps the stored one if it still fits, and
+    clears it if not. The type is checked first, by the caller."""
+    kind = data.get("type") or (current or {}).get("type") or default_type
+    if "channel" in data:
+        check_channel(kind, data["channel"])
+    elif current and current.get("channel") and current["channel"] not in TYPE_CHANNELS.get(kind, ()):
+        data["channel"] = None
 
 
 def _set_contacts(conn, step_id: int, ids: List[int]) -> None:
@@ -138,8 +150,9 @@ def _org_exists(conn, org_id: int) -> None:
 def set_first(conn: sqlite3.Connection, org_id: int, values: Dict[str, Any], by: str, at: str) -> None:
     """The organisation's own Next step fields, `next_step` and `next_step_due` in `values`, write its first step:
     they change it, make it when there is none, and delete it when both end up empty, which brings up the step after
-    it. A step can have a due date and no words, as the two fields could. `next_step_time` (HH:MM) and
-    `next_step_type` write its start time and type; left out, they stay as they are. Runs inside the caller's
+    it. A step can have a due date and no words, as the two fields could. `next_step_time` (HH:MM),
+    `next_step_type` and `next_step_channel` write its start time, type and channel; left out, they stay as they are
+    (a channel that no longer fits a new type is cleared). Runs inside the caller's
     transaction; sync() after it."""
     step = first(conn, org_id)
     text = values["next_step"] if "next_step" in values else (step["text"] if step else None)
@@ -150,16 +163,21 @@ def set_first(conn: sqlite3.Connection, org_id: int, values: Dict[str, Any], by:
         extra["start_time"] = values["next_step_time"]
     if values.get("next_step_type") is not None:
         extra["type"] = values["next_step_type"]
+    if "next_step_channel" in values:
+        extra["channel"] = values["next_step_channel"]
     if step is None:
         if text.strip() or due:
             data = dict(extra, text=text, due=due)
             _check(conn, org_id, data)
+            settle_channel(data)
             _timing(data)
             _insert(conn, org_id, data, by, at)
         elif extra.get("start_time"):
             raise Invalid("start_time needs a due date")
         elif "type" in extra:
             raise Invalid("next_step_type needs a next step or a due date")
+        elif extra.get("channel") is not None:
+            raise Invalid("next_step_channel needs a next step or a due date")
     elif not text.strip() and due is None:
         conn.execute("DELETE FROM steps WHERE id = ?", (step["id"],))
     else:
@@ -169,6 +187,7 @@ def set_first(conn: sqlite3.Connection, org_id: int, values: Dict[str, Any], by:
         if due != step["due"]:
             data["due"] = due
         _check(conn, org_id, data)
+        settle_channel(data, step)
         _timing(data, step)  # no due date, no time: the time and length go with it
         if "type" in data and data["type"] == step["type"]:
             del data["type"]
@@ -187,6 +206,7 @@ def create(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str)
     try:
         _org_exists(conn, org_id)
         _check(conn, org_id, data)
+        settle_channel(data)
         new_id = _insert(conn, org_id, data, by, at)
         sync(conn, org_id, by, at)
         conn.execute("COMMIT")
@@ -205,6 +225,7 @@ def update(conn: sqlite3.Connection, step_id: int, patch: Dict[str, Any], by: st
             raise Conflict(current)
         _check(conn, current["org_id"], patch)
         sets: Dict[str, Any] = {k: v for k, v in patch.items() if k in FIELDS}
+        settle_channel(sets, current)
         _timing(sets, current)
         if "text" in sets:
             sets["text"] = sets["text"].strip()

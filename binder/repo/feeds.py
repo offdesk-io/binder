@@ -82,16 +82,16 @@ def attention(conn: sqlite3.Connection, today: Optional[str] = None,
 
 def activity(conn: sqlite3.Connection, limit: int = 30) -> List[Dict[str, Any]]:
     """Newest first. An item is identified by (kind, id): an interaction and a
-    status change can share an id. Interaction items carry `type` and `summary`
+    status change can share an id. Interaction items carry `type`, `channel` and `summary`
     (their from_status/to_status are null); status items carry `from_status`
-    and `to_status` (their type and summary are null)."""
+    and `to_status` (their type, channel and summary are null)."""
     rows = conn.execute(
         "SELECT * FROM ("
         " SELECT 'interaction' AS kind, i.id, i.org_id, o.name AS org_name, o.slug AS org_slug, i.happened_at AS at, "
-        "        i.type, i.summary, NULL AS from_status, NULL AS to_status, i.author_email AS by_email "
+        "        i.type, i.channel, i.summary, NULL AS from_status, NULL AS to_status, i.author_email AS by_email "
         " FROM interactions i JOIN organisations o ON o.id = i.org_id WHERE %s "
         " UNION ALL "
-        " SELECT 'status', h.id, h.org_id, o.name, o.slug, h.at, NULL, NULL, h.from_status, h.to_status, h.by_email "
+        " SELECT 'status', h.id, h.org_id, o.name, o.slug, h.at, NULL, NULL, NULL, h.from_status, h.to_status, h.by_email "
         " FROM status_history h JOIN organisations o ON o.id = h.org_id WHERE %s"
         ") ORDER BY at DESC, kind LIMIT ?" % (PIPELINE, PIPELINE), (limit,))
     return [row(r) for r in rows]
@@ -236,11 +236,11 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
     of every kind. `items` are oldest day first, next steps before interactions
     on a day, then by time and name.
     Every item has a `title`, "<Verb> <person>" in English (repo/steps.py `title`).
-    A next step (`kind` `next_step`) has the step's own `id`, `type`, `text`,
+    A next step (`kind` `next_step`) has the step's own `id`, `type`, `channel`, `text`,
     `start_time`, `duration_minutes`, `contact_ids` and `updated_at` (what "done"
     or a new due date must send back), and `overdue`: true when it is due before
     today on a record not in NOT_CHASED. An interaction has its own `id`,
-    `type`, `at` and `updated_at`, and is never overdue. `undated` lists every
+    `type`, `channel`, `at` and `updated_at`, and is never overdue. `undated` lists every
     step with no due date the same way, a dropped organisation's left out (without `kind`, `date`, `at` and the
     time), by organisation name A to Z, whatever the range. `today` is the date
     now in `tz`, so the page and the server agree on what is past."""
@@ -260,17 +260,17 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
 
     org = "o.id AS org_id, o.name AS org_name, o.slug AS org_slug, o.owner_email"
     items = []  # type: List[Dict[str, Any]]
-    step_cols = "s.id, s.type, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at"
+    step_cols = "s.id, s.type, s.channel, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at"
     for r in conn.execute(
             "SELECT %s, %s, o.status FROM steps s JOIN organisations o ON o.id = s.org_id "
             "WHERE s.due BETWEEN ? AND ? AND o.status <> 'dropped'" % (org, step_cols), (since, until)):
         d = dict(r)
         due, status = d.pop("due"), d.pop("status")
         items.append(dict(d, kind="next_step", date=due, at=None, contact_ids=_step_contacts(conn, d["id"]),
-                          title=step_rows.title(conn, d["type"], d["org_id"], d["id"]),
+                          title=step_rows.title(conn, d["type"], d["org_id"], d["id"], d["channel"]),
                           overdue=due < today and status not in NOT_CHASED))
     for r in conn.execute(
-            "SELECT %s, i.id, i.type, i.summary, i.happened_at, i.updated_at FROM interactions i "
+            "SELECT %s, i.id, i.type, i.channel, i.summary, i.happened_at, i.updated_at FROM interactions i "
             "JOIN organisations o ON o.id = i.org_id WHERE i.happened_at >= ? AND i.happened_at < ? "
             "AND i.type <> 'note'" % org,
             (midnight(first), midnight(last + datetime.timedelta(days=1)))):
@@ -278,16 +278,16 @@ def calendar(conn: sqlite3.Connection, since: str, until: str, today: Optional[s
         at, summary = d.pop("happened_at"), d.pop("summary")
         day = datetime.datetime.fromisoformat(at).astimezone(zone).date().isoformat()
         items.append(dict(d, kind="interaction", date=day, text=summary, at=at, start_time=None,
-                          duration_minutes=None, overdue=False, title=step_rows.title(conn, d["type"], d["org_id"])))
+                          duration_minutes=None, overdue=False, title=step_rows.title(conn, d["type"], d["org_id"], channel=d["channel"])))
     items.sort(key=lambda x: (x["date"], x["kind"] != "next_step", x["start_time"] or "", x["at"] or "",
                               x["org_name"].lower(), x["id"]))
     undated = []
     for r in conn.execute(
-            "SELECT %s, s.id, s.type, s.text, s.updated_at FROM steps s JOIN organisations o ON o.id = s.org_id "
+            "SELECT %s, s.id, s.type, s.channel, s.text, s.updated_at FROM steps s JOIN organisations o ON o.id = s.org_id "
             "WHERE s.due IS NULL AND o.status <> 'dropped' ORDER BY o.name COLLATE NOCASE, o.id, s.id" % org):
         d = dict(r)
         undated.append(dict(d, contact_ids=_step_contacts(conn, d["id"]),
-                            title=step_rows.title(conn, d["type"], d["org_id"], d["id"])))
+                            title=step_rows.title(conn, d["type"], d["org_id"], d["id"], d["channel"])))
     return {"today": today, "items": items, "undated": undated}
 
 
@@ -300,13 +300,13 @@ def upcoming_steps(conn: sqlite3.Connection, limit: int = UPCOMING_STEPS, today:
     due, undated last (ties by oldest step), at most `limit`. Steps on a record in
     NOT_CHASED (a lead still in the backlog, or lost, parked or dropped) are left
     out, the records the calendar never calls overdue. Each has the step's `id`,
-    `type`, `text`, `due`, `start_time` and `duration_minutes` (null without a time), `updated_at` (what ticking it done sends back), `contact_ids`, its organisation's `org_id`, `org_name`, `org_slug`,
+    `type`, `channel`, `text`, `due`, `start_time` and `duration_minutes` (null without a time), `updated_at` (what ticking it done sends back), `contact_ids`, its organisation's `org_id`, `org_name`, `org_slug`,
     and `overdue`: true for a step due before today."""
     today = today or _today(tz)
     not_chased = ",".join("'%s'" % s for s in NOT_CHASED)
     out = []  # type: List[Dict[str, Any]]
     for r in conn.execute(
-            "SELECT s.id, s.type, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at, o.id AS org_id, o.name AS org_name, o.slug AS org_slug "
+            "SELECT s.id, s.type, s.channel, s.text, s.due, s.start_time, s.duration_minutes, s.updated_at, o.id AS org_id, o.name AS org_name, o.slug AS org_slug "
             "FROM steps s JOIN organisations o ON o.id = s.org_id WHERE o.status NOT IN (%s) "
             "ORDER BY s.due IS NULL, s.due, s.id LIMIT ?" % not_chased, (limit,)):
         d = dict(r)

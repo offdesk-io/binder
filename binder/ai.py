@@ -123,12 +123,12 @@ SUMMARY_SYSTEM = """You turn a pasted email, notes or a transcript into one log 
 
 SUGGEST_SYSTEM = """You write a message Offdesk's owner could send to someone at an organisation Offdesk works with or hopes to (a lead, client, partner or referrer), from Offdesk's record of it. %s
 
-When the record has a `step`, the message is for that planned step: its `text` says what the owner meant to do, its `type` how, and `contact_ids` names the people it is with. Otherwise write the next message for the record.
+When the record has a `step`, the message is for that planned step: its `text` says what the owner meant to do, its `type` and `channel` how, and `contact_ids` names the people it is with. Otherwise write the next message for the record.
 
 The owner reads, edits and sends it by hand, so write it as they would: short, warm and specific, with no pitch, no flattery and no sign-off block. Refer to what was actually said or agreed, and ask for one thing. Write in the language of the person the message is for: their `preferred_language` when a contact has one (pt is European Portuguese, en English, fr French), European Portuguese when it is null, whatever language the log is in. Never invent facts, dates or prices that are not in the record, and do not repeat a message already suggested.
 
 - `message`: the text, ready to send.
-- `channel`: how to send it (whatsapp, email, linkedin or phone), the person's preferred channel when they have one, otherwise null.
+- `channel`: how to send it (whatsapp, email, linkedin or phone). The `step`'s `channel`, when given, wins over the person's preference (null when it is not one of these four, such as sms or slack); otherwise the person's preferred channel when they have one, otherwise null.
 - `reason`: one plain line on why now, for the owner.
 - `contact_id`: the id of the known person it is for, or null.""" % ABOUT_OFFDESK
 
@@ -284,8 +284,12 @@ class FakeAI:
         people = context.get("contacts") or []
         who = people[0] if people else None
         name = who["name"].split()[0] if who else "there"
+        channel = (who or {}).get("preferred_channel")
+        asked = (context.get("step") or {}).get("channel")
+        if asked:
+            channel = asked if asked in CHANNELS else None
         return {"message": "Hi %s, any news on %s?" % (name, context["organisation"]["name"]),
-                "channel": (who or {}).get("preferred_channel"),
+                "channel": channel,
                 "reason": context.get("why", "Worth a message."),
                 "contact_id": who["id"] if who else None}, Usage("fake", 100, 20)
 

@@ -313,10 +313,17 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
 - **Interaction** (`/api/orgs/{id}/interactions`, `/api/interactions/{id}`):
   `id`, `org_id`, `type`, `happened_at`, `summary`, `next_step`,
   `next_step_due`, `contact_ids`, `author_email`, `created_at`, `updated_at`,
-  `updated_by`.
+  `updated_by`, and `channel` (how it happened, or null; below).
+- **Channel**: how a step or logged interaction happens, optional on POST and
+  PATCH (null clears it) and returned wherever either is. Each type takes its
+  own, from meta's `step_channels`: a call `phone` or `video`, a meeting
+  `in_person`, a message `whatsapp`, `linkedin`, `sms` or `slack`; an email and
+  a note take none. A video call is a `call`; a `meeting` is in person. A
+  channel that does not fit the type is 422. A PATCH that changes the type and
+  sends no channel keeps the stored one if it still fits, else clears it.
 - **Planned step** (`POST /api/orgs/{id}/steps`, `PATCH` and `DELETE /api/steps/{id}`,
   `POST /api/steps/{id}/done`): something still to do for the record, several
-  written ahead. `id`, `org_id`, `type` (one of meta's `step_types`: call, email,
+  written ahead. `id`, `org_id`, `channel` (above), `type` (one of meta's `step_types`: call, email,
   meeting or message, never a note; a POST without one makes a `message`), `text` (up to 1000 characters, never empty
   on a POST or PATCH), `due` (a date, or null), `start_time` (`HH:MM` on the due
   day in BINDER_TZ, or null) and `duration_minutes` (1 to 1440, 30 when a time
@@ -325,7 +332,7 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   contact must belong to the organisation, 422 otherwise), `created_at`,
   `updated_at`, `updated_by`. A time goes with any type of step. A time needs a due date (422 otherwise), a length needs a time,
   and clearing the due date or the time clears what hangs on it. Ticking a step
-  with a time logs the interaction at that day and time, not now, with the step's type, text and `contact_ids`. The steps run dated before undated, earliest due first, then
+  with a time logs the interaction at that day and time, not now, with the step's type, channel, text and `contact_ids`. The steps run dated before undated, earliest due first, then
   oldest, and the first is the record's next step: a write that changes which
   step that is, or its text or date, copies it into the organisation's
   `next_step` and `next_step_due` and moves the organisation's `updated_at`.
@@ -333,8 +340,8 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   `current` when stale) answers the step, and DELETE answers 204. **Done**
   (`{updated_at}`, the step's) logs it and deletes it in one write, as for Mark
   done below, and answers the organisation. The organisation's own
-  `next_step`, `next_step_due`, `next_step_time` (`HH:MM`) and `next_step_type`, on POST or PATCH, write its first step
-  (time and type left out stay as they are; `GET /api/steps/{id}` reads one):
+  `next_step`, `next_step_due`, `next_step_time` (`HH:MM`), `next_step_type` and `next_step_channel`, on POST or PATCH, write its first step
+  (time, type and channel left out stay as they are; `GET /api/steps/{id}` reads one):
   they change it, make one (a message) when there is none, and clearing both
   deletes it, so the step after it becomes the next. A step made from a due
   date alone has an empty `text`, cannot be marked done, and reads as a null
@@ -414,7 +421,7 @@ the records it introduced lose their link, and their `updated_at` moves on.
 
 **Mark done** (`POST /api/orgs/{id}/next-step/done`, `{updated_at}`, the
 organisation's): in one write, logs the first planned step as an interaction
-of the step's type (a `message` for every step carried over by migration 014, since 018 turned the notes into messages)
+of the step's type and channel (a `message` for every step carried over by migration 014, since 018 turned the notes into messages)
 with the summary `<next step>` (its text, with no prefix), dated now and authored by the caller,
 and deletes it, so the step after it, if any, becomes `next_step` and
 `next_step_due`. Answers the organisation. A stale `updated_at` is 409 with
@@ -428,17 +435,20 @@ the feed's id (`actions:<email>`, or `meetings`) under `BINDER_FEED_SECRET`, so 
 token, is a plain 404. `GET /api/feeds/links` (signed in) gives `{enabled, actions, meetings}`: the caller's own
 Actions address, and the shared Meetings one. A person never receives anyone else's Actions address.
 
-- **Actions**, one per owner: every open step on that person's records, all kinds, except meetings on leads and
-  clients (those are in Meetings), as an event on its due date. A step with a `start_time` is timed for its
+In both feeds a video call (a `call` with the `video` channel) counts as a meeting. A call with no channel does not.
+
+- **Actions**, one per owner: every open step on that person's records, all kinds, except meetings and video calls on
+  leads and clients (those are in Meetings), as an event on its due date. A step with a `start_time` is timed for its
   `duration_minutes` in BINDER_TZ; one without a time is all-day on its due date. Undated steps are left out. Title `<Verb> <person>`, description the step's
   text, then the record's address.
-- **Meetings**, shared: open meeting steps and logged meetings on leads and clients, from 180 days ago on. A step
+- **Meetings**, shared: open meeting and video call steps, and logged meetings and video calls, on leads and clients, from 180 days ago on. A step
   with a `start_time` is timed for its `duration_minutes` in BINDER_TZ, one without is all-day, and a logged meeting
-  is 30 minutes from when it happened. Title `Meeting <person>`, description the step's text (the logged
+  is 30 minutes from when it happened. Title `<Verb> <person>`, description the step's text (the logged
   meeting's summary), then the record's address.
 
 Every title is `<Verb> <person>`, always in English, built by `title()` in `binder/repo/steps.py`: the verb is the
-type's (Call, Email, Message, Meeting), the person the step's first attached contact, else the organisation's primary
+type's (Call, Email, Message, Meeting), or the channel's words when there is one (Phone call, Video call, In-person
+meeting, WhatsApp message, LinkedIn message, Text message, Slack message), the person the step's first attached contact, else the organisation's primary
 contact, else the organisation's name. The Calendar page shows the same words (the `title` of each item below).
 
 Feed links and the record links inside the feeds are built from `BINDER_PUBLIC_URL` (for example
@@ -459,7 +469,7 @@ a status change can share an `id`.
   `key_person` (bool): a contact hit for a key person.
 - **Timeline** (`/api/orgs/{id}/timeline`) and **activity**
   (`/api/activity?limit=`): `kind` (`interaction` or `status`), `id`,
-  `org_id`, `at`, `by_email`. Interaction items add `type` and `summary`;
+  `org_id`, `at`, `by_email`. Interaction items add `type`, `channel` and `summary`;
   status items add `from_status` and `to_status`. A timeline also has `bench`
   items, one per finished Bench task (a cancelled task is not finished work and
   is not listed): `kind`, `id` (the task key), `title`, `at` (the done date at
@@ -484,9 +494,9 @@ a status change can share an `id`.
   2999; anything else is 422. Days are days in `BINDER_TZ`. The answer is
   `today` (the date now there), `items` and `undated`. `items` holds one item
   per planned step whose `due` is in the range (`kind` `next_step`, `id` the
-  step's, with its `type`, `text`, `start_time`, `duration_minutes` and
+  step's, with its `type`, `channel`, `text`, `start_time`, `duration_minutes` and
   `contact_ids`; `at` null) and every interaction that happened in it (`kind`
-  `interaction`, `id` the interaction's, with its `type` and `at`), on records
+  `interaction`, `id` the interaction's, with its `type`, `channel` and `at`), on records
   of every kind. Each has `date` (its day), `text`, `title` (`<Verb> <person>`, as in the feeds), `org_id`, `org_name`,
   `org_slug`, `owner_email` (the organisation's) and `updated_at` (the step's
   own, or the interaction's own: what a change to it must send back) and
@@ -494,7 +504,7 @@ a status change can share an `id`.
   a lead still in `lead`, or is `lost`, `parked` or `dropped`; the page labels
   those Overdue, and fades only interactions before today). `undated` lists
   every step with no due date, by organisation name A to Z, with the
-  organisation's fields and the step's `id`, `type`, `text`, `title`, `contact_ids` and
+  organisation's fields and the step's `id`, `type`, `channel`, `text`, `title`, `contact_ids` and
   `updated_at`.
   On a desktop the page drags a card to another day, past days included: a next
   step does `PATCH /api/steps/{id}` with `due`, a logged interaction
@@ -542,7 +552,8 @@ active or paused client, or a partner or referrer that is not dropped. Calls,
 meetings and the closed statuses (lost, parked, dropped, past) get none. The
 draft is written for that step, from its description and its contact, and the
 step is linked to it (`suggested_messages.step_id`, migration 022), so a step
-gets one draft ever, even after it is sent or dismissed. Ticking or deleting the
+gets one draft ever, even after it is sent or dismissed. When the step has a channel, the draft is stored with it
+in place of the AI's choice (null for `sms` and `slack`, which a suggestion cannot hold). Ticking or deleting the
 step keeps the message and clears the link. Drafts that predate the link are tied
 to their record's first step when it was a due message or email then, so that
 step is not written for again. The second thing is the nudge: a lead in
@@ -571,7 +582,7 @@ is not built.
 
 `GET /api/meta` returns `kinds`, `lead_statuses`, `open_lead_statuses`,
 `client_statuses`, `partner_statuses`, `referrer_statuses`,
-`interaction_types` (call, email, meeting, message, note: what a logged interaction can be), `step_types` (the same without note: what a planned step can be), `relationships`, `channels`, `languages` (pt, en, fr: what a contact can be written to in) and `sectors`, from
+`interaction_types` (call, email, meeting, message, note: what a logged interaction can be), `step_types` (the same without note: what a planned step can be), `step_channels` (each type's channels, an empty list for email and note), `relationships`, `channels`, `languages` (pt, en, fr: what a contact can be written to in) and `sectors`, from
 `binder/statuses.py`, and `owners`, a list of `{email, name}` from
 `BINDER_OWNERS`. `ai` is true when the server can run research and summarise; when it is false, those routes answer 503. `bench` is true when Bench is connected; when it is false, the work route answers 404 and the Work section is hidden. Status moves are unordered within a kind: a lead can go
 to any lead status (`dropped` closes a lead we decided not to pursue), a client to any client status. Moving a lead to `won` makes

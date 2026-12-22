@@ -32,7 +32,7 @@ from .config import ConfigError, load_settings
 from .db import connect, now
 from .errors import Conflict, Invalid, NotFound
 from .repo import interactions, orgs, steps, suggestions
-from .statuses import SUGGEST_STATUSES
+from .statuses import CHANNELS, SUGGEST_STATUSES, display_verb
 
 log = logging.getLogger("binder.suggest")
 
@@ -113,7 +113,7 @@ def _step_rows(conn, day: datetime.date, org_id: Optional[int] = None, cap: Opti
     for kind, statuses in SUGGEST_STATUSES.items():
         clauses.append("(o.kind = ? AND o.status IN (%s))" % ",".join("?" * len(statuses)))
         args += [kind] + list(statuses)
-    sql = ("SELECT s.id, s.org_id, s.due, s.type, s.text FROM steps s JOIN organisations o ON o.id = s.org_id "
+    sql = ("SELECT s.id, s.org_id, s.due, s.type, s.channel, s.text FROM steps s JOIN organisations o ON o.id = s.org_id "
            "WHERE s.type IN (%s) AND s.due IS NOT NULL AND s.due <= ? "
            "AND NOT EXISTS (SELECT 1 FROM suggested_messages m WHERE m.step_id = s.id) "
            % ",".join("?" * len(STEP_TYPES)))
@@ -131,7 +131,11 @@ def _step_rows(conn, day: datetime.date, org_id: Optional[int] = None, cap: Opti
 
 
 def _step_pick(r) -> Dict[str, Any]:
-    return {"org_id": r["org_id"], "step_id": r["id"], "why": "Its planned %s step was due on %s." % (r["type"], r["due"])}
+    what = r["type"]
+    if r["channel"]:
+        what = display_verb(r["type"], r["channel"])
+        what = what.lower() if r["channel"] == "sms" else what  # the other words start with a name
+    return {"org_id": r["org_id"], "step_id": r["id"], "why": "Its planned %s step was due on %s." % (what, r["due"])}
 
 
 def pick(conn, day: datetime.date, cap: int = CAP, stale_days: int = STALE_DAYS) -> List[Dict[str, Any]]:
@@ -186,7 +190,7 @@ def context(conn, org_id: int, why: str, day: datetime.date, step: Optional[Dict
         "contacts": people, "recent_log": log_, "already_suggested": earlier,
     }
     if step is not None:
-        out["step"] = {"type": step["type"], "text": step["text"], "due": step["due"],
+        out["step"] = {"type": step["type"], "channel": step["channel"], "text": step["text"], "due": step["due"],
                        "contact_ids": step["contact_ids"]}
     return out
 
@@ -231,8 +235,12 @@ def run(conn, ai_factory: Callable[[], Any], picks: List[Dict[str, Any]], day: d
                     who = out.get("contact_id") if out.get("contact_id") in known else None
                     if step is not None and step["contact_ids"] and who not in step["contact_ids"]:
                         who = step["contact_ids"][0]  # the step says who it is with, and the AI named someone else
+                    channel = out.get("channel")
+                    if step is not None and step["channel"]:
+                        # The step says how. A suggestion can only hold a contact channel, so sms and slack store none.
+                        channel = step["channel"] if step["channel"] in CHANNELS else None
                     suggestions.add(conn, p["org_id"], {
-                        "text": text, "channel": out.get("channel"), "reason": (out.get("reason") or "").strip() or None,
+                        "text": text, "channel": channel, "reason": (out.get("reason") or "").strip() or None,
                         "contact_id": who, "step_id": p.get("step_id")}, by)
                     written += 1
             except Exception as e:

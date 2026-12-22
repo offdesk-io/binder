@@ -38,6 +38,22 @@ TYPES = ["call", "email", "meeting", "message", "note"]
 DATE = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
 # A planned step is never a note (binder/statuses.py, STEP_TYPES); copied here, since this package does not import Binder.
 STEP_TYPES = ["call", "email", "meeting", "message"]
+# Binder's own lists (binder/statuses.py, TYPE_CHANNELS and CHANNEL_VERBS), copied for the same reason.
+CHANNEL_WORDS = {"phone": "phone call", "video": "video call", "in_person": "in-person meeting",
+                 "whatsapp": "WhatsApp message", "linkedin": "LinkedIn message", "sms": "text message",
+                 "slack": "Slack message"}
+FITS = ("phone or video for a call, in_person for a meeting, whatsapp, linkedin, sms or slack for a message; "
+        "an email or a note has none. A video call is a call, and a meeting is in person.")
+
+
+def _channel(description: str, clearable: bool = False) -> Dict[str, Any]:
+    if clearable:
+        return {"type": ["string", "null"], "enum": list(CHANNEL_WORDS) + [None],
+                "description": "%s: %s Left out, it stays unless a new type does not take it. Null clears it."
+                               % (description, FITS)}
+    return {"type": "string", "enum": list(CHANNEL_WORDS), "description": "%s: %s" % (description, FITS)}
+
+
 CLOCK = {"type": "string", "pattern": r"^([01]\d|2[0-3]):[0-5]\d$"}
 STEP_TIME = {"description": "The time it starts (HH:MM, 24 hours, the team's time zone). It needs a due date. "
                             "Left out, the time stays as it is.", **CLOCK}
@@ -127,6 +143,7 @@ TOOLS = [
     types.Tool(name="log", annotations=WRITE, input_schema=_obj({
         "slug": SLUG,
         "type": {"type": "string", "enum": TYPES},
+        "channel": _channel("How it happened"),
         "summary": {"type": "string", "minLength": 1, "description": "What happened, in a few sentences."},
         "happened_at": {"type": "string", "description": "When, as an ISO date-time with a time zone; "
                                                          "default now."},
@@ -136,6 +153,7 @@ TOOLS = [
         "next_step_due": DATE,
         "next_step_time": STEP_TIME,
         "next_step_type": STEP_TYPE,
+        "next_step_channel": _channel("How the next step happens"),
         "contact_ids": {"type": "array", "items": {"type": "integer"},
                         "description": "The ids (#n in binder.org) of the contacts it was with."}},
         ["slug", "type", "summary"]),
@@ -148,6 +166,7 @@ TOOLS = [
         "due": {"anyOf": [DATE, {"type": "null"}], "description": "When it is due (YYYY-MM-DD), or null."},
         "time": {"anyOf": [CLOCK, {"type": "null"}], "description": STEP_TIME["description"] + " Null clears it."},
         "type": STEP_TYPE,
+        "channel": _channel("How the step happens", clearable=True),
         "updated_at": UPDATED_AT}, ["slug", "next_step", "updated_at"]),
         description="Set an organisation's next step, when it is due, and optionally its time and type. A record "
                     "can have several planned steps; this changes the first one (the earliest due), or adds one "
@@ -159,6 +178,7 @@ TOOLS = [
         "due": {"anyOf": [DATE, {"type": "null"}], "description": "When it is due (YYYY-MM-DD), or null."},
         "time": {"anyOf": [CLOCK, {"type": "null"}], "description": STEP_TIME["description"] + " Null clears it."},
         "type": STEP_TYPE,
+        "channel": _channel("How the step happens", clearable=True),
         "updated_at": {"type": "string", "minLength": 1,
                        "description": "The step's updated_at, exactly as binder.org showed it beside the step."}},
         ["id", "updated_at"]),
@@ -176,7 +196,8 @@ TOOLS = [
         "next_step": dict(TEXT, description="The next step, if one is agreed."),
         "next_step_due": DATE,
         "next_step_time": STEP_TIME,
-        "next_step_type": STEP_TYPE}, **ORG_FIELDS), ["name"]),
+        "next_step_type": STEP_TYPE,
+        "next_step_channel": _channel("How the next step happens")}, **ORG_FIELDS), ["name"]),
         description="Add an organisation to Binder: a new lead (the default), client, partner or referrer, with "
                     "what is known about it. Call binder.find first: it refuses a name Binder already has."),
     types.Tool(name="edit_org", annotations=WRITE, input_schema=_obj(dict({
@@ -210,6 +231,14 @@ def _name(o: Dict[str, Any]) -> str:
     return "%s (%s)" % (o["name"], o["slug"])
 
 
+def _words(kind: Optional[str], channel: Optional[str]) -> Optional[str]:
+    return CHANNEL_WORDS.get(channel or "", kind)
+
+
+def _a(words: str) -> str:
+    return "%s %s" % ("an" if words[0].lower() in "aeiou" else "a", words)
+
+
 def _when(due: Optional[str], time: Optional[str], kind: Optional[str], detail: bool = True) -> str:
     """", due 2026-12-10 16:00 (call)": what follows a step's words. The time and type only when `detail`."""
     out = ", due %s" % due if due else ""
@@ -224,7 +253,8 @@ def _next(o: Dict[str, Any], cut: Optional[int] = 120, detail: bool = True) -> s
         return "no next step"
     st = (o.get("steps") or [{}])[0]
     return "next: %s%s" % (_cut(o["next_step"], cut),
-                           _when(o.get("next_step_due"), st.get("start_time"), st.get("type"), detail))
+                           _when(o.get("next_step_due"), st.get("start_time"),
+                                 _words(st.get("type"), st.get("channel")), detail))
 
 
 def _step_id(st: Dict[str, Any]) -> str:
@@ -234,7 +264,8 @@ def _step_id(st: Dict[str, Any]) -> str:
 
 def _step(st: Dict[str, Any]) -> str:
     """One planned step, in full: "Book the workshop, due 2026-12-20 10:00 (call)"."""
-    return "%s%s" % (_cut(st["text"], None) or "(no words)", _when(st.get("due"), st.get("start_time"), st.get("type")))
+    return "%s%s" % (_cut(st["text"], None) or "(no words)", _when(st.get("due"), st.get("start_time"),
+                                                         _words(st.get("type"), st.get("channel"))))
 
 
 class Binder:
@@ -347,7 +378,8 @@ async def org(b: Binder, args: Dict[str, Any]) -> str:
         lines.append("Last interactions (%d of %d):" % (min(LAST, len(interactions)), len(interactions)))
         for i in interactions[:LAST]:
             nxt = "; next: %s" % _cut(i["next_step"], 120) if i.get("next_step") else ""
-            lines.append("- %s %s by %s: %s%s" % (i["happened_at"][:10], i["type"], i["author_email"],
+            lines.append("- %s %s by %s: %s%s" % (i["happened_at"][:10], _words(i["type"], i.get("channel")),
+                                                  i["author_email"],
                                                   _cut(i["summary"]), nxt))
     else:
         lines.append("Nothing logged yet.")
@@ -424,21 +456,24 @@ async def ref(b: Binder, args: Dict[str, Any]) -> str:
 
 
 async def log(b: Binder, args: Dict[str, Any]) -> str:
-    if (args.get("next_step_time") or args.get("next_step_type")) and not args.get("next_step"):
-        raise Failed("next_step_time and next_step_type need a next_step.")
+    extras = ("next_step_time", "next_step_type", "next_step_channel")
+    if any(args.get(k) for k in extras) and not args.get("next_step"):
+        raise Failed("next_step_time, next_step_type and next_step_channel need a next_step.")
     if args.get("next_step_time") and not args.get("next_step_due"):
         raise Failed("next_step_time needs a next_step_due.")
     o = await b.org(args["slug"])
-    body = {k: args[k] for k in ("type", "summary", "happened_at", "next_step", "next_step_due", "contact_ids")
+    body = {k: args[k] for k in ("type", "channel", "summary", "happened_at", "next_step", "next_step_due", "contact_ids")
             if args.get(k) is not None}
     i = await b.request("POST", "/api/orgs/%d/interactions" % o["id"], json=body)
-    said = "Logged a %s on %s, %s." % (i["type"], _name(o), i["happened_at"][:10])
+    said = "Logged %s on %s, %s." % (_a(_words(i["type"], i.get("channel"))), _name(o), i["happened_at"][:10])
     if not args.get("next_step"):
         return said
     step = {"text": args["next_step"], "due": args.get("next_step_due"), "start_time": args.get("next_step_time"),
             "contact_ids": args.get("contact_ids") or []}
     if args.get("next_step_type"):
         step["type"] = args["next_step_type"]
+    if args.get("next_step_channel"):
+        step["channel"] = args["next_step_channel"]
     try:
         st = await b.request("POST", "/api/orgs/%d/steps" % o["id"], json=step)
     except Failed as e:
@@ -456,15 +491,17 @@ async def next_step(b: Binder, args: Dict[str, Any]) -> str:
         body["next_step_time"] = args["time"]
     if "type" in args:
         body["next_step_type"] = args["type"]
+    if "channel" in args:
+        body["next_step_channel"] = args["channel"]
     o = await b.request("PATCH", "/api/orgs/%d" % o["id"], json=body)
     return "%s: %s. updated_at: %s" % (_name(o), _next(o, cut=None), o["updated_at"])
 
 
 async def edit_step(b: Binder, args: Dict[str, Any]) -> str:
-    names = {"text": "text", "due": "due", "time": "start_time", "type": "type"}
+    names = {"text": "text", "due": "due", "time": "start_time", "type": "type", "channel": "channel"}
     body = {names[k]: v for k, v in args.items() if k in names}
     if not body:
-        raise Failed("Nothing to change: give its text, due, time or type.")
+        raise Failed("Nothing to change: give its text, due, time, type or channel.")
     st = await b.request("PATCH", "/api/steps/%d" % args["id"], json=dict(body, updated_at=args["updated_at"]))
     return "Changed %s on %s: %s." % (", ".join(k for k in args if k not in ("id", "updated_at")), _step_id(st),
                                       _step(st))
@@ -573,7 +610,7 @@ def _check(name: str, args: Dict[str, Any]) -> None:
     for key, value in args.items():
         prop = schema["properties"][key]
         if not _fits(value, prop):
-            allowed = " (one of %s)" % ", ".join(prop["enum"]) if "enum" in prop else ""
+            allowed = " (one of %s)" % ", ".join(v for v in prop["enum"] if v) if "enum" in prop else ""
             raise Failed("%s is not valid%s; see the tool's schema." % (key, allowed))
 
 

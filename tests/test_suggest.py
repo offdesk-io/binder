@@ -495,7 +495,7 @@ def test_every_due_step_of_a_record_gets_its_own_draft_for_its_own_step_and_cont
     out, ai = _draft(conn, client, suggest.pick(conn, DAY))
     assert (out["picked"], out["written"]) == (2, 2)
     assert [c[1]["step"]["text"] for c in ai.calls] == ["Send the quote", "Ask about the date"]
-    assert ai.calls[0][1]["step"] == {"type": "email", "text": "Send the quote", "due": "2026-12-10", "contact_ids": [rui["id"]]}
+    assert ai.calls[0][1]["step"] == {"type": "email", "channel": None, "text": "Send the quote", "due": "2026-12-10", "contact_ids": [rui["id"]]}
     got = {m["step_id"]: m for m in suggestions.list_open(conn)}
     assert set(got) == {s1, s2}
     assert got[s1]["contact_id"] == rui["id"]  # the AI named the primary; the step is with Rui, so the draft is for Rui

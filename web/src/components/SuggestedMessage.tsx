@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { Suggestion } from '../api/types'
-import { label } from '../lib/format'
+import { channelLabel } from '../lib/format'
 import { LINK } from '../lib/classes'
 import { saveErrorText } from '../lib/forms'
 
@@ -49,7 +49,7 @@ export function SuggestedMessage({ message: m, showOrg, onChanged }: Props) {
     }
   }
 
-  const to = [m.contact_name && `To ${m.contact_name}`, m.channel && `on ${label(m.channel)}`].filter(Boolean).join(' ')
+  const to = [m.contact_name && `To ${m.contact_name}`, m.channel && `on ${channelLabel(m.channel)}`].filter(Boolean).join(' ')
   return (
     <article className="flex flex-col gap-2">
       {(showOrg || to || m.reason) && (

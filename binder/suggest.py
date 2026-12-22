@@ -180,7 +180,7 @@ def context(conn, org_id: int, why: str, day: datetime.date, step: Optional[Dict
         (org_id,))]
     for p in people:
         p["is_primary"] = bool(p["is_primary"])
-    log_ = [{"type": i["type"], "on": i["happened_at"][:10], "summary": i["summary"][:600]}
+    log_ = [{"type": i["type"], "channel": i["channel"], "on": i["happened_at"][:10], "summary": i["summary"][:600]}
             for i in interactions.list_for_org(conn, org_id, 5)]
     earlier = [{"text": r["text"], "state": r["state"]} for r in conn.execute(
         "SELECT text, state FROM suggested_messages WHERE org_id = ? ORDER BY id DESC LIMIT 3", (org_id,))]

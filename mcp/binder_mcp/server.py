@@ -46,12 +46,18 @@ FITS = ("phone or video for a call, in_person for a meeting, whatsapp, linkedin,
         "an email or a note has none. A video call is a call, and a meeting is in person.")
 
 
-def _channel(description: str, clearable: bool = False) -> Dict[str, Any]:
+# For a planned step's channel.
+WITH_TYPE = ("Give the type along with it when the step is new or its type is changing (for a video call, type call "
+             "and channel video), since a new step without a type is a message.")
+
+
+def _channel(description: str, clearable: bool = False, step: bool = False) -> Dict[str, Any]:
+    fits = "%s %s" % (FITS, WITH_TYPE) if step else FITS
     if clearable:
         return {"type": ["string", "null"], "enum": list(CHANNEL_WORDS) + [None],
                 "description": "%s: %s Left out, it stays unless a new type does not take it. Null clears it."
-                               % (description, FITS)}
-    return {"type": "string", "enum": list(CHANNEL_WORDS), "description": "%s: %s" % (description, FITS)}
+                               % (description, fits)}
+    return {"type": "string", "enum": list(CHANNEL_WORDS), "description": "%s: %s" % (description, fits)}
 
 
 CLOCK = {"type": "string", "pattern": r"^([01]\d|2[0-3]):[0-5]\d$"}
@@ -153,7 +159,7 @@ TOOLS = [
         "next_step_due": DATE,
         "next_step_time": STEP_TIME,
         "next_step_type": STEP_TYPE,
-        "next_step_channel": _channel("How the next step happens"),
+        "next_step_channel": _channel("How the next step happens", step=True),
         "contact_ids": {"type": "array", "items": {"type": "integer"},
                         "description": "The ids (#n in binder.org) of the contacts it was with."}},
         ["slug", "type", "summary"]),
@@ -166,7 +172,7 @@ TOOLS = [
         "due": {"anyOf": [DATE, {"type": "null"}], "description": "When it is due (YYYY-MM-DD), or null."},
         "time": {"anyOf": [CLOCK, {"type": "null"}], "description": STEP_TIME["description"] + " Null clears it."},
         "type": STEP_TYPE,
-        "channel": _channel("How the step happens", clearable=True),
+        "channel": _channel("How the step happens", clearable=True, step=True),
         "updated_at": UPDATED_AT}, ["slug", "next_step", "updated_at"]),
         description="Set an organisation's next step, when it is due, and optionally its time and type. A record "
                     "can have several planned steps; this changes the first one (the earliest due), or adds one "
@@ -178,7 +184,7 @@ TOOLS = [
         "due": {"anyOf": [DATE, {"type": "null"}], "description": "When it is due (YYYY-MM-DD), or null."},
         "time": {"anyOf": [CLOCK, {"type": "null"}], "description": STEP_TIME["description"] + " Null clears it."},
         "type": STEP_TYPE,
-        "channel": _channel("How the step happens", clearable=True),
+        "channel": _channel("How the step happens", clearable=True, step=True),
         "updated_at": {"type": "string", "minLength": 1,
                        "description": "The step's updated_at, exactly as binder.org showed it beside the step."}},
         ["id", "updated_at"]),
@@ -197,7 +203,7 @@ TOOLS = [
         "next_step_due": DATE,
         "next_step_time": STEP_TIME,
         "next_step_type": STEP_TYPE,
-        "next_step_channel": _channel("How the next step happens")}, **ORG_FIELDS), ["name"]),
+        "next_step_channel": _channel("How the next step happens", step=True)}, **ORG_FIELDS), ["name"]),
         description="Add an organisation to Binder: a new lead (the default), client, partner or referrer, with "
                     "what is known about it. Call binder.find first: it refuses a name Binder already has."),
     types.Tool(name="edit_org", annotations=WRITE, input_schema=_obj(dict({

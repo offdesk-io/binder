@@ -361,7 +361,7 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   or dropped, a client that is past, a partner or referrer that is dropped); a paused record's show; they are kept, and
   show again when the record reopens. The per-record list gives all of its open messages. **Dismiss** and **Sent** take `{updated_at}`, the message's (409 with `current` when
   stale, or when it is no longer open), answer the message as it is now and leave its row. Sent also
-  logs a `message` interaction, "Sent: <text>", with the contact, in the same write.
+  logs a `message` interaction, "Sent: <text>", with the contact, in the same write. Its `channel` is the step's when that step is still there and it fits a message, else the suggestion's when that fits (`whatsapp`, `linkedin`), else null.
 - **Run suggestions** (`POST /api/suggestions/run`, `{org_id}` or `{}`): writes suggested messages in the background
   (the runner below) for that record (a lead, client, partner or referrer) in any state but closed (lost, parked, dropped, past: 422), or for every record the runner picks. For one record it writes a draft for each of its due message or email steps that has none; with none of those it writes one for the record itself. 202 with
   `{picked}`, the number it will write for; 200 `{picked: 0}` when nobody qualifies, in which case the AI is not

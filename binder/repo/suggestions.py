@@ -1,7 +1,7 @@
 """Suggested messages: text written for a record (lead, client, partner or referrer), or for one of its steps, waiting to be read and sent.
 
 Nothing here sends anything. A message is `open` until it is dismissed, or marked sent, which logs it in the timeline
-as a `message` interaction ("Sent: <text>", with the contact it was for) in the same write. A sent or dismissed row is
+as a `message` interaction ("Sent: <text>", with the contact it was for and how it went) in the same write. A sent or dismissed row is
 kept, so a runner can tell what it has already suggested. `add()` is the one way in, for the page, the API and the
 runner alike."""
 
@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 
 from ..db import now
 from ..errors import Conflict, Invalid, NotFound
-from ..statuses import CHANNELS, KINDS, SUGGEST_STATUSES
+from ..statuses import CHANNELS, KINDS, SUGGEST_STATUSES, TYPE_CHANNELS
 from . import interactions, orgs, row
 
 LIMIT = 100  # the most open messages one list gives back
@@ -94,6 +94,16 @@ def add(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str) ->
     return get(conn, cur.lastrowid)
 
 
+def _sent_channel(conn, suggestion: Dict[str, Any]) -> Optional[str]:
+    """How a message marked sent went: its step's channel while that step is there, else the suggestion's, whichever
+    first fits a message; else null."""
+    r = conn.execute("SELECT channel FROM steps WHERE id = ?", (suggestion["step_id"],)).fetchone()
+    for channel in (r["channel"] if r else None, suggestion["channel"]):
+        if channel in TYPE_CHANNELS["message"]:
+            return channel
+    return None
+
+
 def _close(conn, suggestion_id: int, expected: str, by: str, state: str, log: bool) -> Dict[str, Any]:
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -105,7 +115,7 @@ def _close(conn, suggestion_id: int, expected: str, by: str, state: str, log: bo
         at = now()
         if log:
             interactions._insert(conn, current["org_id"], {
-                "type": "message", "summary": "Sent: %s" % current["text"], "happened_at": at,
+                "type": "message", "channel": _sent_channel(conn, current), "summary": "Sent: %s" % current["text"], "happened_at": at,
                 "contact_ids": [current["contact_id"]] if current["contact_id"] else []}, by, at)
         conn.execute("UPDATE suggested_messages SET state = ?, updated_at = ?, updated_by = ? WHERE id = ?",
                      (state, at, by, suggestion_id))

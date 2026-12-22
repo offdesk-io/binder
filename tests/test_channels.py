@@ -8,6 +8,7 @@ import pytest
 from binder import statuses, suggest
 from binder.ai import FakeAI, SUGGEST_SYSTEM
 from binder.db import connect
+from binder.repo import suggestions
 
 TODAY = datetime.date(2026, 11, 20)
 
@@ -190,3 +191,32 @@ def test_the_step_channel_overrides_the_ais_answer(client, org):
 
 def test_the_prompt_says_the_step_channel_wins():
     assert "wins over the person's preference" in SUGGEST_SYSTEM
+
+
+@pytest.mark.parametrize("step_channel,own,logged", [
+    ("sms", None, "sms"),             # the step's
+    ("linkedin", "whatsapp", "linkedin"),
+    (None, "whatsapp", "whatsapp"),   # the step says nothing, so the suggestion's
+    (None, "phone", None),            # which does not fit a message
+    (None, "email", None),
+    (None, None, None)])
+def test_a_message_marked_sent_is_logged_with_a_channel(client, org, step_channel, own, logged):
+    step = _step(client, org, "message", channel=step_channel)
+    conn = connect(client.app.state.settings.db_path)
+    s = suggestions.add(conn, org["id"], {"text": "Hi", "channel": own, "step_id": step["id"]}, "u")
+    conn.close()
+    r = client.post("/api/suggestions/%d/sent" % s["id"], json={"updated_at": s["updated_at"]})
+    assert r.status_code == 200, r.text
+    assert client.get("/api/orgs/%d/interactions" % org["id"]).json()[0]["channel"] == logged
+
+
+@pytest.mark.parametrize("own,logged", [("linkedin", "linkedin"), ("phone", None)])
+def test_a_suggestion_whose_step_has_gone_logs_its_own_channel(client, org, own, logged):
+    step = _step(client, org, "message", channel="slack")
+    conn = connect(client.app.state.settings.db_path)
+    s = suggestions.add(conn, org["id"], {"text": "Hi", "channel": own, "step_id": step["id"]}, "u")
+    conn.close()
+    assert client.delete("/api/steps/%d" % step["id"]).status_code == 204
+    r = client.post("/api/suggestions/%d/sent" % s["id"], json={"updated_at": s["updated_at"]})
+    assert r.status_code == 200, r.text
+    assert client.get("/api/orgs/%d/interactions" % org["id"]).json()[0]["channel"] == logged

@@ -28,6 +28,7 @@ def meta(request: Request):
         "referrer_statuses": list(statuses.REFERRER_STATUSES),
         "interaction_types": list(statuses.INTERACTION_TYPES),
         "step_types": list(statuses.STEP_TYPES),
+        "step_channels": {t: list(c) for t, c in statuses.TYPE_CHANNELS.items()},
         "relationships": list(statuses.RELATIONSHIPS),
         "channels": list(statuses.CHANNELS),
         "languages": list(statuses.LANGUAGES),

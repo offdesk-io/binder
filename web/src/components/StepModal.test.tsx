@@ -1,9 +1,9 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { toLocalInput } from '../lib/format'
 import { contact, interaction, step } from '../test/fixtures'
-import { renderApp, stubFetch } from '../test/render'
+import { appTree, renderApp, SESSION, stubFetch } from '../test/render'
 import { fromSummary, logBody, logForm, StepModal } from './StepModal'
 
 test('a new log defaults to now and to the preselected people', () => {
@@ -120,7 +120,7 @@ const summary = { summary: 'Agreed a pilot', type: 'meeting', happened_at: '2026
 test('fromSummary fills the form, keeping only known people and known types', () => {
   const f = logForm(undefined, [], new Date(2026, 10, 12, 9, 30), 'call')
   const out = fromSummary(f, summary, ['call', 'email', 'meeting', 'note'], new Set([5]))
-  expect(out).toEqual({ type: 'meeting', date: toLocalInput(summary.happened_at).slice(0, 10), time: toLocalInput(summary.happened_at).slice(11), contact_ids: [5],
+  expect(out).toEqual({ type: 'meeting', channel: '', date: toLocalInput(summary.happened_at).slice(0, 10), time: toLocalInput(summary.happened_at).slice(11), contact_ids: [5],
     summary: 'Agreed a pilot', next_step: 'Send the plan', next_step_due: '2026-11-20' })
   const odd = fromSummary(f, { ...summary, type: 'lunch', happened_at: null, next_step: null, next_step_due: null }, ['call'], undefined)
   expect(odd).toMatchObject({ type: 'call', date: f.date, time: f.time, contact_ids: [5, 99], next_step: '', next_step_due: '' })
@@ -178,7 +178,7 @@ test('a next step needs words and nothing else, and a time needs a date', async 
   await user.clear(screen.getByLabelText('Time'))
   await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(onSaved).toHaveBeenCalled())
-  expect(calls[0].body).toEqual({ type: 'call', text: 'Ring Bo', due: null, start_time: null, contact_ids: [] })
+  expect(calls[0].body).toEqual({ type: 'call', channel: null, text: 'Ring Bo', due: null, start_time: null, contact_ids: [] })
 })
 
 test('a next step is saved with its type, people, date and time', async () => {
@@ -196,7 +196,7 @@ test('a next step is saved with its type, people, date and time', async () => {
   await waitFor(() => expect(onSaved).toHaveBeenCalled())
   expect(calls[0]).toEqual({
     key: 'POST /api/orgs/1/steps',
-    body: { type: 'meeting', text: 'Book the workshop', due: '2026-12-20', start_time: '14:30', contact_ids: [5, 9] },
+    body: { type: 'meeting', channel: 'in_person', text: 'Book the workshop', due: '2026-12-20', start_time: '14:30', contact_ids: [5, 9] },
   })
 })
 
@@ -256,4 +256,162 @@ test('a next step offers call, email, meeting and message, and a past step also 
   await user.click(screen.getByRole('radio', { name: 'Next step' }))
   expect(screen.queryByRole('radio', { name: 'Note' })).toBeNull()
   expect(screen.getByRole('radio', { name: 'Message' })).toBeChecked()
+})
+
+// --- How: the channel ---
+
+const how = () => screen.queryByRole('radiogroup', { name: 'How' })
+const picked = () => within(how()!).queryByRole('radio', { checked: true })?.textContent ?? ''
+const type = (name: string) => within(screen.getByRole('radiogroup', { name: 'Type' })).getByRole('radio', { name })
+const choice = (name: string) => within(how()!).getByRole('radio', { name })
+const chip = (name: string) => screen.getByRole('button', { name })
+const bo = contact({ id: 5, name: 'Bo', preferred_channel: 'whatsapp' })
+const cy = contact({ id: 9, name: 'Cy', preferred_channel: 'phone' })
+const em = contact({ id: 11, name: 'Em', preferred_channel: 'email' })
+
+const form = (props: Partial<Parameters<typeof StepModal>[0]> = {}) =>
+  <StepModal kind="next" open orgId={1} contacts={[bo, cy, em]} onClose={() => {}} onSaved={() => {}} {...props} />
+
+test('How lists the type\'s channels from meta, is hidden without any, and a meeting starts in person', async () => {
+  const user = userEvent.setup()
+  renderApp(form({ kind: 'past' }))
+  const names = () => within(how()!).getAllByRole('radio').map((r) => r.textContent)
+  expect(names()).toEqual(['Phone', 'Video'])
+  await user.click(type('Message'))
+  expect(names()).toEqual(['WhatsApp', 'LinkedIn', 'Text', 'Slack'])
+  await user.click(type('Meeting'))
+  expect(names()).toEqual(['In person'])
+  expect(picked()).toBe('In person')
+  await user.click(type('Email'))
+  expect(how()).toBeNull()
+  await user.click(type('Note'))
+  expect(how()).toBeNull()
+})
+
+test('How pre-fills from the first ticked person, and follows the type and the people', async () => {
+  const user = userEvent.setup()
+  renderApp(form())
+  expect(picked()).toBe('')
+  await user.click(chip('Cy'))
+  expect(picked()).toBe('Phone')
+  await user.click(chip('Bo'))
+  expect(picked()).toBe('Phone') // Cy was ticked first
+  await user.click(type('Message'))
+  expect(picked()).toBe('') // phone does not fit a message
+  await user.click(chip('Cy'))
+  expect(picked()).toBe('WhatsApp') // Bo is first now
+  await user.click(chip('Bo'))
+  await user.click(chip('Em'))
+  expect(picked()).toBe('')
+})
+
+test('contacts that load after the form opens still pre-fill it', () => {
+  const view = renderApp(form({ contacts: undefined, preselect: [9] }))
+  expect(picked()).toBe('')
+  view.rerender(appTree(form({ preselect: [9] })))
+  expect(picked()).toBe('Phone')
+})
+
+test('a choice made by hand stays, until the type does not take it', async () => {
+  const user = userEvent.setup()
+  renderApp(form())
+  await user.click(choice('Video'))
+  await user.click(chip('Cy'))
+  expect(picked()).toBe('Video')
+  await user.click(type('Message'))
+  expect(picked()).toBe('') // Cy prefers the phone
+  await user.click(chip('Cy'))
+  await user.click(chip('Bo'))
+  expect(picked()).toBe('WhatsApp')
+})
+
+test('a cleared How stays cleared, by mouse or keyboard', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ 'POST /api/orgs/1/steps': () => step() })
+  renderApp(form())
+  await user.click(chip('Cy'))
+  await user.click(choice('Phone'))
+  expect(picked()).toBe('')
+  await user.click(chip('Cy'))
+  await user.click(chip('Cy'))
+  expect(picked()).toBe('')
+  choice('Video').focus()
+  await user.keyboard(' ')
+  expect(picked()).toBe('Video')
+  await user.keyboard(' ')
+  expect(picked()).toBe('')
+  await user.keyboard('{ArrowLeft}')
+  expect(picked()).toBe('Phone')
+  await user.keyboard(' ')
+  await user.click(type('Meeting'))
+  expect(picked()).toBe('')
+  await user.type(screen.getByLabelText(/What's next/), 'Meet')
+  await user.click(chip('Save'))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(calls[0].body).toMatchObject({ type: 'meeting', channel: null })
+})
+
+test('switching between Next and Past keeps How, a note becoming a message included', async () => {
+  const user = userEvent.setup()
+  renderApp(form())
+  await user.click(type('Message'))
+  await user.click(choice('Slack'))
+  await user.click(screen.getByRole('radio', { name: 'Past step' }))
+  expect(picked()).toBe('Slack')
+  await user.click(type('Note'))
+  await user.click(screen.getByRole('radio', { name: 'Next step' }))
+  expect(type('Message')).toBeChecked()
+  expect(picked()).toBe('Slack')
+})
+
+test('editing never pre-fills, and a blank is not sent', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ 'PATCH /api/steps/4': () => step() })
+  renderApp(form({ initialStep: step({ type: 'meeting', contact_ids: [5] }) }))
+  expect(picked()).toBe('')
+  await user.type(screen.getByLabelText(/What's next/), '!')
+  await user.click(chip('Save'))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(calls[0].body).toEqual({ text: 'Call Bo!', updated_at: step().updated_at })
+})
+
+test('editing sends a changed How, and drops one the new type does not take', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ 'PATCH /api/interactions/7': () => interaction() })
+  const i = interaction({ channel: 'video' })
+  const view = renderApp(form({ kind: 'past', initial: i }))
+  expect(picked()).toBe('Video')
+  await user.click(type('Message'))
+  expect(picked()).toBe('')
+  await user.click(chip('Save'))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(calls[0].body).toEqual({ type: 'message', channel: null, updated_at: i.updated_at })
+  view.unmount()
+  renderApp(form({ kind: 'past', initial: i }))
+  await user.click(choice('Phone'))
+  await user.click(chip('Save'))
+  await waitFor(() => expect(calls).toHaveLength(2))
+  expect(calls[1].body).toEqual({ channel: 'phone', updated_at: i.updated_at })
+})
+
+test('a conflict loads their channel', async () => {
+  const user = userEvent.setup()
+  const theirs = step({ channel: 'video', updated_at: '2026-11-11T08:00:00.000000+00:00' })
+  stubFetch({
+    'PATCH /api/steps/4': () =>
+      new Response(JSON.stringify({ detail: 'Changed', current: theirs }), { status: 409, headers: { 'Content-Type': 'application/json' } }),
+  })
+  renderApp(form({ initialStep: step({ channel: 'phone' }) }))
+  await user.type(screen.getByLabelText(/What's next/), '!')
+  await user.click(chip('Save'))
+  expect(await screen.findByText(/Someone changed this/)).toBeInTheDocument()
+  expect(picked()).toBe('Video')
+})
+
+test('fromSummary keeps a channel only if the summary\'s type takes it', () => {
+  const f = { ...logForm(interaction({ channel: 'video' })), byHand: true }
+  const s = { summary: 'x', type: 'call', happened_at: null, next_step: null, next_step_due: null, contact_ids: [] }
+  const channels = SESSION.meta.step_channels
+  expect(fromSummary(f, s, ['call', 'email'], undefined, channels)).toMatchObject({ channel: 'video', byHand: true })
+  expect(fromSummary(f, { ...s, type: 'email' }, ['call', 'email'], undefined, channels)).toMatchObject({ channel: '', byHand: false })
 })

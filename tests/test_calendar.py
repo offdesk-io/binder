@@ -42,7 +42,7 @@ def test_calendar_holds_next_steps_and_interactions_of_every_kind_and_type(clien
         "kind": "next_step", "id": bolt_step["id"], "date": "2026-12-01", "text": "", "type": "message", "at": None,
         "updated_at": bolt_step["updated_at"], "org_id": bolt["id"], "org_name": "Bolt", "org_slug": bolt["slug"],
         "owner_email": None, "overdue": True, "start_time": None, "duration_minutes": None, "contact_ids": [],
-        "title": "Message Bolt"}
+        "title": "Message Bolt", "channel": None}
     call = feed["items"][3]
     assert call["text"] == "Talked" and call["at"] == "2026-12-10T10:00:00.000000+00:00"
     assert call["org_id"] == referrer["id"] and call["owner_email"] == "ana@example.com"
@@ -101,7 +101,7 @@ def test_calendar_lists_every_step_with_no_date_whatever_the_range(client):
     assert [(u["org_name"], u["text"]) for u in undated] == [("Alpha", "Write"), ("Alpha", "Also this"), ("zeta", "Call back")]
     assert undated[1] == {"org_id": first["id"], "org_name": "Alpha", "org_slug": first["slug"],
                           "owner_email": "rui@example.com", "id": extra["id"], "type": "email", "text": "Also this",
-                          "updated_at": extra["updated_at"], "contact_ids": [], "title": "Email Alpha"}
+                          "updated_at": extra["updated_at"], "contact_ids": [], "title": "Email Alpha", "channel": None}
 
 
 def test_calendar_has_one_item_per_step_with_its_own_type_time_and_people(client):

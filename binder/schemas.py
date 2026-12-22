@@ -106,6 +106,7 @@ class OrgCreate(_Body):
     next_step_due: Optional[str] = None
     next_step_time: Optional[str] = None   # HH:MM, the first step's start time
     next_step_type: Optional[str] = None   # the first step's type (call, email, meeting, message)
+    next_step_channel: Optional[str] = None  # how it happens, one of its type's channels; null clears it
     introduced_by_id: Optional[int] = None
     works_at: Optional[str] = None
     person: Optional[PersonFields] = None
@@ -137,6 +138,7 @@ class OrgPatch(_Body):
     next_step_due: Optional[str] = None
     next_step_time: Optional[str] = None   # HH:MM, the first step's start time; null clears it
     next_step_type: Optional[str] = None   # the first step's type (call, email, meeting, message)
+    next_step_channel: Optional[str] = None  # how it happens, one of its type's channels; null clears it
     introduced_by_id: Optional[int] = None
     works_at: Optional[str] = None
     person: Optional[PersonFields] = None
@@ -170,6 +172,7 @@ class StepCreate(_Body):
     """A planned step. Its type is one of the step types (call, email, meeting, message), a message unless given. `start_time` and
     `duration_minutes` (30 when a time is given without one) only go with a `due` date."""
     type: str = "message"
+    channel: Optional[str] = None
     text: str = Field(min_length=1, max_length=1000)
     due: Optional[str] = None
     start_time: Optional[str] = None
@@ -185,6 +188,7 @@ class StepCreate(_Body):
 class StepPatch(_Body):
     updated_at: str
     type: Optional[str] = None
+    channel: Optional[str] = None
     text: Optional[str] = Field(default=None, min_length=1, max_length=1000)
     due: Optional[str] = None
     start_time: Optional[str] = None
@@ -263,6 +267,7 @@ class ContactPatch(_Body):
 
 class InteractionCreate(_Body):
     type: str
+    channel: Optional[str] = None
     summary: str = Field(min_length=1)
     happened_at: Optional[str] = None
     next_step: Optional[str] = None
@@ -276,6 +281,7 @@ class InteractionCreate(_Body):
 class InteractionPatch(_Body):
     updated_at: str
     type: Optional[str] = None
+    channel: Optional[str] = None
     summary: Optional[str] = Field(default=None, min_length=1)
     happened_at: Optional[str] = None
     next_step: Optional[str] = None

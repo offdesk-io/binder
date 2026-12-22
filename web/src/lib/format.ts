@@ -6,11 +6,21 @@ export function label(code: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-const CHANNEL_NAMES: Record<string, string> = { whatsapp: 'WhatsApp', linkedin: 'LinkedIn' }
+const CHANNEL_NAMES: Record<string, string> = { whatsapp: 'WhatsApp', linkedin: 'LinkedIn', sms: 'Text' }
 
-/** A preferred channel as it is written: `whatsapp` → `WhatsApp`, `email` → `Email`. */
+/** A channel as it is written, a contact's preferred one or a step's: `whatsapp` → `WhatsApp`, `sms` → `Text`. */
 export function channelLabel(code: string): string {
   return CHANNEL_NAMES[code] ?? label(code)
+}
+
+const CHANNEL_WORDS: Record<string, string> = {
+  phone: 'Phone call', video: 'Video call', in_person: 'In-person meeting', whatsapp: 'WhatsApp message',
+  linkedin: 'LinkedIn message', sms: 'Text message', slack: 'Slack message',
+}
+
+/** What a step or logged interaction is called: its channel's words (`Video call`), else its type's (`Call`). */
+export function typeWords(type: string, channel?: string | null): string {
+  return (channel && CHANNEL_WORDS[channel]) || label(type)
 }
 
 const LANGUAGE_NAMES: Record<string, string> = { pt: 'Portuguese', en: 'English', fr: 'French' }

@@ -23,7 +23,7 @@ import { SuggestedMessage } from '../components/SuggestedMessage'
 import { Trends } from '../components/Trends'
 import { REASON_TONE, stageColour, typeColour } from '../lib/colour'
 import { saveErrorText } from '../lib/forms'
-import { ago, label, money, REASON_TEXT, statusLine } from '../lib/format'
+import { ago, money, REASON_TEXT, statusLine, typeWords } from '../lib/format'
 import { ownerName } from '../lib/owners'
 import { readReportWindow, reportWindowBucket, reportWindowStart, writeReportWindow, type ReportWindow } from '../lib/periods'
 import { openInPlace } from '../lib/openInPlace'
@@ -33,7 +33,7 @@ import { useOrgDrawer } from '../lib/useOrgDrawer'
 
 function what(a: ActivityItem): string {
   if (a.kind === 'status') return statusLine(a.from_status, a.to_status ?? '')
-  return `${label(a.type ?? '')}: ${a.summary ?? ''}`
+  return `${typeWords(a.type ?? '', a.channel)}: ${a.summary ?? ''}`
 }
 
 /** A key person we have not logged with in 90 days: who they are and where, linking to their page. */

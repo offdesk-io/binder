@@ -57,3 +57,15 @@ test('a logged step names who logged it, in full when they are on the team and b
   expect(screen.getByText(/· Rui$|^Rui$/)).toBeInTheDocument()
   expect(screen.getByText('old.hand')).toBeInTheDocument()
 })
+
+test('a logged entry and its Edit button say how it happened, a blank one only its type', () => {
+  const logged = (id: number, channel: string | null): TimelineItem => ({
+    kind: 'interaction', id, org_id: 1, type: 'call', channel, at: '2026-11-10T12:00:00+00:00', happened_at: '2026-11-10T12:00:00+00:00',
+    summary: 'Talked', next_step: null, next_step_due: null, contact_ids: [], by_email: 'ana@example.com',
+    created_at: '', updated_at: '', updated_by: '',
+  })
+  renderApp(<TimelineSection items={{ ...loaded, data: [logged(1, 'video'), logged(2, null)] }} contacts={[]} onEdit={() => {}} />)
+  expect(screen.getByText('Video call')).toBeInTheDocument()
+  expect(screen.getByText('Call')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Edit Video call on 10 Nov 2026' })).toBeInTheDocument()
+})

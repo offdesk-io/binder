@@ -5,7 +5,7 @@ import { ToneBadge } from '@/components/ui/tone-badge'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { typeColour } from '../lib/colour'
-import { day, label } from '../lib/format'
+import { day, typeWords } from '../lib/format'
 import { ColourTag, DueDate } from './ColourTag'
 
 /** How long Drop stays armed after the first click before it goes back to asking. */
@@ -16,6 +16,8 @@ interface Props {
   kind: 'next' | 'past'
   /** Null on a next step with no type of its own (the calendar's), which is tagged "Next step". */
   type: string | null
+  /** How it happens, which words the type's tag ("Video call"). */
+  channel?: string | null
   /** A next step's due day (`YYYY-MM-DD`, or null), or the moment a past step happened (ISO). */
   at?: string | null
   /** A tag of its own, in place of the type's (a stage change, a Bench task). */
@@ -56,7 +58,7 @@ interface Props {
 /** One step, planned or logged, as the Next steps list, the Timeline and the contact page show it: a column for the
  * tick (empty on a past step, so the two line up), then the type, date, time, people, meta and Edit on one line, and
  * the text under it. */
-export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onDrop, dropLabel, onClick, overdue, className, openKey }: Props) {
+export function StepEntry({ kind, type, channel, tag: ownTag, at = null, hideDate, time, people = [], meta, text, next, org, onDone, doneDisabled, doneLabel, onEdit, editLabel, onDrop, dropLabel, onClick, overdue, className, openKey }: Props) {
   const [dropAsked, setDropAsked] = useState(false)
   useEffect(() => {
     if (!dropAsked) return
@@ -64,7 +66,7 @@ export function StepEntry({ kind, type, tag: ownTag, at = null, hideDate, time, 
     return () => clearTimeout(t)
   }, [dropAsked])
   const line = [people.length > 0 ? people.join(', ') : '', meta ?? ''].filter(Boolean).join(' · ')
-  const tag = ownTag ?? (type ? <ColourTag colour={typeColour(type)}>{label(type)}</ColourTag> : null)
+  const tag = ownTag ?? (type ? <ColourTag colour={typeColour(type)}>{typeWords(type, channel)}</ColourTag> : null)
   const tick = kind === 'next' && onDone && (
     <Checkbox className="relative z-10 mt-0.5" checked={false} disabled={doneDisabled} aria-label={doneLabel ?? 'Mark done'} onCheckedChange={() => onDone()} />
   )

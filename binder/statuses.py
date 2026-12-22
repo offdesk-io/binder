@@ -7,7 +7,7 @@ seeks an agreement with) and referrers (people who pass work on for a fee,
 kept as an organisation named after the person) introduce leads and clients.
 Each kind has its own statuses, and its first one is where a new record starts."""
 
-from typing import Tuple
+from typing import Optional, Tuple
 
 from .errors import Invalid
 
@@ -27,12 +27,36 @@ SUGGEST_STATUSES = {"lead": OPEN_LEAD_STATUSES, "client": OPEN_CLIENT_STATUSES +
                     "partner": OPEN_INTRODUCER_STATUSES + ("paused",), "referrer": OPEN_INTRODUCER_STATUSES + ("paused",)}
 INTERACTION_TYPES = ("call", "email", "meeting", "message", "note")
 STEP_TYPES = ("call", "email", "meeting", "message")  # a planned step is never a note; a logged interaction may be
+# How a step or logged interaction happens, by its type; the column is nullable. Where a value is also one of
+# CHANNELS (how a contact wants to be reached), it is spelled the same.
+TYPE_CHANNELS = {"call": ("phone", "video"), "email": (), "meeting": ("in_person",),
+                 "message": ("whatsapp", "linkedin", "sms", "slack"), "note": ()}
+TYPE_VERBS = {"call": "Call", "email": "Email", "message": "Message", "meeting": "Meeting", "note": "Note"}
+CHANNEL_VERBS = {"phone": "Phone call", "video": "Video call", "in_person": "In-person meeting",
+                 "whatsapp": "WhatsApp message", "linkedin": "LinkedIn message", "sms": "Text message",
+                 "slack": "Slack message"}
 RELATIONSHIPS = ("cold", "warm", "strong")  # a contact's relationship may also be null
 CHANNELS = ("whatsapp", "email", "linkedin", "phone")  # how a contact wants to be reached, or null
 LANGUAGES = ("pt", "en", "fr")  # the language a contact is written to in (Portuguese, English, French), or null
 # An organisation's sector, or null. What they do in their own words goes in its `summary`.
 SECTORS = ("manufacturing", "consulting", "technology", "retail_ecommerce", "healthcare",
            "construction_installations", "finance")
+
+
+def check_channel(type_: str, channel: Optional[str]) -> None:
+    """A channel is null or one of its type's."""
+    allowed = TYPE_CHANNELS.get(type_, ())
+    if channel is None or channel in allowed:
+        return
+    what = ("an %s" if type_[0] in "aeiou" else "a %s") % type_
+    if not allowed:
+        raise Invalid("%s has no channel" % what.capitalize())
+    raise Invalid("The channel of %s must be one of %s, or null" % (what, ", ".join(allowed)))
+
+
+def display_verb(type_: Optional[str], channel: Optional[str] = None) -> str:
+    """What a step or interaction is called: the channel's words, else the type's."""
+    return CHANNEL_VERBS.get(channel or "") or TYPE_VERBS.get(type_ or "", "Note")
 
 
 def statuses_for(kind: str) -> Tuple[str, ...]:

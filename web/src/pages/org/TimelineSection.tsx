@@ -13,7 +13,7 @@ import { Loading } from '../../components/Loading'
 import { StepEntry } from '../../components/StepEntry'
 import { stageColour } from '../../lib/colour'
 import { LINK } from '../../lib/classes'
-import { clock, day, label, safeHref, statusLine } from '../../lib/format'
+import { clock, day, safeHref, statusLine, typeWords } from '../../lib/format'
 import { ownerName } from '../../lib/owners'
 import type { Loaded } from '../../lib/useApi'
 import { Section } from './Section'
@@ -84,6 +84,7 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
                   <StepEntry
                     kind="past"
                     type={i.type}
+                    channel={i.channel}
                     at={i.at}
                     time={clock(i.at)}
                     meta={ownerName(owners, i.by_email)}
@@ -91,7 +92,7 @@ export function TimelineSection({ items, contacts, onEdit, limit, moreHref, onAd
                     next={i.next_step ? { text: i.next_step, due: i.next_step_due } : undefined}
                     people={i.contact_ids.map((id) => names.get(id)).filter((n): n is string => !!n)}
                     onEdit={() => onEdit(i)}
-                    editLabel={`Edit ${label(i.type)} on ${day(i.at)}`}
+                    editLabel={`Edit ${typeWords(i.type, i.channel)} on ${day(i.at)}`}
                   />
                 </li>
               ),

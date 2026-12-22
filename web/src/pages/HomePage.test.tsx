@@ -20,6 +20,7 @@ test('shows what needs attention, with its reasons, and recent activity', async 
     'GET /api/activity?limit=30': () => [
       activity(),
       activity({ kind: 'interaction', id: 2, type: 'call', summary: 'Rang about rates', from_status: null, to_status: null }),
+      activity({ kind: 'interaction', id: 3, type: 'message', channel: 'sms', summary: 'Sent the address', from_status: null, to_status: null }),
     ],
   })
   renderApp(<HomePage />)
@@ -33,6 +34,7 @@ test('shows what needs attention, with its reasons, and recent activity', async 
   expect(screen.getByText('1 with a missed next step')).toBeInTheDocument()
   expect(await screen.findByText('Moved from Lead to Contacted')).toBeInTheDocument()
   expect(screen.getByText('Call: Rang about rates')).toBeInTheDocument()
+  expect(screen.getByText('Text message: Sent the address')).toBeInTheDocument()
   const hrefs = screen.getAllByRole('link').map((l) => l.getAttribute('href'))
   expect(hrefs).toContain('/o/bolt#i-2')
   expect(hrefs).toContain('/o/bolt')
@@ -162,7 +164,7 @@ test('three charts sit under one period picker, 30 days by default, and the choi
 })
 
 const step = (o: Partial<UpcomingStep> = {}): UpcomingStep => ({
-  id: 1, type: 'call', text: 'Ring about rates', due: '2000-01-01', start_time: null, duration_minutes: null, updated_at: AT, org_id: 1, org_name: 'Acme', org_slug: 'acme', overdue: true, ...o,
+  id: 1, type: 'call', channel: null, text: 'Ring about rates', due: '2000-01-01', start_time: null, duration_minutes: null, updated_at: AT, org_id: 1, org_name: 'Acme', org_slug: 'acme', overdue: true, ...o,
 })
 
 test('Next steps follows Recent activity and Needs attention, and lists the steps as the server ordered them', async () => {

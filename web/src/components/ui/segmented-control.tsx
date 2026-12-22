@@ -23,6 +23,8 @@ interface SegmentedControlProps<V extends string = string>
   options: SegmentOption<V>[]
   value: V
   onChange: (value: V) => void
+  /** Lets the chosen segment be unpicked, by clicking it or pressing Space on it, for a choice that is optional. */
+  onClear?: () => void
   /** A group of radios needs a name: View, Period. */
   'aria-label': string
   /** 'tabs' is the muted strip; 'outline' is a row of joined outlined buttons, the chosen one filled, for a view
@@ -30,7 +32,7 @@ interface SegmentedControlProps<V extends string = string>
   variant?: 'tabs' | 'outline'
 }
 
-function SegmentedControl<V extends string = string>({ options, value, onChange, variant = 'tabs', className, ...rest }: SegmentedControlProps<V>) {
+function SegmentedControl<V extends string = string>({ options, value, onChange, onClear, variant = 'tabs', className, ...rest }: SegmentedControlProps<V>) {
   const group = React.useRef<HTMLDivElement>(null)
 
   const move = (e: React.KeyboardEvent<HTMLButtonElement>, from: number) => {
@@ -67,6 +69,7 @@ function SegmentedControl<V extends string = string>({ options, value, onChange,
         <RadioGroupPrimitive.Item
           key={o.value}
           onKeyDown={(e) => move(e, i)}
+          onClick={() => { if (o.value === value) onClear?.() }}
           value={o.value}
           disabled={o.disabled}
           data-value={o.value}

@@ -70,7 +70,8 @@ def test_a_v8_database_keeps_every_row(tmp_path, monkeypatch):
     assert all(r[c] is None for r in now for c in after["org_columns"] if c not in kept)
     words = lambda rows: [r[:4] + (r[4].split(),) for r in rows]
     assert words(after["search"]) == words(before["search"])
-    for t in ("interactions", "interaction_contacts", "status_history"):
+    assert [r[:-1] for r in after.pop("interactions")] == before["interactions"]  # 024 adds channel
+    for t in ("interaction_contacts", "status_history"):
         assert after[t] == before[t]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     assert conn.execute("SELECT count(*) FROM thanks").fetchone()[0] == 0

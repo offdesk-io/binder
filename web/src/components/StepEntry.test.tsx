@@ -57,3 +57,8 @@ test('Drop asks again once its confirmation has waited too long', async () => {
     vi.useRealTimers()
   }
 })
+
+test('the tag says the channel\'s words when there is one', () => {
+  renderApp(<StepEntry {...base} kind="next" channel="video" />)
+  expect(screen.getByText('Video call')).toBeInTheDocument()
+})

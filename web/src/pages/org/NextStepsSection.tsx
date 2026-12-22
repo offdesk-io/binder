@@ -72,6 +72,7 @@ export function NextStepsSection({ org, contacts = [], onAdd, onEdit, onChanged 
               <StepEntry
                 kind="next"
                 type={s.type}
+                channel={s.channel}
                 at={s.due}
                 time={s.start_time ? timeSpan(s.start_time, s.duration_minutes) : undefined}
                 meta={n === 0 ? 'Next' : 'Planned'}

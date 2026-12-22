@@ -8,7 +8,7 @@ import { SuggestedMessage } from './SuggestedMessage'
 test('shows the text, who it is for and why, and says a draft is to be read first', () => {
   renderApp(<SuggestedMessage message={suggestion({ contact_name: 'Bo', channel: 'whatsapp', reason: 'No contact in 14 days' })} onChanged={() => {}} />)
   expect(screen.getByText('Hi Bo, any news on the proposal?')).toBeInTheDocument()
-  expect(screen.getByText('To Bo on Whatsapp')).toBeInTheDocument()
+  expect(screen.getByText('To Bo on WhatsApp')).toBeInTheDocument()
   expect(screen.getByText('No contact in 14 days')).toBeInTheDocument()
   expect(screen.getByText('Draft, read it before sending.')).toBeInTheDocument()
 })

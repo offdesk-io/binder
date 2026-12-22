@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import {
-  ago, day, fromLocalInput, initials, label, money, moneyShort, person, REASON_TEXT, statusLine,
-  toLocalInput, todayIso, safeHref, usd,
-} from './format'
+import { ago, day, fromLocalInput, initials, label, money, moneyShort, person, REASON_TEXT, statusLine, toLocalInput, todayIso, safeHref, usd, channelLabel, typeWords } from './format'
 
 describe('format', () => {
   test('label turns a code into words', () => {
@@ -87,4 +84,14 @@ test('initials come from the name part of an email', () => {
   expect(initials('ana.example@example.com')).toBe('AE')
   expect(initials('rui@example.com')).toBe('R')
   expect(initials(null)).toBe('')
+})
+
+test('typeWords gives the channel\'s words, else the type\'s', () => {
+  const words = [['call', 'phone'], ['call', 'video'], ['meeting', 'in_person'], ['message', 'whatsapp'], ['message', 'linkedin'], ['message', 'sms'], ['message', 'slack'], ['call', null], ['note', undefined]] as const
+  expect(words.map(([t, c]) => typeWords(t, c))).toEqual([
+    'Phone call', 'Video call', 'In-person meeting', 'WhatsApp message', 'LinkedIn message', 'Text message', 'Slack message', 'Call', 'Note',
+  ])
+  expect(['phone', 'video', 'in_person', 'whatsapp', 'linkedin', 'sms', 'slack'].map(channelLabel)).toEqual([
+    'Phone', 'Video', 'In person', 'WhatsApp', 'LinkedIn', 'Text', 'Slack',
+  ])
 })

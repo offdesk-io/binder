@@ -9,7 +9,7 @@ from ..statuses import INTERACTION_TYPES as TYPES
 from . import orgs, row, steps
 
 DEFAULT_TZ = "Europe/Lisbon"
-FIELDS = ("type", "summary", "happened_at", "next_step", "next_step_due")
+FIELDS = ("type", "channel", "summary", "happened_at", "next_step", "next_step_due")
 
 
 def _with_contacts(conn, d: Dict[str, Any]) -> Dict[str, Any]:
@@ -77,6 +77,7 @@ def create(conn: sqlite3.Connection, org_id: int, data: Dict[str, Any], by: str)
     try:
         orgs.get(conn, org_id)
         _check(conn, org_id, data)  # contact ownership is checked under the write lock
+        steps.settle_channel(data)
         new_id = _insert(conn, org_id, data, by, at)
         conn.execute("COMMIT")
     except Exception:
@@ -96,13 +97,13 @@ def _step_time(step: Dict[str, Any], tz: str) -> Optional[str]:
 
 
 def _finish(conn, step: Dict[str, Any], by: str, tz: str = DEFAULT_TZ) -> None:
-    """Logs a planned step, as an interaction of its type, "<text>", deletes it and brings up the next one. A
+    """Logs a planned step, as an interaction of its type and channel, "<text>", deletes it and brings up the next one. A
     step with a time is logged at that day and time in `tz`, any other now. Runs inside the caller's transaction."""
     text = step["text"].strip()
     if not text:
         raise Invalid("There is no next step to mark done")
     at = now()
-    _insert(conn, step["org_id"], {"type": step["type"], "summary": text, "happened_at": _step_time(step, tz) or at,
+    _insert(conn, step["org_id"], {"type": step["type"], "channel": step.get("channel"), "summary": text, "happened_at": _step_time(step, tz) or at,
                                   "contact_ids": step.get("contact_ids") or []}, by, at)
     conn.execute("DELETE FROM steps WHERE id = ?", (step["id"],))
     steps.sync(conn, step["org_id"], by, at)
@@ -153,6 +154,7 @@ def update(conn: sqlite3.Connection, interaction_id: int, patch: Dict[str, Any],
             raise Conflict(current)
         _check(conn, current["org_id"], patch)
         sets = {k: v for k, v in patch.items() if k in FIELDS}
+        steps.settle_channel(sets, current)
         sets["updated_at"], sets["updated_by"] = now(), by
         conn.execute("UPDATE interactions SET %s WHERE id = ?" % ", ".join("%s = ?" % k for k in sets),
                      list(sets.values()) + [interaction_id])

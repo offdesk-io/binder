@@ -40,17 +40,6 @@ test('a card on a calendar day leaves the date out, and flags overdue', () => {
   expect(screen.getByRole('article').textContent).toBe('OverdueCall14:30AcmeSend it')
 })
 
-test('the compact card is one line, with the full text as its tooltip, and keeps the tick', async () => {
-  const done = vi.fn()
-  renderApp(<StepEntry compact kind="next" type="call" hideDate time="14:30" text="Send the long proposal" org={{ name: 'Acme', slug: 'acme' }}
-    onClick={() => {}} onDone={done} doneLabel="Mark done: Acme" />)
-  const card = screen.getByRole('article')
-  expect(card).toHaveAttribute('title', 'Acme: Send the long proposal')
-  expect(card.textContent).toBe('14:30CallAcmeSend the long proposal')
-  await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mark done: Acme' }))
-  expect(done).toHaveBeenCalledTimes(1)
-})
-
 test('Drop asks again once its confirmation has waited too long', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {

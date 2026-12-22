@@ -1,6 +1,8 @@
-import { ColumnEmpty } from '@tiagopedras/tenon'
+import { EmptyNote } from '@/components/ui/empty-note'
+import { Rows } from '@/components/ui/rows'
 import { Link } from 'react-router-dom'
 import type { Org } from '../../api/types'
+import { LINK, CLUSTER } from '../../lib/classes'
 import { StatusTag } from '../../components/StatusTag'
 import { Section } from './Section'
 
@@ -10,18 +12,18 @@ export function IntroducedSection({ org }: { org: Org }) {
   return (
     <Section id="introduced" title="Introduced" count={org.introduced.length}>
       {org.introduced.length === 0 ? (
-        <ColumnEmpty>Nobody introduced yet.</ColumnEmpty>
+        <EmptyNote>Nobody introduced yet.</EmptyNote>
       ) : (
-        <ul className="tn-custom-rows">
+        <Rows>
           {org.introduced.map((i) => (
             <li key={i.id}>
-              <div className="tn-cluster">
-                <Link to={`/o/${i.slug}`}>{i.name}</Link>
+              <div className={CLUSTER}>
+                <Link to={`/o/${i.slug}`} className={LINK}>{i.name}</Link>
                 <StatusTag status={i.status} />
               </div>
             </li>
           ))}
-        </ul>
+        </Rows>
       )}
     </Section>
   )

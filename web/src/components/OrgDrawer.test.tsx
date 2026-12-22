@@ -33,11 +33,11 @@ test('Edit and Open page sit in the drawer head, Add in the Next steps and Timel
   stubFetch(routes)
   renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
   const dialog = await screen.findByRole('dialog', { name: 'Acme' })
-  const head = dialog.querySelector('.tenon-drawer__head') as HTMLElement
-  const body = dialog.querySelector('.tenon-drawer__body') as HTMLElement
+  const head = dialog.querySelector('[data-slot=sheet-header]') as HTMLElement
+  const body = dialog.querySelector('[data-slot=sheet-body]') as HTMLElement
   const open = await within(head).findByRole('link', { name: 'Open page' })
   expect(open).toHaveAttribute('href', '/o/acme')
-  expect(open).toHaveClass('tenon-button')
+  expect(open).toHaveAttribute('data-slot', 'button')
   for (const name of ['Edit']) {
     expect(within(head).getByRole('button', { name })).toBeInTheDocument()
     expect(within(body).queryByRole('button', { name })).toBeNull()
@@ -51,7 +51,7 @@ test('Edit and Open page sit in the drawer head, Add in the Next steps and Timel
   }
   const stage = within(body).getByRole('slider', { name: 'Status' })
   expect(stage).toHaveAttribute('aria-valuetext', 'Lead')
-  expect(body.querySelector('.tenon-drawer-section')!.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  expect(body.querySelector('[data-slot=sheet-section]')!.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
 })
 
 test('type, handler and website are fields in Overview, with no meta line above', async () => {
@@ -118,12 +118,12 @@ test('while loading the title is the slug, and a failed load offers Retry', asyn
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
 })
 
-test('the drawer can be resized and its sections are Tenon drawer sections', async () => {
+test('the drawer can be resized and its sections fold, with Timeline in the side column', async () => {
   stubFetch(routes)
   renderApp(<OrgDrawer slug="acme" onClose={() => {}} />)
   const dialog = await screen.findByRole('dialog', { name: 'Acme' })
   expect(within(dialog).getByRole('separator')).toBeInTheDocument()
   await within(dialog).findByRole('heading', { level: 3, name: 'Overview' })
-  expect(dialog.querySelector('details.tenon-drawer-section#overview')).not.toBeNull()
-  expect(dialog.querySelector('.tenon-drawer-fields__col--side #timeline')).not.toBeNull()
+  expect(dialog.querySelector('details[data-slot=sheet-section]#overview')).not.toBeNull()
+  expect(dialog.querySelector('[data-slot=sheet-fields-side] #timeline')).not.toBeNull()
 })

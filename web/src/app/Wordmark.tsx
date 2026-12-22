@@ -1,7 +1,7 @@
 /**
  * The `binder.` wordmark from the Offdesk brand folder (logos/binder/binder-wordmark_default.svg), inline so the
- * letters can follow the theme. Brand colours, not Tenon tokens: ink on light,
- * paper on dark, and the orange dot keeps its fill. This file is the one place Binder writes hex colours.
+ * letters can follow the theme. Brand colours, not theme variables: ink on light,
+ * paper on dark (the theme's `.dark`), and the orange dot keeps its fill. This file and the stage colours in index.css are the places Binder writes hex colours.
  */
 const LETTERS = [
     "M77.39228045977012 115.42929655172415Q68.93734712643679 115.42929655172415 60.992625287356326 112.44091494252874Q53.04790344827586 109.45253333333334 47.07114022988506 101.72647356321839H45.75916781609196L43.28099770114943 113.68H16.75V7.993333333333339H49.4035356321839V45.16588505747127H50.71550804597702Q54.068326436781604 41.37574252873564 58.73311724137931 39.11623448275863Q63.39790804597702 36.856726436781614 68.35424827586208 35.909190804597706Q73.31058850574713 34.9616551724138 77.39228045977012 34.9616551724138Q88.90848275862069 34.9616551724138 98.2380643678161 39.26200919540231Q107.5676459770115 43.562363218390814 113.10708505747127 52.45462068965518Q118.64652413793104 61.346878160919545 118.64652413793104 75.19547586206897Q118.64652413793104 89.0440735632184 113.10708505747127 97.93633103448278Q107.5676459770115 106.82858850574713 98.2380643678161 111.12894252873565Q88.90848275862069 115.42929655172415 77.39228045977012 115.42929655172415Z",
@@ -21,8 +21,7 @@ export function Wordmark({ className }: { className?: string }) {
     <svg className={className} viewBox="0 0 647.8 123.4" role="img" aria-label="Binder" focusable="false">
       <style>{`
         .tn-custom-wm-ink { fill: #141414; }
-        @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tn-custom-wm-ink { fill: #e7e5e0; } }
-        :root[data-theme="dark"] .tn-custom-wm-ink { fill: #e7e5e0; }
+        .dark .tn-custom-wm-ink { fill: #e7e5e0; }
       `}</style>
       <path className="tn-custom-wm-ink" d={LETTERS} />
       <rect x="615.8" y="89.7" width="24" height="24" fill="#e2481c" />

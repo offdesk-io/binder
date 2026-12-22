@@ -1,4 +1,9 @@
-import { Alert, Button, CalendarView, ColumnEmpty, SegmentedControl } from '@tiagopedras/tenon'
+import { CalendarView } from '@/components/ui/calendar-view'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { EmptyNote } from '@/components/ui/empty-note'
+import { cn } from '@/lib/utils'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -21,7 +26,7 @@ import { useIsWide } from '../lib/useIsWide'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 import { useUrlText } from '../lib/useUrlState'
 
-/** A busy day folds behind See all past this many. Tenon lists a day's untimed items first, and only a logged
+/** A busy day folds behind See all past this many. The calendar lists a day's untimed items first, and only a logged
  * interaction has a time, so the next steps are the ones that stay in view. */
 const MAX_PER_DAY = 3
 
@@ -82,17 +87,19 @@ function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: str
   )
 }
 
+const DAY_ITEMS = 'm-0 flex list-none flex-col gap-2 p-0'
+
 /** The phone's month: seven columns don't fit, so the days with something on them are listed, oldest first. The items
  * arrive in day order. */
 function DayList({ month, items, today, onOpen, onDone }: { month: string; items: CalendarItem[]; today: string; onOpen: Open; onDone: Finish }) {
   const days = Array.from(new Set(items.map((i) => i.date)))
   return (
-    <section className="tn-stack" aria-labelledby="month">
-      <h2 id="month" className="tn-custom-group-title">{monthName(month)}</h2>
+    <section className="flex flex-col gap-4" aria-labelledby="month">
+      <h2 id="month" className="m-0 font-heading text-base font-medium">{monthName(month)}</h2>
       {days.map((d) => (
-        <section key={d} className={d === today ? 'tn-custom-day tn-custom-day-today' : 'tn-custom-day'} aria-labelledby={`day-${d}`}>
-          <h3 id={`day-${d}`} className="tn-custom-day-name">{dayName(d)}{d === today && ' · Today'}</h3>
-          <ul className="tn-custom-day-items">
+        <section key={d} className="flex flex-col gap-2" aria-labelledby={`day-${d}`}>
+          <h3 id={`day-${d}`} className={cn('m-0 text-sm font-medium text-muted-foreground', d === today && 'text-foreground')}>{dayName(d)}{d === today && ' · Today'}</h3>
+          <ul className={DAY_ITEMS}>
             {items.filter((i) => i.date === d).map((i) => <li key={key(i)}><Event item={i} today={today} onOpen={onOpen} onDone={onDone} /></li>)}
           </ul>
         </section>
@@ -138,7 +145,7 @@ export function CalendarPage() {
   const onWheel = useRef((_e: WheelEvent) => {})
   onWheel.current = (e) => {
     if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
-    const list = e.target instanceof Element ? e.target.closest('.tenon-calendar-view__items') : null
+    const list = e.target instanceof Element ? e.target.closest('[data-slot="calendar-day-items"]') : null
     if (list && list.scrollHeight > list.clientHeight) return
     const now = Date.now()
     if (now - lastWheel.current > WHEEL_PAUSE_MS) stepped.current = false
@@ -157,7 +164,7 @@ export function CalendarPage() {
   }, [phone])
 
   const reload = () => { feed.reload(); orgs.reload() }
-  // "+ Add new": a next step belongs to an organisation, so one is picked first, then the record's own step form opens
+  // "Add new": a next step belongs to an organisation, so one is picked first, then the record's own step form opens
   // for it. Its people load once it is picked.
   const [picking, setPicking] = useState(false)
   const [adding, setAdding] = useState<Org>()
@@ -216,7 +223,7 @@ export function CalendarPage() {
   useEffect(() => {
     const el = page.current
     if (!el) return
-    const measure = () => el.style.setProperty('--tn-cal-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
+    const measure = () => el.style.setProperty('--cal-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
     measure()
     window.addEventListener('resize', measure)
     const watch = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
@@ -227,21 +234,21 @@ export function CalendarPage() {
     }
   }, [])
 
-  // A step dragged in from the no-date column lands on a day of the grid. Tenon's own drag only knows its own items, so
-  // the drop is read here, off the day's cell.
-  const lit = useRef<Element | null>(null)
-  const unlight = () => { lit.current?.classList.remove('tenon-calendar-view__day--drop'); lit.current = null }
+  // A step dragged in from the no-date column lands on a day of the grid. The calendar's own drag only knows its own
+  // items, so the drop is read here, off the day's cell, which is lit with the same data-drop the calendar uses.
+  const lit = useRef<HTMLElement | null>(null)
+  const unlight = () => { if (lit.current) delete lit.current.dataset.drop; lit.current = null }
   const dayOf = (e: DragEvent) => {
     if (!e.dataTransfer.types.includes(STEP_MIME)) return null
     const cell = (e.target as Element).closest?.('td[data-day]')
-    return cell && !cell.classList.contains('tenon-calendar-view__day--outside') ? cell as HTMLElement : null
+    return cell instanceof HTMLElement && !('outside' in cell.dataset) ? cell : null
   }
   const dragOver = (e: DragEvent) => {
     const cell = dayOf(e)
     if (!cell) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
-    if (lit.current !== cell) { unlight(); cell.classList.add('tenon-calendar-view__day--drop'); lit.current = cell }
+    if (lit.current !== cell) { unlight(); cell.dataset.drop = ''; lit.current = cell }
   }
   const drop = (e: DragEvent) => {
     const cell = dayOf(e)
@@ -253,37 +260,51 @@ export function CalendarPage() {
   }
 
   return (
-    <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Calendar</h1>
-      <div ref={page} className="tn-stack tn-custom-calpage">
+    <div className="flex flex-col gap-4">
+      <h1 className="sr-only">Calendar</h1>
+      {/* From a large laptop up the month fills the window under the top bars (--cal-top is measured above), less
+          the main area's bottom padding, so the document is exactly one window tall. */}
+      <div
+        ref={page}
+        data-slot="calendar-page"
+        className="flex flex-col gap-4 min-[1200px]:h-[calc(100dvh-var(--cal-top,9rem)-3rem)] min-[1200px]:min-h-[28rem]"
+      >
         <FilterBar
           left={<>
             <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
-            <div className="tn-custom-month" role="group" aria-label="Month">
-              <Button size="sm" variant="secondary" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
-              <Button size="sm" variant="secondary" onClick={() => show(thisMonth)}>Today</Button>
-              <Button size="sm" variant="secondary" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
+            <div className="flex gap-1" role="group" aria-label="Month">
+              <Button size="sm" variant="outline" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
+              <Button size="sm" variant="outline" onClick={() => show(thisMonth)}>Today</Button>
+              <Button size="sm" variant="outline" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
             </div>
           </>}
           find={find} onFind={setFind} noun="calendar"
           owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data ?? [], me.email, owner, meta.owners) }}
           onAdd={() => setPicking(true)} />
-        {failed && <Alert tone="error">{failed}</Alert>}
+        {failed && <Alert variant="destructive"><AlertDescription>{failed}</AlertDescription></Alert>}
         {feed.error ? (
-          <Alert tone="error">{feed.error.message}</Alert>
+          <Alert variant="destructive"><AlertDescription>{feed.error.message}</AlertDescription></Alert>
         ) : (
-          <div className={undated.length > 0 ? 'tn-custom-calbody tn-custom-calbody--aside' : 'tn-custom-calbody'}>
-            <div className="tn-stack tn-custom-calmain">
+          // The month, and the steps with no date in a narrow column to its right (below it on a phone).
+          <div
+            data-slot="calendar-body"
+            data-aside={undated.length > 0 ? '' : undefined}
+            className={cn(
+              'grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1200px]:min-h-0 min-[1200px]:flex-[1_1_auto] min-[1200px]:items-stretch',
+              undated.length > 0 && 'md:grid-cols-[minmax(0,1fr)_16rem]',
+            )}
+          >
+            <div className="flex min-w-0 flex-col gap-4 min-[1200px]:h-full min-[1200px]:min-h-0">
               {/* The month is drawn at once and filled when the answer is in. */}
               {phone ? (
                 <DayList month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
               ) : (
-                <div ref={grid} className="tn-custom-calgrid" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
+                <div ref={grid} data-slot="calendar-grid" className="min-[1200px]:h-full min-[1200px]:min-h-0" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
                   <CalendarView
                     items={items}
                     months={[month]}
                     today={today}
-                    layout="stack"
+                    fill
                     getKey={key}
                     getDate={(i) => i.date}
                     getTime={itemTime}
@@ -297,14 +318,14 @@ export function CalendarPage() {
                 <Loading />
               ) : (
                 items.length === 0 && (
-                  <ColumnEmpty>{owner || find.trim() ? 'Nothing matches these filters this month.' : NOTHING[showing]}</ColumnEmpty>
+                  <EmptyNote>{owner || find.trim() ? 'Nothing matches these filters this month.' : NOTHING[showing]}</EmptyNote>
                 )
               )}
             </div>
             {feed.data && undated.length > 0 && (
-              <section className="tn-stack tn-custom-undated" aria-labelledby="undated">
-                <h2 id="undated" className="tn-custom-group-title">Next steps with no date ({undated.length})</h2>
-                <ul className="tn-custom-day-items">
+              <section data-slot="undated" className="flex min-w-0 flex-col gap-4 min-[1200px]:max-h-full min-[1200px]:overflow-y-auto" aria-labelledby="undated">
+                <h2 id="undated" className="m-0 font-heading text-base font-medium">Next steps with no date ({undated.length})</h2>
+                <ul className={DAY_ITEMS}>
                   {undated.map((u) => (
                     <li key={u.id} draggable={!phone}
                       onDragStart={(e) => { e.dataTransfer.setData(STEP_MIME, String(u.id)); e.dataTransfer.effectAllowed = 'move' }}>

@@ -34,9 +34,10 @@ describe('stage colour', () => {
     expect(stageColour('what')).toMatchObject({ tone: 'neutral' })
   })
 
-  test('every mark is a Tenon token, never a hex value or a primitive', () => {
-    for (const c of [...Object.values(STAGE), ...Object.values(TYPE)]) {
-      expect(c.mark).toMatch(/^var\(--tenon-(chart|text)-[a-z0-9-]+\)$/)
+  test('every stage mark is its own --stage-* variable, and every type mark a theme variable, never a hex value', () => {
+    for (const [s, c] of Object.entries(STAGE)) expect(c.mark).toBe(`var(--stage-${s})`)
+    for (const c of Object.values(TYPE)) {
+      expect(c.mark).toMatch(/^var\(--(tag-\d+|faint)\)$/)
       expect(c.mark).not.toMatch(/color-/)
     }
   })
@@ -83,15 +84,12 @@ describe('Bench task state', () => {
 })
 
 describe('stripe colour', () => {
-  test('every status the session knows has a stripe step, and stages map as agreed', () => {
-    for (const s of statuses) expect(stripeColour(s)).toMatch(/^var\(--binder-stripe-[1-8]\)$/)
-    expect(stripeColour('lead')).toBe('var(--binder-stripe-1)')
-    expect(stripeColour('in_talks')).toBe('var(--binder-stripe-3)')
-    expect(stripeColour('active')).toBe('var(--binder-stripe-5)')
-    expect(stripeColour('dropped')).toBe('var(--binder-stripe-8)')
-    expect(stripeColour('past')).toBe('var(--binder-stripe-8)')
+  test('every status the session knows has a stripe, its own --stage-* variable', () => {
+    for (const s of statuses) expect(stripeColour(s)).toBe(`var(--stage-${s})`)
+    expect(stripeColour('in_talks')).toBe('var(--stage-in_talks)')
+    expect(stripeColour('past')).toBe('var(--stage-past)')
   })
-  test('an unknown status is step 1', () => {
-    expect(stripeColour('mystery')).toBe('var(--binder-stripe-1)')
+  test("an unknown status takes Lead's stripe", () => {
+    expect(stripeColour('mystery')).toBe('var(--stage-lead)')
   })
 })

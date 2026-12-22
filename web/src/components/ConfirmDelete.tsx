@@ -1,4 +1,4 @@
-import { Button } from '@tiagopedras/tenon'
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 
 /** Two clicks to delete: the first asks, the second deletes. No browser dialog. */
@@ -7,6 +7,6 @@ export function ConfirmDelete({ what, onConfirm }: { what: string; onConfirm: ()
   return asked ? (
     <Button variant="destructive" size="sm" onClick={onConfirm}>Delete this {what}</Button>
   ) : (
-    <Button variant="danger" size="sm" onClick={() => setAsked(true)}>Delete</Button>
+    <Button variant="destructive" size="sm" onClick={() => setAsked(true)}>Delete</Button>
   )
 }

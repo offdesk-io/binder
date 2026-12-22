@@ -1,4 +1,11 @@
-import { Alert, Button, Column, ColumnEmpty, LinkButton, Tag, ToggleChip } from '@tiagopedras/tenon'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { ToneBadge } from '@/components/ui/tone-badge'
+import { Facts } from '@/components/ui/facts'
+import { Rows } from '@/components/ui/rows'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -16,13 +23,14 @@ import { relationshipTone } from '../lib/colour'
 import { channelLabel, clock, label, languageLabel, safeHref, timeSpan } from '../lib/format'
 import { saveErrorText } from '../lib/forms'
 import { ownerName } from '../lib/owners'
+import { CAPTION, CLUSTER, LINK, MAIN_COL, PAGE_TITLE, SIDE_COL, SPLIT, STACK, TOOLBAR } from '../lib/classes'
 import { useApi } from '../lib/useApi'
 
 export function ContactPage() {
   const id = Number(useParams().id)
   const valid = Number.isInteger(id) && id > 0
   const contact = useApi(() => (valid ? api.contact(id) : Promise.reject(new Error('Person not found'))), [id])
-  if (contact.error) return <Alert tone="error" title="Could not open this person">{contact.error.message}</Alert>
+  if (contact.error) return <Alert variant="destructive"><AlertTitle>Could not open this person</AlertTitle><AlertDescription>{contact.error.message}</AlertDescription></Alert>
   if (!contact.data) return <Loading />
   return <ContactView key={contact.data.id} c={contact.data} setContact={contact.setData} />
 }
@@ -90,103 +98,124 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
       ['Phone', c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>],
       ['LinkedIn', c.linkedin_url && (linkedin ? <a href={linkedin} target="_blank" rel="noreferrer">Profile</a> : c.linkedin_url)],
       ['Prefers', prefers(c)],
-      ['Relationship', c.relationship && <Tag tone={relationshipTone(c.relationship)}>{label(c.relationship)}</Tag>],
+      ['Relationship', c.relationship && <ToneBadge variant={relationshipTone(c.relationship)}>{label(c.relationship)}</ToneBadge>],
       ['Talk to', c.is_primary && 'Yes, the one to talk to'],
-      ['Postal address', c.postal_address && <span className="tn-custom-address">{c.postal_address}</span>],
+      ['Postal address', c.postal_address && <span className="whitespace-pre-line">{c.postal_address}</span>],
     ] as [string, ReactNode][]
   ).filter(([, v]) => v)
 
   return (
-    <div className="tn-stack">
-      <header className="tn-stack">
-        <div className="tn-toolbar">
-          <div className="tn-cluster tn-custom-title">
+    <div className={STACK}>
+      <header className="flex flex-col gap-2">
+        <div data-slot="page-toolbar" className={TOOLBAR}>
+          <div className={`${CLUSTER} min-w-0 gap-1.5`}>
             {(c.connector || c.is_referrer) && <Star />}
-            <h1 className="tenon-heading-3">{c.name}</h1>
+            <h1 className={PAGE_TITLE}>{c.name}</h1>
           </div>
-          <div className="tn-cluster">
+          <div className={`${CLUSTER} gap-1`}>
             {/* A referrer's own person is a key person already: there is nothing to toggle. */}
             {!c.is_referrer && (
               <ToggleChip pressed={c.connector} disabled={starring} onClick={() => void toggleConnector()}>Key connector</ToggleChip>
             )}
-            <Button variant="primary" size="sm" onClick={() => setLogging(true)}>Add</Button>
+            <Button variant="default" size="sm" onClick={() => setLogging(true)}>Add</Button>
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
-            {meta.ai && <LinkButton variant="ghost" size="sm" href="#research">Research</LinkButton>}
-            {c.phone && <LinkButton variant="ghost" size="sm" href={`tel:${c.phone}`}>Call</LinkButton>}
-            {c.email && <LinkButton variant="ghost" size="sm" href={`mailto:${c.email}`}>Email</LinkButton>}
+            {meta.ai && <a data-slot="button" href="#research" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Research</a>}
+            {c.phone && <a data-slot="button" href={`tel:${c.phone}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Call</a>}
+            {c.email && <a data-slot="button" href={`mailto:${c.email}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Email</a>}
           </div>
         </div>
-        <p className="tenon-caption tn-custom-faint">
+        <p className={`m-0 ${CAPTION}`}>
           {c.role && `${c.role} at `}
-          <Link to={`/o/${c.org_slug}`}>{c.org_name}</Link>
+          <Link to={`/o/${c.org_slug}`} className={LINK}>{c.org_name}</Link>
         </p>
-        {notice && <Alert tone="error">{notice}</Alert>}
+        {notice && <Alert variant="destructive"><AlertDescription>{notice}</AlertDescription></Alert>}
       </header>
 
-      <div className="tn-grid tn-custom-split">
-        <div className="tn-col-8 tn-stack">
+      <div className={SPLIT}>
+        <div className={MAIN_COL}>
           {suggestions.error ? (
-            <Alert tone="error">{suggestions.error.message}</Alert>
+            <Alert variant="destructive"><AlertDescription>{suggestions.error.message}</AlertDescription></Alert>
           ) : messages && messages.length > 0 && (
-            <Column titleAs="h2" title="Suggested messages" count={messages.length}>
-              <ul className="tn-custom-rows" aria-label="Suggested messages">
-                {messages.map((m) => (
-                  <li key={m.id}><SuggestedMessage message={m} onChanged={() => { suggestions.reload(); history.reload() }} /></li>
-                ))}
-              </ul>
-            </Column>
+            <Panel>
+              <PanelHeader>
+                <PanelTitle>Suggested messages</PanelTitle>
+                <PanelAction><PanelCount>{messages.length}</PanelCount></PanelAction>
+              </PanelHeader>
+              <PanelContent>
+                <Rows aria-label="Suggested messages">
+                  {messages.map((m) => (
+                    <li key={m.id}><SuggestedMessage message={m} onChanged={() => { suggestions.reload(); history.reload() }} /></li>
+                  ))}
+                </Rows>
+              </PanelContent>
+            </Panel>
           )}
           {planned.length > 0 && (
-            <Column titleAs="h2" title={`Planned with ${c.name}`}>
-              <ol className="tn-custom-rows" aria-label="Planned steps">
-                {planned.map((s) => (
-                  <li key={s.id}>
-                    <StepEntry
-                      kind="next" type={s.type} at={s.due}
-                      time={s.start_time ? timeSpan(s.start_time, s.duration_minutes) : undefined}
-                      meta="Planned"
-                      people={s.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
-                      text={s.text || <span className="tn-custom-faint">No words yet</span>}
-                      onDone={() => void tick(s)}
-                      doneDisabled={ticking || !s.text.trim()}
-                      doneLabel={`Mark done: ${s.text || 'step'}`}
-                    />
-                  </li>
-                ))}
-              </ol>
-            </Column>
+            <Panel>
+              <PanelHeader>
+                <PanelTitle>{`Planned with ${c.name}`}</PanelTitle>
+              </PanelHeader>
+              <PanelContent>
+                <Rows as="ol" aria-label="Planned steps">
+                  {planned.map((s) => (
+                    <li key={s.id}>
+                      <StepEntry
+                        kind="next" type={s.type} at={s.due}
+                        time={s.start_time ? timeSpan(s.start_time, s.duration_minutes) : undefined}
+                        meta="Planned"
+                        people={s.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
+                        text={s.text || <span className="text-muted-foreground">No words yet</span>}
+                        onDone={() => void tick(s)}
+                        doneDisabled={ticking || !s.text.trim()}
+                        doneLabel={`Mark done: ${s.text || 'step'}`}
+                      />
+                    </li>
+                  ))}
+                </Rows>
+              </PanelContent>
+            </Panel>
           )}
-          <Column titleAs="h2" title={`With ${c.name}`}>
-            {history.error ? (
-              <Alert tone="error">{history.error.message}</Alert>
-            ) : !history.data ? (
-              <Loading />
-            ) : history.data.length === 0 ? (
-              <ColumnEmpty boxed>Nothing logged with {c.name} yet.</ColumnEmpty>
-            ) : (
-              <ol className="tn-custom-rows">
-                {history.data.map((i) => (
-                  <li key={i.id}>
-                    <StepEntry
-                      kind="past" type={i.type} at={i.happened_at} time={clock(i.happened_at)}
-                      meta={ownerName(meta.owners, i.author_email)} text={i.summary}
-                      next={i.next_step ? { text: i.next_step, due: i.next_step_due } : undefined}
-                      people={i.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
-                    />
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Column>
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>{`With ${c.name}`}</PanelTitle>
+            </PanelHeader>
+            <PanelContent>
+              {history.error ? (
+                <Alert variant="destructive"><AlertDescription>{history.error.message}</AlertDescription></Alert>
+              ) : !history.data ? (
+                <Loading />
+              ) : history.data.length === 0 ? (
+                <EmptyNote variant="boxed">Nothing logged with {c.name} yet.</EmptyNote>
+              ) : (
+                <Rows as="ol">
+                  {history.data.map((i) => (
+                    <li key={i.id}>
+                      <StepEntry
+                        kind="past" type={i.type} at={i.happened_at} time={clock(i.happened_at)}
+                        meta={ownerName(meta.owners, i.author_email)} text={i.summary}
+                        next={i.next_step ? { text: i.next_step, due: i.next_step_due } : undefined}
+                        people={i.contact_ids.filter((p) => p !== c.id).map((p) => names.get(p)).filter((n): n is string => !!n)}
+                      />
+                    </li>
+                  ))}
+                </Rows>
+              )}
+            </PanelContent>
+          </Panel>
           <ResearchSection subject={{ kind: 'contact', id: c.id }} orgId={c.org_id} people={people} />
         </div>
-        <div className="tn-col-4 tn-stack">
-          <Column titleAs="h2" title="Details">
-            <dl className="tn-custom-facts">
-              {details.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
-            </dl>
-            {c.notes && <p className="tenon-body tn-custom-body">{c.notes}</p>}
-          </Column>
+        <div className={SIDE_COL}>
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>Details</PanelTitle>
+            </PanelHeader>
+            <PanelContent>
+              <Facts>
+                {details.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
+              </Facts>
+              {c.notes && <p className="m-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{c.notes}</p>}
+            </PanelContent>
+          </Panel>
         </div>
       </div>
 

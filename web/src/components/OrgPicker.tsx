@@ -1,4 +1,5 @@
-import { Input, ListView, Modal } from '@tiagopedras/tenon'
+import { Modal, ModalBody, ModalContent, ModalHeader } from '@/components/ui/modal'
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandItemMeta, CommandItemTitle, CommandList } from '@/components/ui/command'
 import { useEffect, useState } from 'react'
 import type { Org } from '../api/types'
 import { label } from '../lib/format'
@@ -11,8 +12,8 @@ interface Props {
   onClose: () => void
 }
 
-/** Picks the organisation a new step belongs to: a search box over the list, A to Z. A dropped organisation is left
- * out, since the calendar does not show its steps. */
+/** Picks the organisation a new step belongs to: a search box over the list, A to Z, picked with a click or the arrows
+ * and Enter. A dropped organisation is left out, since the calendar does not show its steps. */
 export function OrgPicker({ open, orgs, onPick, onClose }: Props) {
   const [find, setFind] = useState('')
   useEffect(() => {
@@ -24,21 +25,27 @@ export function OrgPicker({ open, orgs, onPick, onClose }: Props) {
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 
   return (
-    <Modal open={open} onClose={onClose} title="Add a next step" subtitle="Which organisation is it for?" size="sm">
-      <div className="tn-stack">
-        <Input type="search" aria-label="Find an organisation" placeholder="Find an organisation…" autoFocus
-          value={find} onChange={(e) => setFind(e.target.value)} />
-        <ListView
-          className="tn-custom-orgpicker"
-          aria-label="Organisations"
-          items={shown}
-          getKey={(o) => String(o.id)}
-          getTitle={(o) => o.name}
-          getMeta={(o) => label(o.kind)}
-          onOpen={onPick}
-          empty={orgs ? 'No organisation matches.' : 'Loading…'}
-        />
-      </div>
+    <Modal open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <ModalContent size="sm">
+        <ModalHeader title="Add a next step" subtitle="Which organisation is it for?" />
+        <ModalBody>
+          <Command label="Find an organisation" shouldFilter={false}>
+            <CommandInput placeholder="Find an organisation…" autoFocus
+              value={find} onValueChange={setFind} />
+            <CommandList label="Organisations">
+              <CommandEmpty>{orgs ? 'No organisation matches.' : 'Loading…'}</CommandEmpty>
+              {shown.map((o) => (
+                <CommandItem key={o.id} value={String(o.id)} onSelect={() => onPick(o)}>
+                  <div className="flex min-w-0 flex-col items-start gap-0.5">
+                    <CommandItemTitle>{o.name}</CommandItemTitle>
+                    <CommandItemMeta>{label(o.kind)}</CommandItemMeta>
+                  </div>
+                </CommandItem>
+              ))}
+            </CommandList>
+          </Command>
+        </ModalBody>
+      </ModalContent>
     </Modal>
   )
 }

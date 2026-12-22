@@ -1,11 +1,16 @@
-import { Alert, Button, Tag } from '@tiagopedras/tenon'
-import { useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import { Facts } from '@/components/ui/facts'
+import { ToneBadge } from '@/components/ui/tone-badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { cn } from '@/lib/utils'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/endpoints'
 import type { BriefPerson, Contact, Research } from '../api/types'
 import { useSession } from '../app/session'
 import { day, safeHref, usd } from '../lib/format'
 import { ownerName } from '../lib/owners'
+import { CAPTION, CLUSTER, LINK, STACK } from '../lib/classes'
 import type { Loaded } from '../lib/useApi'
 
 /** The contact a suggested person already is: the same id, or the same name ignoring case. */
@@ -14,11 +19,14 @@ export function knownAs(p: BriefPerson, people: Contact[]): Contact | undefined 
   return people.find((c) => c.id === p.contact_id) ?? people.find((c) => c.name.trim().toLowerCase() === name)
 }
 
+/** Lines with bullets, close together. */
+const TIGHT = 'm-0 flex list-disc flex-col gap-1 pl-4 [&>li]:[overflow-wrap:anywhere]'
+
 /** A small heading over a part of the brief. In a grid, `className` places it. */
 function Part({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   return (
-    <div className={className ? `tn-custom-part ${className}` : 'tn-custom-part'}>
-      <h3 className="tenon-label tn-custom-muted">{title}</h3>
+    <div className={cn('flex min-w-0 flex-col gap-1', className)}>
+      <h3 className="m-0 text-sm font-medium text-muted-foreground">{title}</h3>
       {children}
     </div>
   )
@@ -26,7 +34,7 @@ function Part({ title, className, children }: { title: string; className?: strin
 
 function Out({ url, children }: { url: string; children: ReactNode }) {
   const href = safeHref(url)
-  return href ? <a href={href} target="_blank" rel="noreferrer">{children}</a> : <>{children}</>
+  return href ? <a href={href} target="_blank" rel="noreferrer" className={LINK}>{children}</a> : <>{children}</>
 }
 
 interface Props {
@@ -67,37 +75,37 @@ export function BriefView({ run, orgId, people }: Props) {
   }
 
   return (
-    <div className="tn-stack">
-      <p className="tenon-body tn-custom-body">{b.overview}</p>
+    <div className={STACK}>
+      <p className="m-0 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{b.overview}</p>
       {facts.length > 0 && (
-        <dl className="tn-custom-facts">
+        <Facts>
           {facts.map(([k, v]) => (
-            <div key={k} className="tn-custom-fact">
+            <Fragment key={k}>
               <dt>{k}</dt>
-              <dd className="tenon-body">{v}</dd>
-            </div>
+              <dd>{v}</dd>
+            </Fragment>
           ))}
-        </dl>
+        </Facts>
       )}
       {b.people.length > 0 && (
         <Part title="People">
-          {error && <Alert tone="error">{error}</Alert>}
-          <ul className="tn-custom-people-list">
+          {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {b.people.map((p, i) => {
               const c = knownAs(p, known)
               return (
                 <li key={i}>
-                  <div className="tn-cluster">
-                    {c ? <Link to={`/c/${c.id}`}>{p.name}</Link> : <span>{p.name}</span>}
-                    {p.role && <span className="tn-custom-faint">· {p.role}</span>}
-                    {c && <Tag>In Binder</Tag>}
+                  <div className={CLUSTER}>
+                    {c ? <Link to={`/c/${c.id}`} className={LINK}>{p.name}</Link> : <span>{p.name}</span>}
+                    {p.role && <span className="text-muted-foreground">· {p.role}</span>}
+                    {c && <ToneBadge>In Binder</ToneBadge>}
                     {!c && people.data && !referrer && (
-                      <Button size="sm" variant="secondary" disabled={adding} onClick={() => void add(p)} aria-label={`Add ${p.name}`}>
+                      <Button size="sm" variant="outline" disabled={adding} onClick={() => void add(p)} aria-label={`Add ${p.name}`}>
                         Add?
                       </Button>
                     )}
                   </div>
-                  {p.why && <div className="tenon-caption tn-custom-faint">{p.why}</div>}
+                  {p.why && <div className={CAPTION}>{p.why}</div>}
                 </li>
               )
             })}
@@ -105,25 +113,25 @@ export function BriefView({ run, orgId, people }: Props) {
         </Part>
       )}
       {(b.recent_news.length > 0 || b.likely_needs.length > 0 || b.open_questions.length > 0) && (
-        <div className="tn-custom-brief">
-          <div className="tn-custom-brief-cols">
+        <div className="@container min-w-0">
+          <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3 [&>*]:min-w-0">
             {b.recent_news.length > 0 && (
               <Part title="Recent news">
-                <ul className="tn-custom-tight">
+                <ul className={TIGHT}>
                   {b.recent_news.map((n, i) => (
-                    <li key={i}><Out url={n.url}>{n.headline}</Out>{n.date && <span className="tn-custom-faint"> · {n.date}</span>}</li>
+                    <li key={i}><Out url={n.url}>{n.headline}</Out>{n.date && <span className="text-muted-foreground"> · {n.date}</span>}</li>
                   ))}
                 </ul>
               </Part>
             )}
             {b.likely_needs.length > 0 && (
               <Part title="Likely needs">
-                <ul className="tn-custom-tight">{b.likely_needs.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                <ul className={TIGHT}>{b.likely_needs.map((t, i) => <li key={i}>{t}</li>)}</ul>
               </Part>
             )}
             {b.open_questions.length > 0 && (
               <Part title="Open questions">
-                <ul className="tn-custom-tight">{b.open_questions.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                <ul className={TIGHT}>{b.open_questions.map((t, i) => <li key={i}>{t}</li>)}</ul>
               </Part>
             )}
           </div>
@@ -131,12 +139,12 @@ export function BriefView({ run, orgId, people }: Props) {
       )}
       {run.sources.length > 0 && (
         <Part title="Sources">
-          <ol className="tn-custom-tight tenon-caption">
+          <ol className={`${TIGHT} text-xs`}>
             {run.sources.map((s, i) => <li key={i}><Out url={s.url}>{s.title || s.url}</Out></li>)}
           </ol>
         </Part>
       )}
-      <p className="tenon-caption tn-custom-faint">
+      <p className={`m-0 ${CAPTION}`}>
         Researched {day(run.run_at)} by {ownerName(owners, run.author_email)}
         {run.model && ` · ${run.model}`}
         {run.cost_usd != null && ` · ${usd(run.cost_usd)}`}

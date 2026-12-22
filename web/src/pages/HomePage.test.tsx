@@ -27,8 +27,8 @@ test('shows what needs attention, with its reasons, and recent activity', async 
   expect(screen.getByText('Next step overdue')).toBeInTheDocument()
   expect(screen.getByText('No contact in 14 days')).toBeInTheDocument()
   expect(screen.queryByText('1 Jan 2000')).toBeNull()
-  expect(screen.getByText('Next step overdue')).toHaveClass('tenon-tag--urgent')
-  expect(screen.getByText('Open pipeline').closest('.tenon-stat')).toHaveClass('tenon-stat')
+  expect(screen.getByText('Next step overdue')).toHaveAttribute('data-variant', 'urgent')
+  expect(screen.getByText('Open pipeline').closest('[data-slot="stat"]')).not.toBeNull()
   expect(await screen.findByText('€1,000')).toBeInTheDocument()
   expect(screen.getByText('1 with a missed next step')).toBeInTheDocument()
   expect(await screen.findByText('Moved from Lead to Contacted')).toBeInTheDocument()
@@ -68,7 +68,7 @@ test('Home has a visually hidden title: the tab says where you are', async () =>
   })
   renderApp(<HomePage />)
   await screen.findByText('Open pipeline')
-  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('tn-custom-sr-only')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
 })
 
 test('the three figures sit in one panel', async () => {
@@ -118,11 +118,11 @@ test('a quiet key person is under Needs attention after the organisations, linki
   renderApp(<HomePage />)
   const marta = await screen.findByRole('link', { name: 'Marta Example' })
   expect(marta).toHaveAttribute('href', '/c/8')
-  const card = marta.closest('.tenon-card') as HTMLElement
+  const card = marta.closest('[data-slot="item-card"]') as HTMLElement
   expect(within(card).getByRole('img', { name: 'Key person' })).toBeInTheDocument()
-  expect(within(card).getByText('No contact in 90 days')).toHaveClass('tenon-tag--warning')
+  expect(within(card).getByText('No contact in 90 days')).toHaveAttribute('data-variant', 'warning')
   expect(within(card).getByText(/Head of ops/)).toBeInTheDocument()
-  const rita = screen.getByRole('link', { name: 'Rita Example' }).closest('.tenon-card') as HTMLElement
+  const rita = screen.getByRole('link', { name: 'Rita Example' }).closest('[data-slot="item-card"]') as HTMLElement
   expect(within(rita).getByText('Referrer')).toBeInTheDocument()
   const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
   expect(titles).toEqual(['Acme', '★Marta Example', '★Rita Example'])

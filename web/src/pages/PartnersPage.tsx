@@ -1,4 +1,6 @@
-import { Alert, ColumnEmpty, SegmentedControl } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -20,7 +22,7 @@ import { usePathChoice, useUrlState, useUrlText } from '../lib/useUrlState'
 import { PARTNERS_KIND, PARTNERS_VIEW_KEY, VIEW_WAS, VIEWS, type View } from '../lib/views'
 import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
-import { COMPANY_HEADS, REFERRER_HEADS, TableHead } from './pipeline/TableHead'
+import { COMPANY_HEADS, REFERRER_HEADS, StageTable } from './pipeline/TableHead'
 
 const WORDS: Record<IntroducerKind, { title: string; noun: string; one: string }> = {
   partner: { title: 'Partners', noun: 'partners', one: 'partner' },
@@ -107,14 +109,14 @@ export function PartnersPage() {
   const add = useNewOrg(created)
 
   const error = partners.orgs.error ?? referrers.orgs.error
-  if (error) return <Alert tone="error">{error.message}</Alert>
+  if (error) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>
   if (!partners.orgs.data || !referrers.orgs.data) return <Loading />
   const g = groups.find((x) => x.kind === kind) ?? partners
   const filtering = owner !== '' || find.trim() !== ''
 
   return (
-    <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Partners &amp; referrers</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="sr-only">Partners &amp; referrers</h1>
       <FilterBar
         left={<>
           <SegmentedControl aria-label="Kind" value={kind} onChange={(k) => chooseKind(k)}
@@ -131,27 +133,22 @@ export function PartnersPage() {
         const byStage = stages(shown, statusesOf(meta, g.kind))
         const heads = g.kind === 'referrer' ? REFERRER_HEADS : COMPANY_HEADS
         return (
-          <section key={g.kind} className="tn-stack" aria-labelledby={`group-${g.kind}`}>
-            <div className="tn-custom-group-head">
-              <h2 id={`group-${g.kind}`} className="tn-custom-group-title">{title}</h2>
-            </div>
-            {g.moveError && <Alert tone="error">{g.moveError}</Alert>}
+          <section key={g.kind} className="flex flex-col gap-3" aria-labelledby={`group-${g.kind}`}>
+            <h2 id={`group-${g.kind}`} className="m-0 font-heading text-base font-medium">{title}</h2>
+            {g.moveError && <Alert variant="destructive"><AlertDescription>{g.moveError}</AlertDescription></Alert>}
             {byStage.every((s) => s.orgs.length === 0) ? (
-              <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : `No ${noun} yet.`}</ColumnEmpty>
+              <EmptyNote>{filtering ? 'Nothing matches these filters.' : `No ${noun} yet.`}</EmptyNote>
             ) : view === 'board' ? (
               <PipelineColumns stages={byStage} noun={noun} adds={one} title={`${title} by stage`} columnTitleAs="h3"
                 onOpen={(o) => drawer.open(o.slug)} onMove={g.move}
                 onAdd={(status) => add({ kind: g.kind, status })} />
             ) : (
-              <div className="tn-table-wrap">
-                <table className="tn-custom-table tn-custom-pipeline-table" aria-label={`${title} by stage`}>
-                  {!phone && <TableHead heads={heads} />}
-                  {byStage.map((s) => (
-                    <StageGroup key={s.status} kind={g.kind} stage={s} phone={phone} columns={phone ? 1 : heads.length}
-                      forceOpen={!!find.trim()} onOpen={(o) => drawer.open(o.slug)} />
-                  ))}
-                </table>
-              </div>
+              <StageTable label={`${title} by stage`} heads={phone ? undefined : heads}>
+                {byStage.map((s) => (
+                  <StageGroup key={s.status} kind={g.kind} stage={s} phone={phone} columns={phone ? 1 : heads.length}
+                    forceOpen={!!find.trim()} onOpen={(o) => drawer.open(o.slug)} />
+                ))}
+              </StageTable>
             )}
           </section>
         )

@@ -1,4 +1,8 @@
-import { Alert, Button, ColumnEmpty, Spinner } from '@tiagopedras/tenon'
+import { Spinner } from '@/components/ui/spinner'
+import { Button } from '@/components/ui/button'
+import { FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
+import { Alert, AlertTitle, AlertDescription, AlertActions } from '@/components/ui/alert'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -43,7 +47,7 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string>()
   const wasRunning = useRef(false)
-  const scrolledFor = useRef<string>()
+  const scrolledFor = useRef<string>(undefined)
 
   const list = runs.data ?? []
   const running = list.some((r) => r.status === 'running')
@@ -93,50 +97,52 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
         </Button>
       )}
     >
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       {runs.error && !runs.data ? (
-        <Alert tone="error">{runs.error.message}</Alert>
+        <Alert variant="destructive"><AlertDescription>{runs.error.message}</AlertDescription></Alert>
       ) : !runs.data ? (
         <Loading />
       ) : (
-        <div className="tn-stack">
+        <div className="flex flex-col gap-4">
           {running && (
-            <p className="tn-cluster tenon-body tn-custom-muted">
-              <Spinner variant="ring" size="sm" label="Researching" />
+            <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <Spinner aria-label="Researching" />
               Researching. It takes a few minutes, and you can leave this page.
             </p>
           )}
           {latest?.status === 'failed' && (
-            <Alert
-              tone="error"
-              title="The last research run failed"
-              actions={meta.ai && <Button size="sm" variant="secondary" disabled={starting} onClick={() => void start()}>Retry</Button>}
-            >
-              {latest.error}
+            <Alert variant="destructive">
+              <AlertTitle>The last research run failed</AlertTitle>
+              <AlertDescription>{latest.error}</AlertDescription>
+              {meta.ai && (
+                <AlertActions>
+                  <Button size="sm" variant="outline" disabled={starting} onClick={() => void start()}>Retry</Button>
+                </AlertActions>
+              )}
             </Alert>
           )}
           {shown?.brief ? (
             <BriefView run={shown} orgId={orgId} people={people} />
           ) : (
             !running && latest?.status !== 'failed' && (
-              <ColumnEmpty boxed>
+              <EmptyNote variant="boxed">
                 {meta.ai ? 'No research yet. It searches the web and writes a brief.' : 'No research yet. AI is not set up on this server.'}
-              </ColumnEmpty>
+              </EmptyNote>
             )
           )}
           {list.length > 1 && (
-            <div className="tenon-field">
-              <span className="tenon-field__label">Runs</span>
-              <ul className="tn-custom-runs">
+            <FormFieldGroup>
+              <FormFieldLabel>Runs</FormFieldLabel>
+              <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
                 {list.map((r) => (
                   <li key={r.id}>
-                    <Button size="sm" variant="ghost" pressed={shown?.id === r.id} disabled={!r.brief} onClick={() => setPicked(r.id)}>
+                    <Button size="sm" variant="ghost" aria-pressed={shown?.id === r.id} className="aria-pressed:bg-muted aria-pressed:text-foreground" disabled={!r.brief} onClick={() => setPicked(r.id)}>
                       {runLine(r, meta.owners)}
                     </Button>
                   </li>
                 ))}
               </ul>
-            </div>
+            </FormFieldGroup>
           )}
         </div>
       )}

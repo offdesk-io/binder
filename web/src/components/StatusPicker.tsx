@@ -1,4 +1,4 @@
-import { Dropdown } from '@tiagopedras/tenon'
+import { Dropdown } from '@/components/ui/dropdown'
 import type { Org } from '../api/types'
 import { useSession } from '../app/session'
 import { label } from '../lib/format'
@@ -10,7 +10,7 @@ export function StatusPicker({ org, aria, onChange, disabled }: { org: Org; aria
   const list = statusesOf(meta, org.kind)
   return (
     <Dropdown
-      className="tn-custom-status"
+      className="inline-flex w-auto min-w-[11rem] max-w-full max-md:min-w-0 max-md:flex-[1_1_100%]"
       aria-label={aria}
       value={org.status}
       onChange={onChange}

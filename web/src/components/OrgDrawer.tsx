@@ -1,4 +1,6 @@
-import { Alert, Button, Drawer } from '@tiagopedras/tenon'
+import { SheetPanel } from '@/components/ui/sheet-panel'
+import { Button } from '@/components/ui/button'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { api } from '../api/endpoints'
 import type { Org } from '../api/types'
 import { OrgDetail } from '../pages/org/OrgDetail'
@@ -33,11 +35,11 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
       && (!el.dataset.orgStageKind || el.dataset.orgStageKind === org.data?.kind)) ??
     document.getElementById('main')
   return (
-    <Drawer open title={title} onClose={onClose} returnFocus={returnFocus} resizable storageKey="binder-drawer-width">
+    <SheetPanel open title={title} onClose={onClose} returnFocus={returnFocus} resizable defaultWidth={512} storageKey="binder-drawer-width">
       {org.error && !org.data ? (
-        <div className="tn-stack">
-          <Alert tone="error" title="Could not open this record">{org.error.message}</Alert>
-          <Button size="sm" variant="secondary" onClick={org.reload}>Retry</Button>
+        <div className="flex flex-col gap-4">
+          <Alert variant="destructive"><AlertTitle>Could not open this record</AlertTitle><AlertDescription>{org.error.message}</AlertDescription></Alert>
+          <Button size="sm" variant="outline" onClick={org.reload}>Retry</Button>
         </div>
       ) : !org.data ? (
         <Loading />
@@ -56,6 +58,6 @@ function Loaded({ slug, onClose, onChanged, onDeleted }: Props & { slug: string 
           }}
         />
       )}
-    </Drawer>
+    </SheetPanel>
   )
 }

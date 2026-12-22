@@ -1,4 +1,9 @@
-import { Alert, Button, Field, Modal, SegmentedControl } from '@tiagopedras/tenon'
+import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -134,61 +139,58 @@ export function ContactForm({ open, orgId, contact, onClose, onSaved, onDeleted 
   }
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={base ? `Edit ${base.name}` : 'Add a person'}
-      size="md"
-      onSubmit={() => void save()}
-      footer={
-        <>
+    <Modal open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <ModalContent size="md" onSubmitKey={() => void save()}>
+        <ModalHeader title={base ? `Edit ${base.name}` : 'Add a person'} />
+        <ModalBody>
+          <form id="contact-form" className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void save() }}>
+            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+            <FormField label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
+            <FormField label="Role" value={form.role} onChange={set('role')} />
+            <FormField label="Email" type="email" value={form.email} onChange={set('email')} />
+            <FormField label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
+            <FormField label="LinkedIn" type="url" value={form.linkedin_url} onChange={set('linkedin_url')} />
+            <FormField label="Preferred channel" select value={form.preferred_channel}
+              onChange={(e) => setForm((f) => ({ ...f, preferred_channel: e.target.value }))}>
+              <option value="">Not sure</option>
+              {meta.channels.map((c) => <option key={c} value={c}>{channelLabel(c)}</option>)}
+            </FormField>
+            <FormField label="Preferred language" select value={form.preferred_language}
+              onChange={(e) => setForm((f) => ({ ...f, preferred_language: e.target.value }))}>
+              <option value="">Not sure</option>
+              {meta.languages.map((l) => <option key={l} value={l}>{languageLabel(l)}</option>)}
+            </FormField>
+            <FormFieldGroup>
+              <FormFieldLabel>Relationship</FormFieldLabel>
+              <SegmentedControl
+                aria-label="Relationship"
+                value={form.relationship}
+                onChange={(relationship) => setForm((f) => ({ ...f, relationship }))}
+                options={[{ value: '', label: 'Not sure' }, ...meta.relationships.map((r) => ({ value: r, label: label(r) }))]}
+              />
+            </FormFieldGroup>
+            <FormFieldGroup>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="contact-primary"
+                  checked={form.is_primary}
+                  onCheckedChange={(checked) => setForm((f) => ({ ...f, is_primary: checked }))}
+                />
+                <FormFieldLabel as="label" htmlFor="contact-primary">Who to talk to</FormFieldLabel>
+              </div>
+            </FormFieldGroup>
+            <FormField label="Postal address" multiline rows={3} maxLength={1000} value={form.postal_address}
+              onChange={set('postal_address')} hint="For the year-end thanks" />
+            <FormField label="Notes" multiline rows={3} value={form.notes} onChange={set('notes')} />
+          </form>
+        </ModalBody>
+        <ModalFooter>
           {base && onDeleted && <ConfirmDelete what="person" onConfirm={() => void remove()} />}
-          <span className="tn-custom-grow" />
-          <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form="contact-form" disabled={busy}>Save</Button>
-        </>
-      }
-    >
-      <form id="contact-form" className="tn-stack" onSubmit={(e) => { e.preventDefault(); void save() }}>
-        {error && <Alert tone="error">{error}</Alert>}
-        <Field label="Name" required error={nameError} value={form.name} onChange={set('name')} autoFocus />
-        <Field label="Role" value={form.role} onChange={set('role')} />
-        <Field label="Email" type="email" value={form.email} onChange={set('email')} />
-        <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
-        <Field label="LinkedIn" type="url" value={form.linkedin_url} onChange={set('linkedin_url')} />
-        <Field label="Preferred channel" select value={form.preferred_channel}
-          onChange={(e) => setForm((f) => ({ ...f, preferred_channel: e.target.value }))}>
-          <option value="">Not sure</option>
-          {meta.channels.map((c) => <option key={c} value={c}>{channelLabel(c)}</option>)}
-        </Field>
-        <Field label="Preferred language" select value={form.preferred_language}
-          onChange={(e) => setForm((f) => ({ ...f, preferred_language: e.target.value }))}>
-          <option value="">Not sure</option>
-          {meta.languages.map((l) => <option key={l} value={l}>{languageLabel(l)}</option>)}
-        </Field>
-        <div className="tenon-field">
-          <span className="tenon-field__label">Relationship</span>
-          <SegmentedControl
-            aria-label="Relationship"
-            value={form.relationship}
-            onChange={(relationship) => setForm((f) => ({ ...f, relationship }))}
-            options={[{ value: '', label: 'Not sure' }, ...meta.relationships.map((r) => ({ value: r, label: label(r) }))]}
-          />
-        </div>
-        <div className="tenon-field">
-          <label className="tenon-field__label tn-custom-check">
-            <input
-              type="checkbox"
-              checked={form.is_primary}
-              onChange={(e) => setForm((f) => ({ ...f, is_primary: e.target.checked }))}
-            />
-            Who to talk to
-          </label>
-        </div>
-        <Field label="Postal address" multiline rows={3} maxLength={1000} value={form.postal_address}
-          onChange={set('postal_address')} hint="For the year-end thanks" />
-        <Field label="Notes" multiline rows={3} value={form.notes} onChange={set('notes')} />
-      </form>
+          <span className="flex-1" />
+          <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+          <Button variant="default" type="submit" form="contact-form" disabled={busy}>Save</Button>
+        </ModalFooter>
+      </ModalContent>
     </Modal>
   )
 }

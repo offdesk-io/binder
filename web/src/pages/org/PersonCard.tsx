@@ -1,4 +1,5 @@
-import { Card } from '@tiagopedras/tenon'
+import { ItemCard } from '@/components/ui/item-card'
+import { Facts } from '@/components/ui/facts'
 import { Fragment } from 'react'
 import type { Org } from '../../api/types'
 import { safeHref } from '../../lib/format'
@@ -17,19 +18,19 @@ export function PersonCard({ org }: { org: Org }) {
   ]
   const shown = rows.filter(([, v]) => v)
   return (
-    <Card
+    <ItemCard
       id="person"
       title="Contact details"
       titleAs={frame === 'drawer' ? 'h3' : 'h2'}
       summary={
         shown.length === 0 ? (
-          <span className="tn-custom-muted">No details yet.</span>
+          <span>No details yet.</span>
         ) : (
-          <dl className="tn-custom-facts">
+          <Facts>
             {shown.map(([k, v]) => (
               <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
             ))}
-          </dl>
+          </Facts>
         )
       }
     />

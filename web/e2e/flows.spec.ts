@@ -30,7 +30,7 @@ test('the Clients page opens a client', async ({ page, request }) => {
 test('quick log adds to the timeline', async ({ page, request }) => {
   const org = await newOrg(request, unique('Logged Co'))
   await page.goto(`/o/${org.slug}`)
-  await page.locator('header .tn-toolbar, .tn-custom-bar').getByRole('button', { name: 'Add', exact: true }).click()
+  await page.locator('header [data-slot="page-toolbar"], [data-slot="page-bar"]').getByRole('button', { name: 'Add', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('radio', { name: 'Meeting' }).click()
   await dialog.getByLabel('What happened').fill('Talked budgets over coffee')
@@ -51,10 +51,10 @@ test('status changes on the organisation page', async ({ page, request }) => {
 
 /** The drawer's Stage control: a native select on the phone, the slider's labelled stops on the desktop. */
 async function pickStage(drawer: Locator, label: string) {
-  await drawer.locator('.tenon-step-slider-pick').first().waitFor() // the record has loaded
-  const select = drawer.locator('select[aria-label="Status"]')
+  const select = drawer.locator('select[aria-label="Status"]') // hidden on the desktop, so not found by role
+  await select.waitFor({ state: 'attached' }) // the record has loaded
   if (await select.isVisible()) await select.selectOption({ label })
-  else await drawer.locator('.tenon-step-slider__stop', { hasText: new RegExp(`^${label}$`) }).click()
+  else await drawer.locator('[data-slot=step-slider-stop]', { hasText: new RegExp(`^${label}$`) }).click()
 }
 
 test('the pipeline moves a lead to the next stage', async ({ page, request }) => {
@@ -157,7 +157,7 @@ test('Partners & referrers shows one group at a time, and the Pipeline holds lea
   await page.screenshot({ path: `${shots}/partners-list-${info.project.name}.png`, fullPage: true })
   expect(await fits()).toBe(true)
   await page.getByRole('radio', { name: 'Board' }).click()
-  const card = page.locator('.tenon-card', { has: page.getByRole('link', { name: referrer }) })
+  const card = page.locator('[data-slot="item-card"]', { has: page.getByRole('link', { name: referrer }) })
   await expect(card.getByText('Works at')).toHaveCount(0)
   await expect(card.getByText('1 introduced')).toBeVisible()
   await card.scrollIntoViewIfNeeded()
@@ -186,7 +186,7 @@ test('a contact picked by name becomes a new referrer, and stays a contact at th
   expect(r.ok()).toBeTruthy()
   await page.goto('/partners')
   await page.getByRole('radio', { name: 'Referrers' }).click()
-  await page.getByRole('button', { name: '+ Add new' }).click()
+  await page.getByRole('button', { name: 'Add new' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).pressSequentially(name)
   const option = dialog.getByRole('option', { name: new RegExp(name) })
@@ -226,7 +226,7 @@ test('a lead dragged to Won on the Board becomes a client', async ({ page, reque
   await page.goto('/leads')
   await page.getByRole('radio', { name: 'Board' }).click()
   const card = page.locator('[draggable="true"]', { has: page.getByRole('link', { name }) })
-  const wonBody = page.locator('[data-board-column="won"] .tenon-column__body')
+  const wonBody = page.locator('[data-board-column="won"] [data-slot=board-column-body]')
   // Seven columns are wider than the screen, so the drag is sent as events rather than pointer moves: a real
   // pointer would need the board to scroll while it drags.
   const dataTransfer = await page.evaluateHandle(() => new DataTransfer())
@@ -242,7 +242,7 @@ test('a lead dragged to Won on the Board becomes a client', async ({ page, reque
 test('the Board scrolls sideways and snaps to a column on a phone', async ({ page }, info) => {
   await page.goto('/leads')
   await page.getByRole('radio', { name: 'Board' }).click()
-  const board = page.locator('.tenon-board')
+  const board = page.locator('[data-slot=board]')
   await expect(board).toBeVisible()
   const wide = await board.evaluate((el) => el.scrollWidth > el.clientWidth)
   expect(wide).toBe(true)

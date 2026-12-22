@@ -1,5 +1,6 @@
-import { Column, DrawerSection, type ColumnProps } from '@tiagopedras/tenon'
+import { SheetSection } from '@/components/ui/sheet-section'
 import { createContext, useContext, type ReactNode } from 'react'
+import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
 import { readChoice, writeChoice } from '../../lib/remembered'
 
 /** Where an organisation's sections are drawn: on its own page, or in the drawer over a list. */
@@ -10,7 +11,10 @@ export const useFrame = () => useContext(FrameContext)
 const key = (id: string) => `binder.drawer.${id}`
 const FOLD = ['open', 'closed'] as const
 
-interface SectionProps extends Pick<ColumnProps, 'count' | 'titleAfter'> {
+interface SectionProps {
+  count?: number
+  /** Sits right after the title. */
+  titleAfter?: ReactNode
   /** The section's element id (a link like #research points at it), and the key its open state is remembered under
    * in the drawer. */
   id: string
@@ -20,18 +24,32 @@ interface SectionProps extends Pick<ColumnProps, 'count' | 'titleAfter'> {
 }
 
 /**
- * One section of an organisation: a Tenon Column with an h2 on the page, and in the drawer a Tenon DrawerSection
+ * One section of an organisation: a Panel with an h2 on the page, and in the drawer a SheetSection
  * (a collapsible h3, like Bench's) whose open state is kept per device.
  */
 export function Section({ id, title, action, count, titleAfter, children }: SectionProps) {
   const frame = useFrame()
   if (frame === 'page') {
-    return <Column id={id} titleAs="h2" title={title} action={action} count={count} titleAfter={titleAfter}>{children}</Column>
+    return (
+      <Panel id={id}>
+        <PanelHeader>
+          <div className="flex min-w-0 items-center gap-2">
+            <PanelTitle>{title}</PanelTitle>
+            {titleAfter}
+          </div>
+          <PanelAction>
+            {count != null && <PanelCount>{count}</PanelCount>}
+            {action}
+          </PanelAction>
+        </PanelHeader>
+        <PanelContent>{children}</PanelContent>
+      </Panel>
+    )
   }
-  // Only the drawer folds, so only the drawer touches storage. DrawerSection reports a change only when the reader
+  // Only the drawer folds, so only the drawer touches storage. SheetSection reports a change only when the reader
   // makes one, so drawing a section never writes.
   return (
-    <DrawerSection
+    <SheetSection
       id={id}
       title={<>{title}{titleAfter}</>}
       count={count}
@@ -41,6 +59,6 @@ export function Section({ id, title, action, count, titleAfter, children }: Sect
       onToggle={(now) => writeChoice(key(id), now ? 'open' : 'closed')}
     >
       {children}
-    </DrawerSection>
+    </SheetSection>
   )
 }

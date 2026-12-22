@@ -1,26 +1,31 @@
-import { Tag } from '@tiagopedras/tenon'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { ToneBadge, badgeVariant } from '@/components/ui/tone-badge'
 import { dueTone, type Colour } from '../lib/colour'
 import { day } from '../lib/format'
 
 /**
- * A Tag in a Binder colour. A chart colour is drawn on a raised chip (see `.tn-custom-chart` in styles.css),
- * so its text keeps AA contrast in light mode too. The label is always there beside the colour.
+ * A ToneBadge in a Binder colour. A chart colour is text on the neutral chip, and in light mode six of
+ * the ten fail AA there. On the raised surface each reaches AA in both themes, so a chart colour sits on a raised
+ * chip with a hairline edge. The label is always there beside the colour.
  */
 export function ColourTag({ colour, children }: { colour: Colour; children: ReactNode }) {
   return (
-    <Tag tone={colour.chart ? undefined : colour.tone} chart={colour.chart} dot className={colour.chart ? 'tn-custom-chart' : undefined}>
+    <ToneBadge
+      variant={badgeVariant(colour.tone, colour.chart)}
+      dot
+      className={colour.chart ? 'bg-card ring-1 ring-border ring-inset' : undefined}
+    >
       {children}
-    </Tag>
+    </ToneBadge>
   )
 }
 
 /** A small dot in a colour, for a legend, a column head or a segment. It is decorative: the label next to it carries the meaning. */
 export function ColourDot({ colour }: { colour: Colour }) {
-  return <span className="tn-custom-dot" aria-hidden="true" style={{ '--tn-dot': colour.mark } as CSSProperties} />
+  return <span data-slot="dot" className="inline-block size-2 flex-none rounded-full align-middle" aria-hidden="true" style={{ backgroundColor: colour.mark }} />
 }
 
-/** A due date in a Tag: urgent when past due, soon when due within three days, neutral otherwise. */
+/** A due date in a ToneBadge: urgent when past due, soon when due within three days, neutral otherwise. */
 export function DueDate({ due }: { due: string }) {
-  return <Tag tone={dueTone(due)}>{day(due)}</Tag>
+  return <ToneBadge variant={dueTone(due)}>{day(due)}</ToneBadge>
 }

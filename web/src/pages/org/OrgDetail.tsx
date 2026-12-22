@@ -1,4 +1,11 @@
-import { Alert, Button, ColumnEmpty, DrawerField, DrawerFieldRow, DrawerFields, StepSlider, LinkButton, Tag, useDrawerTools } from '@tiagopedras/tenon'
+import { Facts } from '@/components/ui/facts'
+import { SheetField, SheetFieldRow, SheetFields } from '@/components/ui/sheet-fields'
+import { useSheetTools } from '@/components/ui/sheet-panel'
+import { StepSlider } from '@/components/ui/step-slider'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { ToneBadge } from '@/components/ui/tone-badge'
+import { Alert, AlertDescription, AlertActions } from '@/components/ui/alert'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -16,6 +23,7 @@ import { KIND_LABEL, statusesOf } from '../../lib/kinds'
 import { ownerName } from '../../lib/owners'
 import { sectorLabel } from '../../lib/sectors'
 import { saveErrorText } from '../../lib/forms'
+import { CAPTION, CLUSTER, MAIN_COL, PAGE_TITLE, SIDE_COL, SPLIT, STACK, TOOLBAR } from '../../lib/classes'
 import { useApi } from '../../lib/useApi'
 import { useIsPhone } from '../../lib/useIsPhone'
 import { IntroducedSection } from './IntroducedSection'
@@ -36,7 +44,7 @@ function facts(org: Org, inDrawer: boolean): [string, ReactNode][] {
     ['Size', org.size],
     ['Location', org.location],
     ['Source', org.source],
-    ['Tags', org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : null],
+    ['Tags', org.tags.length ? org.tags.map((t) => <ToneBadge key={t}>{t}</ToneBadge>) : null],
   ]
   // In the drawer Tags has its own slot above these, so it is not listed twice.
   return all.filter(([k, v]) => v && !(inDrawer && k === 'Tags'))
@@ -77,7 +85,7 @@ interface Props {
 /** One organisation: its header and sections, drawn for its own page or for the drawer. */
 export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChanged, onDeleted }: Props) {
   const phone = useIsPhone()
-  const toolsSlot = useDrawerTools()
+  const toolsSlot = useSheetTools()
   const navigate = useNavigate()
   const { meta } = useSession()
   const contacts = useApi(() => api.contacts(org.id), [org.id])
@@ -113,7 +121,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     </>
   )
   const siteHref = safeHref(org.website)
-  const empty = <span className="tn-custom-faint">—</span>
+  const empty = <span className="text-muted-foreground">—</span>
   const siteLink = siteHref ? <a href={siteHref} target="_blank" rel="noreferrer">{org.website}</a> : org.website
   const primary = contacts.data?.find((c) => c.is_primary)
   const isReferrer = org.kind === 'referrer'
@@ -183,7 +191,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   }
 
   const caption = (
-    <p className="tenon-caption tn-custom-faint">
+    <p className={`m-0 ${CAPTION}`}>
       {label(org.kind)} · handled by {ownerName(meta.owners, org.owner_email)}
       {org.introduced_by && <> · Introduced by <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link></>}
       {org.website && <> · {siteLink}</>}
@@ -191,32 +199,35 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     </p>
   )
 
+  const summary = org.summary
+    ? <p className="m-0 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{org.summary}</p>
+    : <EmptyNote>No summary yet.</EmptyNote>
+  // In the drawer every fact is a small labelled field, two to a row, the figures first. The fields that are always
+  // there show a dash when empty; the rest show only when set.
   const overview = (
     <Section id="overview" title="Overview">
-      {frame === 'drawer' && (
-        <>
-          <DrawerFieldRow>
-            <DrawerField label="Type">{label(org.kind)}</DrawerField>
-            <DrawerField label="Handled by">{ownerName(meta.owners, org.owner_email)}</DrawerField>
-          </DrawerFieldRow>
-          <DrawerFieldRow>
-            <DrawerField label="Website">{siteLink || empty}</DrawerField>
-            <DrawerField label="Phone">{orgPhone || empty}</DrawerField>
-          </DrawerFieldRow>
-          <DrawerFieldRow>
-            <DrawerField label="Introduced by">
-              {org.introduced_by ? <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link> : empty}
-            </DrawerField>
-            <DrawerField label="Tags">{org.tags.length ? org.tags.map((t) => <Tag key={t}>{t}</Tag>) : empty}</DrawerField>
-          </DrawerFieldRow>
-        </>
+      {summary}
+      {frame === 'drawer' ? (
+        <SheetFieldRow>
+          {facts(org, true).map(([k, v]) => <SheetField key={k} label={k}>{v}</SheetField>)}
+          <SheetField label="Type">{label(org.kind)}</SheetField>
+          <SheetField label="Handled by">{ownerName(meta.owners, org.owner_email)}</SheetField>
+          <SheetField label="Website">{siteLink || empty}</SheetField>
+          <SheetField label="Phone">{orgPhone || empty}</SheetField>
+          <SheetField label="Introduced by">
+            {org.introduced_by ? <Link to={`/o/${org.introduced_by.slug}`}>{org.introduced_by.name}</Link> : empty}
+          </SheetField>
+          <SheetField label="Tags">
+            {org.tags.length ? <span className="flex flex-wrap gap-1">{org.tags.map((t) => <ToneBadge key={t}>{t}</ToneBadge>)}</span> : empty}
+          </SheetField>
+        </SheetFieldRow>
+      ) : (
+        <Facts>
+          {facts(org, false).map(([k, v]) => (
+            <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
+          ))}
+        </Facts>
       )}
-      {org.summary ? <p className="tenon-body tn-custom-body">{org.summary}</p> : <ColumnEmpty>No summary yet.</ColumnEmpty>}
-      <dl className="tn-custom-facts">
-        {facts(org, frame === 'drawer').map(([k, v]) => (
-          <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>
-        ))}
-      </dl>
     </Section>
   )
 
@@ -248,29 +259,32 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
   if (frame === 'drawer') {
     // The tools go up into the drawer's head so they stay put while the body scrolls. They are still this
-    // component's own elements (a portal keeps their state, handlers and context here); outside a Drawer there is
+    // component's own elements (a portal keeps their state, handlers and context here); outside a Sheet there is
     // no slot, and they stay in the body.
     const tools = (
       <>
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
-        <Link className="tenon-button tenon-button--ghost tenon-button--sm" to={`/o/${org.slug}`}>Open page</Link>
+        <Link data-slot="button" to={`/o/${org.slug}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open page</Link>
       </>
     )
     return (
       <FrameContext.Provider value="drawer">
-        <div className="tn-stack">
+        <div className={STACK}>
           {toolsSlot === undefined ? (
-            <div className="tn-cluster tn-custom-drawer-tools">{tools}</div>
+            <div className={`${CLUSTER} gap-1.5`}>{tools}</div>
           ) : (
             toolsSlot && createPortal(tools, toolsSlot)
           )}
-          {(notice ?? refreshError) && <Alert tone="error">{notice ?? `Could not refresh: ${refreshError}`}</Alert>}
+          {(notice ?? refreshError) && <Alert variant="destructive"><AlertDescription>{notice ?? `Could not refresh: ${refreshError}`}</AlertDescription></Alert>}
           {moved && (
-            <Alert tone="warning" actions={<Button size="sm" variant="secondary" onClick={() => setMoved(undefined)}>Dismiss</Button>}>
-              {moved}
+            <Alert variant="warning">
+              <AlertDescription>{moved}</AlertDescription>
+              <AlertActions>
+                <Button size="sm" variant="outline" onClick={() => setMoved(undefined)}>Dismiss</Button>
+              </AlertActions>
             </Alert>
           )}
-          <DrawerField label="Kind">
+          <SheetField label="Kind">
             <StepSlider
               aria-label="Kind"
               steps={kindSteps(org.kind)}
@@ -279,8 +293,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               selectOnNarrow
               onChange={(k) => void changeKind(k)}
             />
-          </DrawerField>
-          <DrawerField label="Stage">
+          </SheetField>
+          <SheetField label="Stage">
             <StepSlider
               aria-label="Status"
               steps={statusesOf(meta, org.kind).map((st) => ({ value: st, label: label(st) }))}
@@ -289,8 +303,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               selectOnNarrow
               onChange={(st) => void changeStatus(st)}
             />
-          </DrawerField>
-          <DrawerFields
+          </SheetField>
+          <SheetFields
             side={(
               <>
                 {nextSteps}
@@ -311,7 +325,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <IntroducedSection org={org} />
             {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
-          </DrawerFields>
+          </SheetFields>
         </div>
         {forms}
       </FrameContext.Provider>
@@ -320,27 +334,27 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
   return (
     <FrameContext.Provider value="page">
-      <div className="tn-stack">
-        <header className="tn-stack tn-custom-stage" style={{ '--tn-stage': stageColour(org.status).mark } as CSSProperties}>
-          <div className="tn-toolbar">
-            <div className="tn-cluster tn-custom-title">
-              <h1 className="tenon-heading-3">{org.name}</h1>
+      <div className={STACK}>
+        <header className="flex flex-col gap-2 border-l-[3px] pl-3" style={{ borderLeftColor: stageColour(org.status).mark } as CSSProperties}>
+          <div data-slot="page-toolbar" className={TOOLBAR}>
+            <div className={`${CLUSTER} min-w-0`}>
+              <h1 className={PAGE_TITLE}>{org.name}</h1>
               <StatusPicker org={org} aria="Status" onChange={(s) => void changeStatus(s)} disabled={busy} />
             </div>
-            <div className="tn-cluster">
-              {!phone && <Button size="sm" variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
+            <div className={`${CLUSTER} gap-1`}>
+              {!phone && <Button size="sm" variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
-              {meta.ai && <LinkButton size="sm" variant="ghost" href="#research">Research</LinkButton>}
-              {!phone && primary?.phone && <LinkButton size="sm" variant="ghost" href={`tel:${primary.phone}`}>Call {primary.name}</LinkButton>}
-              {primary?.email && <LinkButton size="sm" variant="ghost" href={`mailto:${primary.email}`}>Email {primary.name}</LinkButton>}
+              {meta.ai && <a data-slot="button" href="#research" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Research</a>}
+              {!phone && primary?.phone && <a data-slot="button" href={`tel:${primary.phone}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Call {primary.name}</a>}
+              {primary?.email && <a data-slot="button" href={`mailto:${primary.email}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Email {primary.name}</a>}
             </div>
           </div>
           {caption}
-          {(notice ?? refreshError) && <Alert tone="error">{notice ?? `Could not refresh this page: ${refreshError}`}</Alert>}
+          {(notice ?? refreshError) && <Alert variant="destructive"><AlertDescription>{notice ?? `Could not refresh this page: ${refreshError}`}</AlertDescription></Alert>}
         </header>
 
-        <div className="tn-grid tn-custom-split">
-          <div className="tn-col-8 tn-stack">
+        <div className={SPLIT}>
+          <div className={MAIN_COL}>
             {isReferrer && <PersonCard org={org} />}
             {overview}
             <IntroducedSection org={org} />
@@ -348,16 +362,16 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={(log) => setForm({ kind: 'past', log })} onAdd={() => setForm({ kind: 'past' })} />
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
-          <div className="tn-col-4 tn-stack">
+          <div className={SIDE_COL}>
             {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
             {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
           </div>
         </div>
 
         {phone && (
-          <div className="tn-custom-bar">
-            <Button variant="primary" onClick={() => setForm({ kind: 'past' })}>Add</Button>
-            {primary?.phone && <LinkButton variant="secondary" href={`tel:${primary.phone}`}>Call</LinkButton>}
+          <div data-slot="page-bar" className="fixed inset-x-0 bottom-14 z-10 flex gap-2 border-t bg-background px-4 py-2 [&>*]:flex-1">
+            <Button variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>
+            {primary?.phone && <a data-slot="button" href={`tel:${primary.phone}`} className={buttonVariants({ variant: 'outline' })}>Call</a>}
           </div>
         )}
 

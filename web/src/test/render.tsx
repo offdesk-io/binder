@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import { SessionContext, type Session } from '../app/session'
+import { ThemeProvider } from '../components/theme-provider'
 
 const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true }
 
@@ -27,13 +28,15 @@ export const SESSION: Session = {
   me: { email: 'ana@example.com', name: 'Ana', teams: ['offdesk'] },
 }
 
-/** The providers every test renders inside: a session (the default one, or `session`) and a router at `path`.
+/** The providers every test renders inside: the theme, a session (the default one, or `session`) and a router at `path`.
  * Rerendering with this tree keeps the components' state, which a test can need. */
 export function appTree(ui: ReactElement, path = '/', session: Session = SESSION): ReactElement {
   return (
-    <SessionContext.Provider value={session}>
-      <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}>{ui}</MemoryRouter>
-    </SessionContext.Provider>
+    <ThemeProvider>
+      <SessionContext.Provider value={session}>
+        <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}>{ui}</MemoryRouter>
+      </SessionContext.Provider>
+    </ThemeProvider>
   )
 }
 

@@ -103,3 +103,16 @@ test('a key person found by search has the star', async () => {
   expect(within(bo).getByRole('img', { name: 'Key person' })).toBeInTheDocument()
   expect(within(bob).queryByRole('img', { name: 'Key person' })).toBeNull()
 })
+
+test('a failed search says why, as an alert', async () => {
+  stubFetch({ 'GET /api/search?q=x': () => new Response(JSON.stringify({ detail: 'Search is down' }), { status: 500 }) })
+  renderApp(<SearchPage />, '/search?q=x')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Search is down')
+})
+
+test('each group is a titled section', async () => {
+  stubFetch({ 'GET /api/search?q=acme': () => [hit({})] })
+  renderApp(<SearchPage />, '/search?q=acme')
+  const heading = await screen.findByRole('heading', { level: 2, name: 'Organisations' })
+  expect(heading.closest('section')).toContainElement(screen.getByRole('link', { name: 'Acme' }))
+})

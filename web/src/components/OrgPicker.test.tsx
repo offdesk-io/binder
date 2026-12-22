@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { org } from '../test/fixtures'
@@ -18,11 +18,12 @@ function picker(more: Partial<Parameters<typeof OrgPicker>[0]> = {}) {
   return props
 }
 
-const names = () => within(document.querySelector('.tn-custom-orgpicker') as HTMLElement).queryAllByRole('button').map((b) => b.textContent)
+const names = () => screen.queryAllByRole('option').map((o) => o.querySelector('[data-slot=command-item-title]')?.textContent)
 
 test('lists the organisations A to Z with their kind, leaving out a dropped one', () => {
   picker()
   expect(screen.getByRole('dialog', { name: 'Add a next step' })).toBeInTheDocument()
+  expect(screen.getByRole('listbox', { name: 'Organisations' })).toBeInTheDocument()
   expect(names()).toEqual(['Acme', 'Bolt', 'zeta Labs'])
   expect(screen.getByText('Client')).toBeInTheDocument()
   expect(screen.getByText('Partner')).toBeInTheDocument()
@@ -32,7 +33,7 @@ test('lists the organisations A to Z with their kind, leaving out a dropped one'
 test('the search box narrows the list by name, ignoring case, and says when nothing matches', async () => {
   const user = userEvent.setup()
   picker()
-  const box = screen.getByRole('searchbox', { name: 'Find an organisation' })
+  const box = screen.getByRole('combobox', { name: 'Find an organisation' })
   await user.type(box, 'ZETA')
   expect(names()).toEqual(['zeta Labs'])
   await user.clear(box)
@@ -44,7 +45,16 @@ test('the search box narrows the list by name, ignoring case, and says when noth
 test('choosing one passes it on', async () => {
   const user = userEvent.setup()
   const props = picker()
-  await user.click(screen.getByRole('button', { name: 'Bolt' }))
+  await user.click(screen.getByRole('option', { name: /^Bolt/ }))
+  expect(props.onPick).toHaveBeenCalledWith(ORGS[3])
+})
+
+test('the search box has focus, and the arrows and Enter pick from the list', async () => {
+  const user = userEvent.setup()
+  const props = picker()
+  expect(screen.getByRole('combobox', { name: 'Find an organisation' })).toHaveFocus()
+  expect(screen.getByRole('option', { name: /^Acme/ })).toHaveAttribute('aria-selected', 'true')
+  await user.keyboard('{ArrowDown}{Enter}')
   expect(props.onPick).toHaveBeenCalledWith(ORGS[3])
 })
 

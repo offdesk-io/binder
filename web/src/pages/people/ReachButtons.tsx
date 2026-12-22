@@ -1,4 +1,4 @@
-import { LinkButton } from '@tiagopedras/tenon'
+import { buttonVariants } from '@/components/ui/button'
 import type { KeyPerson } from '../../api/types'
 import { safeHref } from '../../lib/format'
 
@@ -7,17 +7,17 @@ export function ReachButtons({ c }: { c: Pick<KeyPerson, 'name' | 'email' | 'pho
   const linkedin = safeHref(c.linkedin_url)
   if (!c.email && !c.phone && !linkedin) return null
   return (
-    <span className="tn-custom-reach">
+    <span className="flex flex-wrap gap-1 max-md:[&>*]:flex-[1_1_100%] max-md:[&>*]:justify-center">
       {c.email && (
-        <LinkButton size="sm" variant="secondary" href={`mailto:${c.email}`} aria-label={`Email ${c.name}`}>Email</LinkButton>
+        <a data-slot="button" href={`mailto:${c.email}`} aria-label={`Email ${c.name}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Email</a>
       )}
       {c.phone && (
-        <LinkButton size="sm" variant="secondary" href={`tel:${c.phone}`} aria-label={`Call ${c.name}`}>Call</LinkButton>
+        <a data-slot="button" href={`tel:${c.phone}`} aria-label={`Call ${c.name}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Call</a>
       )}
       {linkedin && (
-        <LinkButton size="sm" variant="secondary" href={linkedin} target="_blank" rel="noreferrer" aria-label={`${c.name} on LinkedIn`}>
+        <a data-slot="button" href={linkedin} target="_blank" rel="noreferrer" aria-label={`${c.name} on LinkedIn`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
           LinkedIn
-        </LinkButton>
+        </a>
       )}
     </span>
   )

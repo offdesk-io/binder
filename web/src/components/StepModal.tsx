@@ -1,4 +1,9 @@
-import { Alert, Button, Field, Modal, SegmentedControl, ToggleChip } from '@tiagopedras/tenon'
+import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -278,91 +283,87 @@ export function StepModal({ open, orgId, contacts, kind: startKind, initial, ini
   }
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={editing ? (kind === 'next' ? 'Edit next step' : 'Edit past step') : 'Add'}
-      subtitle={subtitle}
-      size="md"
-      onSubmit={() => void save()}
-      footer={
-        <>
-          {editing && <ConfirmDelete what={kind === 'next' ? 'step' : 'log'} onConfirm={() => void remove()} />}
-          <span className="tn-custom-grow" />
-          <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form="step-form" disabled={busy}>Save</Button>
-        </>
-      }
-    >
-      <form id="step-form" className="tn-stack" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
-        {error && <Alert tone="error">{error}</Alert>}
-        {!editing && (
-          <SegmentedControl
-            aria-label="Kind of step"
-            value={kind}
-            onChange={(k) => switchKind(k as StepKind)}
-            options={[{ value: 'next', label: 'Next step' }, { value: 'past', label: 'Past step' }]}
-          />
-        )}
-        {SHOW_SUMMARISE && kind === 'past' && !base && meta.ai && (
-          <>
-            <div className="tn-cluster">
-              <ToggleChip pressed={pasting} onClick={() => setPasting((p) => !p)}>Paste and summarise</ToggleChip>
-            </div>
-            {pasting && (
-              <div className="tn-custom-paste">
-                <Field
-                  label="Pasted text"
-                  multiline
-                  rows={6}
-                  hint="An email, notes or a transcript. It is summarised into the fields below and not kept."
-                  value={paste}
-                  onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPaste(e.target.value)}
-                />
-                <Button variant="secondary" size="sm" disabled={summarising || !paste.trim()} onClick={() => void summarise()}>
-                  {summarising ? 'Summarising…' : 'Summarise'}
-                </Button>
-              </div>
+    <Modal open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <ModalContent size="md" onSubmitKey={() => void save()}>
+        <ModalHeader title={editing ? (kind === 'next' ? 'Edit next step' : 'Edit past step') : 'Add'} subtitle={subtitle} />
+        <ModalBody>
+          <form id="step-form" className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
+            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+            {!editing && (
+              <SegmentedControl
+                aria-label="Kind of step"
+                value={kind}
+                onChange={(k) => switchKind(k as StepKind)}
+                options={[{ value: 'next', label: 'Next step' }, { value: 'past', label: 'Past step' }]}
+              />
             )}
-          </>
-        )}
-        {filled && <Alert tone="info">Filled in from the pasted text. Check it, then save.</Alert>}
-        <div className="tenon-field">
-          <span className="tenon-field__label">Type</span>
-          <SegmentedControl
-            aria-label="Type"
-            value={form.type}
-            onChange={(type) => setForm((f) => ({ ...f, type }))}
-            options={(kind === 'next' ? meta.step_types : meta.interaction_types).map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
-          />
-        </div>
-        {people.length > 0 && (
-          <div className="tenon-field">
-            <span className="tenon-field__label">People</span>
-            <div className="tn-cluster" role="group" aria-label="People">
-              {people.map((c) => (
-                <ToggleChip key={c.id} pressed={form.contact_ids.includes(c.id)} onClick={() => toggle(c.id)}>
-                  {c.name}
-                </ToggleChip>
-              ))}
+            {SHOW_SUMMARISE && kind === 'past' && !base && meta.ai && (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToggleChip pressed={pasting} onClick={() => setPasting((p) => !p)}>Paste and summarise</ToggleChip>
+                </div>
+                {pasting && (
+                  <div className="flex flex-col items-start gap-2 [&>:first-child]:self-stretch">
+                    <FormField
+                      label="Pasted text"
+                      multiline
+                      rows={6}
+                      hint="An email, notes or a transcript. It is summarised into the fields below and not kept."
+                      value={paste}
+                      onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPaste(e.target.value)}
+                    />
+                    <Button variant="outline" size="sm" disabled={summarising || !paste.trim()} onClick={() => void summarise()}>
+                      {summarising ? 'Summarising…' : 'Summarise'}
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+            {filled && <Alert variant="info"><AlertDescription>Filled in from the pasted text. Check it, then save.</AlertDescription></Alert>}
+            <FormFieldGroup>
+              <FormFieldLabel>Type</FormFieldLabel>
+              <SegmentedControl
+                aria-label="Type"
+                value={form.type}
+                onChange={(type) => setForm((f) => ({ ...f, type }))}
+                options={(kind === 'next' ? meta.step_types : meta.interaction_types).map((t) => ({ value: t, label: <><ColourDot colour={typeColour(t)} /> {label(t)}</> }))}
+              />
+            </FormFieldGroup>
+            {people.length > 0 && (
+              <FormFieldGroup>
+                <FormFieldLabel>People</FormFieldLabel>
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="People">
+                  {people.map((c) => (
+                    <ToggleChip key={c.id} pressed={form.contact_ids.includes(c.id)} onClick={() => toggle(c.id)}>
+                      {c.name}
+                    </ToggleChip>
+                  ))}
+                </div>
+              </FormFieldGroup>
+            )}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
+              <FormField label="Date" type="date" required={kind === 'past'} error={fieldErrors.date} value={form.date} onChange={set('date')} />
+              <FormField label="Time" type="time" error={fieldErrors.time} value={form.time} onChange={set('time')} />
             </div>
-          </div>
-        )}
-        <div className="tn-custom-step-fields">
-          <Field label="Date" type="date" required={kind === 'past'} error={fieldErrors.date} value={form.date} onChange={set('date')} />
-          <Field label="Time" type="time" error={fieldErrors.time} value={form.time} onChange={set('time')} />
-        </div>
-        <Field
-          label={kind === 'past' ? 'What happened' : "What's next"}
-          multiline
-          rows={4}
-          required
-          error={fieldErrors.summary}
-          value={form.summary}
-          onChange={set('summary')}
-          autoFocus
-        />
-      </form>
+            <FormField
+              label={kind === 'past' ? 'What happened' : "What's next"}
+              multiline
+              rows={4}
+              required
+              error={fieldErrors.summary}
+              value={form.summary}
+              onChange={set('summary')}
+              autoFocus
+            />
+          </form>
+        </ModalBody>
+        <ModalFooter>
+          {editing && <ConfirmDelete what={kind === 'next' ? 'step' : 'log'} onConfirm={() => void remove()} />}
+          <span className="flex-1" />
+          <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+          <Button variant="default" type="submit" form="step-form" disabled={busy}>Save</Button>
+        </ModalFooter>
+      </ModalContent>
     </Modal>
   )
 }

@@ -115,7 +115,7 @@ test('Add in the header opens the form on a past step, and saving reloads the ti
   const user = userEvent.setup()
   const calls = stubs({ 'POST /api/orgs/1/interactions': () => interaction() })
   page()
-  const toolbar = (await screen.findByRole('heading', { level: 1, name: 'Acme' })).closest('.tn-toolbar') as HTMLElement
+  const toolbar = (await screen.findByRole('heading', { level: 1, name: 'Acme' })).closest('[data-slot="page-toolbar"]') as HTMLElement
   await user.click(within(toolbar).getByRole('button', { name: 'Add' }))
   const dialog = await screen.findByRole('dialog')
   await user.type(within(dialog).getByLabelText(/What happened/), 'Kick-off')
@@ -131,12 +131,12 @@ test('on a phone the sticky bar holds Add and Call and the header has no Add', a
   const { container } = page()
   await screen.findByRole('heading', { level: 1, name: 'Acme' })
   const bar = await waitFor(() => {
-    const el = container.querySelector('.tn-custom-bar') as HTMLElement
+    const el = container.querySelector('[data-slot="page-bar"]') as HTMLElement
     expect(within(el).getByRole('link', { name: 'Call' })).toBeInTheDocument()
     return el
   })
   expect(within(bar).getByRole('button', { name: 'Add' })).toBeInTheDocument()
-  const header = container.querySelector('.tn-toolbar')?.lastElementChild as HTMLElement
+  const header = container.querySelector('[data-slot="page-toolbar"]')?.lastElementChild as HTMLElement
   expect(within(header).queryByRole('button', { name: 'Add' })).toBeNull()
   expect(within(header).queryByRole('link', { name: /^Call/ })).toBeNull()
 })
@@ -223,7 +223,7 @@ test('a partner lists what it introduced, each linking to its page with its stat
   })
   stubs({ 'GET /api/orgs/by-slug/acme': () => partner })
   page()
-  const section = (await screen.findByRole('heading', { name: 'Introduced' })).closest('.tenon-column')!
+  const section = (await screen.findByRole('heading', { name: 'Introduced' })).closest('[data-slot="panel"]')!
   expect(within(section as HTMLElement).getByRole('link', { name: 'Bolt' })).toHaveAttribute('href', '/o/bolt')
   expect(within(section as HTMLElement).getByRole('link', { name: 'Cobalt' })).toHaveAttribute('href', '/o/cobalt')
   expect(section).toHaveTextContent('Contacted')
@@ -375,5 +375,7 @@ test('a referrer’s page and edit form never say organisation', async () => {
 test('a person\'s preferred channel is on their line under People', async () => {
   stubs({ 'GET /api/orgs/1/contacts': () => [contact({ id: 5, name: 'Renato', email: 'renato@example.com', preferred_channel: 'whatsapp' })] })
   page()
-  expect(await screen.findByText('renato@example.com · Prefers WhatsApp')).toBeInTheDocument()
+  // The contact line: the email, then the channel they prefer.
+  const line = (await screen.findByText('Prefers WhatsApp')).parentElement!
+  expect(line).toHaveTextContent(/renato@example\.com.*Prefers WhatsApp/)
 })

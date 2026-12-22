@@ -1,4 +1,4 @@
-import { Field } from '@tiagopedras/tenon'
+import { FormField } from '@/components/ui/form-field'
 import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { api } from '../api/endpoints'
 import type { SearchHit } from '../api/types'
@@ -25,7 +25,7 @@ interface Props {
 }
 
 /**
- * A person's name, completed from the contacts at every company. Tenon has no combobox, so this is its Field with a
+ * A person's name, completed from the contacts at every company. The theme has no combobox, so this is a FormField with a
  * list under it: arrows move, Enter or a click picks, Escape closes the list and leaves the form open. The list opens
  * only on typing, and a failed search offers nothing.
  */
@@ -61,7 +61,7 @@ export function PersonName({ value, error, onChange, onPick }: Props) {
     setHits([])
   }
 
-  // The Modal closes on Escape from a capturing listener on the document, so this one sits a step before it.
+  // The Dialog (Radix) closes on Escape from a capturing listener on the document, so this one sits a step before it, on the window.
   useEffect(() => {
     if (!open) return
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -92,8 +92,8 @@ export function PersonName({ value, error, onChange, onPick }: Props) {
   }
 
   return (
-    <div className="tn-custom-suggest">
-      <Field
+    <div className="min-w-0">
+      <FormField
         label="Name"
         required
         error={error}
@@ -114,12 +114,12 @@ export function PersonName({ value, error, onChange, onPick }: Props) {
         onBlur={close}
       />
       {open && (
-        <ul id={listId} role="listbox" aria-label="Existing contacts" className="tn-custom-suggest-list">
+        <ul id={listId} role="listbox" aria-label="Existing contacts" className="m-0 mt-1 flex list-none flex-col border bg-popover p-1 text-sm text-popover-foreground shadow-md [&>li]:cursor-pointer [&>li]:px-2 [&>li]:py-1.5 [&>li]:[overflow-wrap:anywhere] [&>li:hover]:bg-muted [&>li[aria-selected=true]]:bg-muted">
           {hits.map((h, i) => (
             <li key={h.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
               // Keeps the focus in the box, so the blur does not close the list before the click lands.
               onMouseDown={(e) => e.preventDefault()} onClick={() => pick(h)}>
-              <span>{h.title}</span> <span className="tn-custom-faint">{h.org_name}</span>
+              <span>{h.title}</span> <span className="text-muted-foreground">{h.org_name}</span>
             </li>
           ))}
         </ul>

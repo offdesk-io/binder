@@ -1,0 +1,274 @@
+/* Binder's theme: the approved shadcn look (style base-rhea, neutral, Inter
+ * and DM Sans), as in the look preview. Its variables are the one place a
+ * colour is decided; components read them through Tailwind. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/dm-sans";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+    /* Stage colors, matching live Binder. Each is defined here once. */
+    --stage-lead: #9ba2ad;
+    --stage-contacted: #ef5c53;
+    --stage-in_conversation: #f27b3e;
+    --stage-proposal_sent: #f2c500;
+    --stage-parked: #595f6a;
+    --stage-lost: #42474f;
+    --stage-won: #419b62;
+    --stage-dropped: #2b2e34;
+    /* Partner, referrer and client statuses share the pipeline's steps. */
+    --stage-identified: var(--stage-lead);
+    --stage-in_talks: var(--stage-in_conversation);
+    --stage-terms_sent: var(--stage-proposal_sent);
+    --stage-active: var(--stage-won);
+    --stage-paused: var(--stage-parked);
+    --stage-past: var(--stage-dropped);
+    /* The lines of a chart, one colour each, in the order a chart draws them. */
+    --line-1: oklch(0.205 0 0);
+    --line-2: #419b62;
+    --line-3: #f27b3e;
+    --line-4: #ef5c53;
+    --line-5: #d9a900;
+    --line-6: #808693;
+    --line-7: #5b6ee0;
+    --line-8: #a34fc4;
+    --line-9: #1f9a9a;
+    --line-10: #8a6d4b;
+    /* Status colours: coloured text, a pale fill and an edge for each. */
+    --success-text: rgb(23 113 62);
+    --success-subtle: rgb(226 244 230);
+    --success-border: rgb(50 141 85);
+    --warning-text: rgb(149 94 0);
+    --warning-subtle: rgb(250 236 220);
+    --warning-border: rgb(165 106 17);
+    --error-text: rgb(192 43 41);
+    --error-subtle: rgb(255 233 230);
+    --error-border: rgb(209 58 53);
+    --info-text: rgb(26 85 198);
+    --info-subtle: rgb(230 239 255);
+    --info-border: rgb(48 112 236);
+    --running-text: rgb(155 63 0);
+    --running-subtle: rgb(255 233 224);
+    --running-border: rgb(195 81 0);
+    --accent-text: rgb(36 98 218);
+    --selected: rgb(230 239 255);
+    --focus-accent: rgb(48 112 236);
+    --due-over: rgb(173 30 31);
+    --due-soon: rgb(115 71 0);
+    --faint: rgb(102 108 120);
+    /* The ten tag colours: one per stage or interaction type, as text on a chip. */
+    --tag-1: rgb(36 98 218);
+    --tag-2: rgb(175 72 0);
+    --tag-3: rgb(118 71 211);
+    --tag-4: rgb(35 127 73);
+    --tag-5: rgb(180 50 109);
+    --tag-6: rgb(5 121 142);
+    --tag-7: rgb(144 95 51);
+    --tag-8: rgb(77 90 216);
+    --tag-9: rgb(192 43 41);
+    --tag-10: rgb(97 109 124);
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+    --stage-lead: #9ba2ad;
+    --stage-contacted: #ef5c53;
+    --stage-in_conversation: #f27b3e;
+    --stage-proposal_sent: #f2c500;
+    --stage-parked: #808693;
+    --stage-lost: #666c78;
+    --stage-won: #419b62;
+    --stage-dropped: #4d535d;
+    --line-1: oklch(0.985 0 0);
+    --line-2: #5cbf7e;
+    --line-3: #f59a66;
+    --line-4: #f2827a;
+    --line-5: #f2c500;
+    --line-6: #9ba2ad;
+    --line-7: #8794f0;
+    --line-8: #c585e0;
+    --line-9: #4ec4c4;
+    --line-10: #b8956a;
+    --success-text: rgb(103 182 128);
+    --success-subtle: rgb(4 41 19);
+    --success-border: rgb(83 169 112);
+    --warning-text: rgb(226 180 128);
+    --warning-subtle: rgb(50 28 0);
+    --warning-border: rgb(205 149 81);
+    --error-text: rgb(255 136 124);
+    --error-subtle: rgb(68 6 7);
+    --error-border: rgb(239 92 83);
+    --info-text: rgb(108 159 255);
+    --info-subtle: rgb(5 29 78);
+    --info-border: rgb(84 143 255);
+    --running-text: rgb(252 142 89);
+    --running-subtle: rgb(60 19 0);
+    --running-border: rgb(242 123 62);
+    --accent-text: rgb(108 159 255);
+    --selected: rgb(5 29 78);
+    --focus-accent: rgb(84 143 255);
+    --due-over: rgb(255 136 124);
+    --due-soon: rgb(226 180 128);
+    --faint: rgb(141 148 160);
+    --tag-1: rgb(131 175 255);
+    --tag-2: rgb(252 142 89);
+    --tag-3: rgb(180 157 255);
+    --tag-4: rgb(123 194 145);
+    --tag-5: rgb(248 133 177);
+    --tag-6: rgb(114 188 208);
+    --tag-7: rgb(211 165 128);
+    --tag-8: rgb(150 169 255);
+    --tag-9: rgb(255 136 124);
+    --tag-10: rgb(166 177 190);
+}
+
+@theme inline {
+    --font-sans: 'Inter Variable', sans-serif;
+    --font-heading: 'DM Sans Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --color-success-text: var(--success-text);
+    --color-success-subtle: var(--success-subtle);
+    --color-success-border: var(--success-border);
+    --color-warning-text: var(--warning-text);
+    --color-warning-subtle: var(--warning-subtle);
+    --color-warning-border: var(--warning-border);
+    --color-error-text: var(--error-text);
+    --color-error-subtle: var(--error-subtle);
+    --color-error-border: var(--error-border);
+    --color-info-text: var(--info-text);
+    --color-info-subtle: var(--info-subtle);
+    --color-info-border: var(--info-border);
+    --color-running-text: var(--running-text);
+    --color-running-subtle: var(--running-subtle);
+    --color-running-border: var(--running-border);
+    --color-accent-text: var(--accent-text);
+    --color-selected: var(--selected);
+    --color-border-accent: var(--focus-accent);
+    --color-status-over: var(--due-over);
+    --color-status-soon: var(--due-soon);
+    --shadow-popover: 0 10px 28px 0 #0a0c103d, 0 2px 6px 0 #0a0c1024;
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+
+/* Document rules. The viewport tag in index.html blocks pinch, so this stops the double-tap zoom on a phone. */
+@layer base {
+  body { touch-action: manipulation; }
+  /* The window frame is the body, so the app's root element adds no box of its own. */
+  #root { display: contents; }
+  /* Links underline on hover only: dense lists would otherwise be all rule. */
+  a:hover { text-decoration: underline; }
+  a[data-slot="button"]:hover { text-decoration: none; }
+}

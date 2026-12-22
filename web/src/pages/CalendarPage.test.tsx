@@ -56,20 +56,20 @@ const entry = async (name: string) => (await screen.findByText(name)).closest('a
 test('only a logged event before today is faded', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
-  expect(await entry('Past Co')).toHaveClass('tn-custom-calrow--past')
-  for (const name of ['Today Co', 'Later Co', 'Late Co', 'Soon Co']) expect(await entry(name)).not.toHaveClass('tn-custom-calrow--past')
+  expect(await entry('Past Co')).toHaveAttribute('data-past')
+  for (const name of ['Today Co', 'Later Co', 'Late Co', 'Soon Co']) expect(await entry(name)).not.toHaveAttribute('data-past')
 })
 
 test('a row has no background card and no tag, only a dot, the time and the title', async () => {
   routes()
   renderApp(<CalendarPage />, '/calendar')
   const row = await entry('Today Co')
-  expect(row).toHaveClass('tn-custom-calrow')
-  expect(row.querySelector('.tn-custom-dot')).not.toBeNull()
-  expect(row.querySelector('.tenon-tag')).toBeNull()
-  expect(row.querySelector('.tn-custom-calrow-time')).not.toBeNull()
+  expect(row).toHaveAttribute('data-slot', 'calendar-row')
+  expect(row.querySelector('[data-slot="dot"]')).not.toBeNull()
+  expect(row.querySelector('[data-slot="badge"]')).toBeNull()
+  expect(row.querySelector('[data-slot=calendar-row-time]')).not.toBeNull()
   // A faded logged item keeps its dot.
-  expect((await entry('Past Co')).querySelector('.tn-custom-dot')).not.toBeNull()
+  expect((await entry('Past Co')).querySelector('[data-slot="dot"]')).not.toBeNull()
 })
 
 test('only an overdue next step says Overdue', async () => {
@@ -77,7 +77,7 @@ test('only an overdue next step says Overdue', async () => {
   renderApp(<CalendarPage />, '/calendar')
   expect(within(await entry('Late Co')).getByText('Overdue')).toBeInTheDocument()
   expect(screen.getAllByText('Overdue')).toHaveLength(1)
-  expect(await entry('Late Co')).toHaveClass('tn-custom-calrow--overdue')
+  expect(await entry('Late Co')).toHaveAttribute('data-overdue')
 })
 
 test('each row is one line: the time when there is one, then the title', async () => {
@@ -138,7 +138,7 @@ test('a past next step the API does not call overdue has no label and is not fad
   renderApp(<CalendarPage />, '/calendar')
   const parked = await entry('Parked Co')
   expect(within(parked).queryByText('Overdue')).toBeNull()
-  expect(parked).not.toHaveClass('tn-custom-calrow--past')
+  expect(parked).not.toHaveAttribute('data-past')
 })
 
 test('next steps with no date are counted and listed in a column beside the month, as rows', async () => {
@@ -147,9 +147,9 @@ test('next steps with no date are counted and listed in a column beside the mont
   const heading = await screen.findByRole('heading', { name: 'Next steps with no date (1)' })
   const column = heading.closest('section')!
   expect(column).toHaveTextContent('Someday Co')
-  expect(column.querySelector('.tn-custom-calrow')).not.toBeNull()
-  expect(column.closest('.tn-custom-calbody')).toHaveClass('tn-custom-calbody--aside')
-  expect(column.closest('.tn-custom-calbody')!.querySelector('.tn-custom-calgrid')).not.toBeNull()
+  expect(column.querySelector('[data-slot=calendar-row]')).not.toBeNull()
+  expect(column.closest('[data-slot=calendar-body]')).toHaveAttribute('data-aside')
+  expect(column.closest('[data-slot=calendar-body]')!.querySelector('[data-slot=calendar-grid]')).not.toBeNull()
 })
 
 test('a no-date step opens its record and ticks done from the column', async () => {
@@ -177,11 +177,11 @@ test('dragging a no-date step onto a day gives the step that due date, then relo
   fireEvent.dragStart(card, { dataTransfer })
   const cell = document.querySelector('td[data-day="2026-12-09"]')!
   fireEvent.dragOver(cell, { dataTransfer })
-  expect(cell).toHaveClass('tenon-calendar-view__day--drop')
+  expect(cell).toHaveAttribute('data-drop')
   fireEvent.drop(cell, { dataTransfer })
   await waitFor(() => expect(calls.find((c) => c.key === 'PATCH /api/steps/9')).toBeTruthy())
   expect(calls.find((c) => c.key === 'PATCH /api/steps/9')!.body).toEqual({ due: '2026-12-09', updated_at: '2026-11-30T09:00:00.000000+00:00' })
-  expect(cell).not.toHaveClass('tenon-calendar-view__day--drop')
+  expect(cell).not.toHaveAttribute('data-drop')
   await waitFor(() => expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1))
 })
 
@@ -191,7 +191,7 @@ test('a drop on a day of another month, or of something else, does nothing', asy
   const card = (await screen.findByRole('button', { name: 'Someday Co' })).closest('li')!
   const dataTransfer = transfer()
   fireEvent.dragStart(card, { dataTransfer })
-  fireEvent.drop(document.querySelector('td.tenon-calendar-view__day--outside')!, { dataTransfer })
+  fireEvent.drop(document.querySelector('td[data-outside]')!, { dataTransfer })
   fireEvent.drop(document.querySelector('td[data-day="2026-12-09"]')!, { dataTransfer: { ...dataTransfer, types: ['text/plain'] } })
   expect(calls.some((c) => c.key === 'PATCH /api/steps/9')).toBe(false)
 })
@@ -219,18 +219,18 @@ test('the filter box narrows the days and the undated list by organisation or te
   expect(screen.getByText('Nothing matches these filters this month.')).toBeInTheDocument()
 })
 
-test('the bar ends with the filter box, Handled by and + Add new, all of them working', async () => {
+test('the bar ends with the filter box, Handled by and Add new, all of them working', async () => {
   routes()
   const { container } = renderApp(<CalendarPage />, '/calendar')
   await screen.findByText('Past Co')
-  const end = container.querySelector('.tn-custom-filterbar-end') as HTMLElement
-  expect(within(end).getByRole('searchbox', { name: 'Filter calendar' })).toHaveAttribute('placeholder', 'Filter calendar…')
+  const end = container.querySelector('[data-slot="filterbar-end"]') as HTMLElement
+  expect(within(end).getByRole('searchbox', { name: 'Filter calendar' })).toHaveAttribute('placeholder', 'Filter calendar')
   expect(within(end).getByRole('button', { name: 'Handled by' })).toBeEnabled()
-  expect(within(end).getByRole('button', { name: '+ Add new' })).toBeEnabled()
-  expect(within(end).getByRole('button', { name: '+ Add new' })).not.toHaveAttribute('title')
+  expect(within(end).getByRole('button', { name: 'Add new' })).toBeEnabled()
+  expect(within(end).getByRole('button', { name: 'Add new' })).not.toHaveAttribute('title')
 })
 
-test('+ Add new picks an organisation, opens its next-step form, saves the step there and reloads the month', async () => {
+test('Add new picks an organisation, opens its next-step form, saves the step there and reloads the month', async () => {
   const user = userEvent.setup()
   let month = FEED
   const calls = routes({
@@ -244,11 +244,11 @@ test('+ Add new picks an organisation, opens its next-step form, saves the step 
   })
   renderApp(<CalendarPage />, '/calendar')
   await screen.findByText('Past Co')
-  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   const picker = await screen.findByRole('dialog', { name: 'Add a next step' })
-  await user.type(within(picker).getByRole('searchbox', { name: 'Find an organisation' }), 'bol')
-  expect(within(picker).queryByRole('button', { name: 'Acme' })).toBeNull()
-  await user.click(within(picker).getByRole('button', { name: 'Bolt' }))
+  await user.type(within(picker).getByRole('combobox', { name: 'Find an organisation' }), 'bol')
+  expect(within(picker).queryByRole('option', { name: /^Acme/ })).toBeNull()
+  await user.click(within(picker).getByRole('option', { name: /^Bolt/ }))
   const form = await screen.findByRole('dialog', { name: 'Add' })
   expect(screen.queryByRole('dialog', { name: 'Add a next step' })).toBeNull()
   expect(within(form).getByText('Bolt')).toBeInTheDocument()
@@ -268,7 +268,7 @@ test('closing the picker opens no form and saves nothing', async () => {
   const calls = routes()
   renderApp(<CalendarPage />, '/calendar')
   await screen.findByText('Past Co')
-  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   await screen.findByRole('dialog', { name: 'Add a next step' })
   await user.keyboard('{Escape}')
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -421,7 +421,7 @@ test('the phone list shows a busy day whole', async () => {
 
 /** Picks a card up from the keyboard, carries it `days` days on, and puts it down. */
 async function dragByKeyboard(user: ReturnType<typeof userEvent.setup>, name: string, days: number) {
-  const wrapper = (await entry(name)).closest('li.tenon-calendar-view__item') as HTMLElement
+  const wrapper = (await entry(name)).closest('li[data-slot=calendar-item]') as HTMLElement
   wrapper.focus()
   await user.keyboard(' ')
   for (let n = 0; n < days; n++) await user.keyboard('{ArrowRight}')
@@ -481,8 +481,8 @@ test('the wheel over the month grid steps the month, once per burst, and leaves 
   })
   const { container } = renderApp(<CalendarPage />, '/calendar')
   expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
-  const grid = container.querySelector('.tn-custom-calgrid')!
-  const list = grid.querySelector('.tenon-calendar-view__items')!
+  const grid = container.querySelector('[data-slot=calendar-grid]')!
+  const list = grid.querySelector('[data-slot=calendar-day-items]')!
   Object.defineProperty(list, 'scrollHeight', { value: 200, configurable: true })
   Object.defineProperty(list, 'clientHeight', { value: 100, configurable: true })
   expect(fireEvent.wheel(list, { deltaY: 100 })).toBe(true) // left to scroll the list: not prevented

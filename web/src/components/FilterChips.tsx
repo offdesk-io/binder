@@ -1,3 +1,5 @@
+import { ToggleChip } from '@/components/ui/toggle-chip'
+
 export interface Chip<V extends string = string> {
   value: V
   label: string
@@ -14,18 +16,12 @@ interface Props<V extends string> {
 /** A row of toggle chips with counts. One is pressed: the one matching `value`. */
 export function FilterChips<V extends string>({ label, chips, value, onChange }: Props<V>) {
   return (
-    <div className="tn-custom-pill tn-custom-chips" role="group" aria-label={label}>
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label={label}>
       {chips.map((c) => (
-        <button
-          key={c.value || 'all'}
-          type="button"
-          className="tn-custom-pill-tab"
-          aria-pressed={value === c.value}
-          onClick={() => onChange(c.value)}
-        >
+        <ToggleChip key={c.value || 'all'} pressed={value === c.value} className="gap-2" onClick={() => onChange(c.value)}>
           {c.label}
-          <span className="tn-custom-chip-count">{c.count}</span>
-        </button>
+          <span className="min-w-[1.4em] bg-muted px-1 text-center text-xs font-medium text-muted-foreground tabular-nums">{c.count}</span>
+        </ToggleChip>
       ))}
     </div>
   )

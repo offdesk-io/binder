@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, expect, test } from 'vitest'
@@ -62,9 +62,10 @@ test('a pasted link opens the same view: page, view, filters and drawer', async 
   stubFetch(routes)
   app('/partners/referrers?view=board&q=rit&org=acme')
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
-  expect(screen.getByRole('radio', { name: 'Referrers' })).toBeChecked()
-  expect(screen.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
-  expect(screen.getByRole('searchbox', { name: 'Filter referrers' })).toHaveValue('rit')
+  // The page sits behind the drawer, which hides it from the accessibility tree while open.
+  expect(screen.getByRole('radio', { name: 'Referrers', hidden: true })).toBeChecked()
+  expect(screen.getByRole('radio', { name: 'Board', hidden: true })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('searchbox', { name: 'Filter referrers', hidden: true })).toHaveValue('rit')
 })
 
 test('Back and Forward walk through the view and the drawer', async () => {
@@ -75,7 +76,8 @@ test('Back and Forward walk through the view and the drawer', async () => {
   await user.click(await screen.findByRole('link', { name: 'Acme' }))
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
   expect(screen.getByText('at /leads/list?org=acme')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'back' }))
+  // The browser's Back, pressed while the drawer covers the page.
+  act(() => screen.getByRole('button', { name: 'back', hidden: true }).click())
   expect(screen.getByText('at /leads/list')).toBeInTheDocument()
   await user.click(screen.getByRole('radio', { name: 'Board' }))
   expect(screen.getByText('at /leads/board')).toBeInTheDocument()

@@ -12,7 +12,7 @@ const acme = org({
 
 test('a card shows sector, name, the summary\'s first line and the chips', () => {
   renderApp(<OrgCard org={acme} />)
-  expect(screen.getByText('Retail')).toHaveClass('tn-custom-sector')
+  expect(screen.getByText('Retail')).toHaveAttribute('data-slot', 'sector')
   expect(screen.getByRole('link', { name: 'Acme' })).toHaveAttribute('href', '/o/acme')
   expect(screen.getByText('Sells kilns online')).toBeInTheDocument()
   expect(screen.queryByText(/fair in May/)).toBeNull()
@@ -29,13 +29,13 @@ test('the name link carries the slug the drawer hands focus back to', () => {
 
 test('no summary, no summary line', () => {
   renderApp(<OrgCard org={org({ summary: '  ', next_step: 'Send the proposal' })} />)
-  expect(document.querySelector('.tn-custom-muted')).toBeNull()
+  expect(document.querySelector('[data-slot="item-card-summary"]')).toBeNull()
   expect(screen.queryByText('Send the proposal')).toBeNull()
 })
 
 test('no sector, no label', () => {
   renderApp(<OrgCard org={org({ sector: null })} />)
-  expect(document.querySelector('.tn-custom-sector')).toBeNull()
+  expect(document.querySelector('[data-slot="sector"]')).toBeNull()
 })
 
 test('with onOpen, clicking the name opens instead of navigating', async () => {
@@ -122,7 +122,7 @@ test('with openOnCard, a modified click on the name still follows the link', asy
 
 test('the stage tag shows unless showStatus is off', () => {
   const { unmount } = renderApp(<OrgCard org={acme} />)
-  expect(screen.getByText('Lead', { selector: '.tenon-tag *, .tenon-tag' })).toBeInTheDocument()
+  expect(screen.getByText('Lead')).toBeInTheDocument()
   unmount()
   renderApp(<OrgCard org={acme} showStatus={false} />)
   expect(screen.queryByText('Lead')).toBeNull()
@@ -137,15 +137,15 @@ test('the avatar takes its initials from the name on the team list, and its tool
 test('the eyebrow names the sector in the muted text colour, with no sector colour of its own', () => {
   renderApp(<OrgCard org={org({ sector: 'healthcare' })} />)
   const eyebrow = screen.getByText('Healthcare')
-  expect(eyebrow).toHaveClass('tn-custom-sector')
+  expect(eyebrow).toHaveAttribute('data-slot', 'sector')
   expect(eyebrow.getAttribute('style')).toBeNull()
 })
 
 test('the stripe takes its colour from the stage', () => {
-  const steps = { lead: 1, proposal_sent: 4, won: 5, lost: 7, mystery: 1 }
-  for (const [status, step] of Object.entries(steps)) {
+  const stripes = { lead: 'lead', proposal_sent: 'proposal_sent', won: 'won', lost: 'lost', mystery: 'lead' }
+  for (const [status, stage] of Object.entries(stripes)) {
     const { container, unmount } = renderApp(<OrgCard org={org({ status })} />)
-    expect(container.querySelector('.tenon-card')).toHaveStyle({ '--tenon-card-accent': `var(--binder-stripe-${step})` })
+    expect(container.querySelector('[data-slot="item-card"]')).toHaveStyle({ '--card-accent': `var(--stage-${stage})` })
     unmount()
   }
 })
@@ -164,13 +164,13 @@ test('a referrer card has no eyebrow, and says who they introduced, the last con
   renderApp(<OrgCard org={rita} showStatus={false} />)
   expect(screen.queryByText(/Works at/)).toBeNull()
   expect(screen.getByRole('link', { name: 'Rita Example' })).toBeInTheDocument()
-  expect(screen.getByText('Knows every kiln maker')).toHaveClass('tn-custom-muted', 'tn-custom-clamp')
+  expect(screen.getByText('Knows every kiln maker')).toHaveClass('line-clamp-2')
   expect(screen.queryByText(/Second paragraph/)).toBeNull()
   expect(screen.getByText('2 introduced')).toBeInTheDocument()
   expect(screen.getByText('12 days ago')).toBeInTheDocument()
   expect(screen.getByText('R')).toHaveAttribute('title', expect.stringContaining('Handled by Rui'))
   expect(screen.queryByText(/Healthcare|€|example\.com/)).toBeNull()
-  expect(document.querySelector('.tenon-card')!.getAttribute('style')).toContain('var(--binder-stripe-1)')
+  expect(document.querySelector('[data-slot="item-card"]')!.getAttribute('style')).toContain('var(--stage-identified)')
 })
 
 test('a referrer with no workplace, introductions or contact leaves each out', () => {

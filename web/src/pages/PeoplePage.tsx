@@ -1,4 +1,5 @@
-import { Dropdown, SegmentedControl } from '@tiagopedras/tenon'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Dropdown } from '@/components/ui/dropdown'
 import { useState } from 'react'
 import type { Org } from '../api/types'
 import { useNewOrg } from '../app/newOrg'
@@ -39,14 +40,14 @@ export function PeoplePage() {
   // The Thanks view has nothing to filter by text or owner.
 
   return (
-    <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Key people</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="sr-only">Key people</h1>
       <FilterBar
         left={<>
           <SegmentedControl aria-label="View" value={peopleMode} onChange={(m) => choosePeopleMode(m)}
             options={[{ value: 'people', label: 'People' }, { value: 'thanks', label: 'Thanks' }]} />
           {thanks && (
-            <Dropdown className="tn-custom-filter" aria-label="Year" value={yearText} onChange={setYear}
+            <Dropdown className="w-auto min-w-[9rem]" aria-label="Year" value={yearText} onChange={setYear}
               options={yearOptions.map((y) => ({ value: y, label: y }))} />
           )}
         </>}

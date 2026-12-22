@@ -145,7 +145,7 @@ test("a referrer's own person shows the star and no toggle", async () => {
 test('the postal address shows in the details, keeping its lines', async () => {
   pageFor(contact({ postal_address: '1 Example Street\nPorto' }))
   const address = await screen.findByText(/1 Example Street/)
-  expect(address).toHaveClass('tn-custom-address')
+  expect(address).toHaveClass('whitespace-pre-line')
   expect(screen.getByText('Postal address')).toBeInTheDocument()
 })
 

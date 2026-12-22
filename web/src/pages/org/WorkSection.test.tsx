@@ -30,7 +30,7 @@ test('open tasks come first, each linked, and done ones sit under Done', async (
   expect(open).toHaveAttribute('target', '_blank')
   expect(open).toHaveAttribute('rel', 'noopener noreferrer')
   expect(screen.getByText('Doing')).toBeInTheDocument()
-  expect(screen.getByText('Due 20 Nov 2026 · jerome')).toHaveClass('tenon-caption')
+  expect(screen.getByText('Due 20 Nov 2026 · jerome')).toHaveClass('text-xs')
 
   const done = screen.getByRole('heading', { name: 'Done' })
   const finished = screen.getByRole('link', { name: 'Kickoff deck' })
@@ -43,7 +43,7 @@ test('with no tasks it says how to link one', async () => {
   stubFetch({ 'GET /api/orgs/1/work': () => ({ tasks: [], fetched_at: AT, error: null, ...idle }) })
   section()
   expect(await screen.findByText(/No Bench tasks are tagged with this organisation yet/)).toBeInTheDocument()
-  expect(screen.getByText('[lead:: acme]')).toHaveClass('tenon-code')
+  expect(screen.getByText('[lead:: acme]')).toHaveClass('font-mono')
 })
 
 test('an error shows the cached tasks with the time they were read', async () => {

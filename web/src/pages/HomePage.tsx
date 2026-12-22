@@ -1,4 +1,12 @@
-import { Alert, Card, Column, ColumnEmpty, Stat, Tag } from '@tiagopedras/tenon'
+import { Checkbox } from '@/components/ui/checkbox'
+import { ToneBadge } from '@/components/ui/tone-badge'
+import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
+import { ItemCard } from '@/components/ui/item-card'
+import { Rows } from '@/components/ui/rows'
+import { Stat } from '@/components/ui/stat'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { EmptyNote } from '@/components/ui/empty-note'
+import { cn } from '@/lib/utils'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -19,6 +27,7 @@ import { ago, label, money, REASON_TEXT, statusLine } from '../lib/format'
 import { ownerName } from '../lib/owners'
 import { readReportWindow, reportWindowBucket, reportWindowStart, writeReportWindow, type ReportWindow } from '../lib/periods'
 import { openInPlace } from '../lib/openInPlace'
+import { LINK } from '../lib/classes'
 import { useApi } from '../lib/useApi'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 
@@ -31,18 +40,18 @@ function what(a: ActivityItem): string {
 function QuietPerson({ item }: { item: PersonAttention }) {
   const p = item.contact
   return (
-    <Card
+    <ItemCard
       titleAs="h3"
-      title={<span className="tn-custom-person-name"><Star /><Link to={`/c/${p.id}`}>{p.name}</Link></span>}
+      title={<span className="inline-flex items-baseline gap-1"><Star /><Link to={`/c/${p.id}`} className={LINK}>{p.name}</Link></span>}
       summary={
-        <span className="tn-custom-stage-line tn-custom-muted">
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {p.role && <span>{p.role}</span>}
           {p.referrer ? <KindTag kind="referrer" /> : <span>{p.org_name}</span>}
         </span>
       }
       footer={
-        <span className="tn-custom-chiprow">
-          {item.reasons.map((r) => <Tag key={r} tone={REASON_TONE[r]}>{REASON_TEXT[r]}</Tag>)}
+        <span className="flex flex-wrap items-center gap-1">
+          {item.reasons.map((r) => <ToneBadge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</ToneBadge>)}
         </span>
       }
     />
@@ -97,18 +106,16 @@ export function HomePage() {
   const overdue = orgItems?.filter((a) => a.reasons.includes('overdue')).length ?? 0
   const msgs = messages.data ?? []
   const hasMessages = !!messages.error || msgs.length > 0
-  const col = hasMessages ? 'tn-custom-col-quarter' : 'tn-col-4'
-  const quarter = 'tn-custom-col-quarter'
   const figures = orgs.data && attention.data ? headline(orgs.data, meta.open_lead_statuses, overdue, attention.data.length) : undefined
   return (
-    <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Home</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="sr-only">Home</h1>
       {orgs.error ? (
-        <Alert tone="error">{orgs.error.message}</Alert>
+        <Alert variant="destructive"><AlertDescription>{orgs.error.message}</AlertDescription></Alert>
       ) : !figures ? (
         <Loading />
       ) : (
-        <section className="tn-custom-figures" data-testid="figures" aria-label="Figures">
+        <section className="grid gap-3 sm:grid-cols-3" data-testid="figures" aria-label="Figures">
           <Stat eyebrow="Open pipeline" value={money(figures.pipeline)} caption={`${figures.openLeads} open leads`} />
           <Stat
             eyebrow="Needs attention"
@@ -119,98 +126,123 @@ export function HomePage() {
         </section>
       )}
       <Trends trends={trends} period={period} onPeriod={choosePeriod} />
-      <div className="tn-grid tn-custom-split">
-        <Column className={col} titleAs="h2" title="Recent activity">
-          {activity.error ? (
-            <Alert tone="error">{activity.error.message}</Alert>
-          ) : !activity.data ? (
-            <Loading />
-          ) : activity.data.length === 0 ? (
-            <ColumnEmpty>Nothing has happened yet.</ColumnEmpty>
-          ) : (
-            <ul className="tn-custom-rows">
-              {activity.data.map((a) => (
-                <li key={`${a.kind}${a.id}`}>
-                  <p className="tenon-body">
-                    <ColourDot colour={a.kind === 'status' ? stageColour(a.to_status ?? '') : typeColour(a.type ?? '')} />{' '}
-                    <Link to={`/o/${a.org_slug}${a.kind === 'interaction' ? `#i-${a.id}` : ''}`}>{a.org_name}</Link>
-                    <span className="tn-custom-faint" aria-hidden="true"> · </span>
-                    <span>{what(a)}</span>
-                  </p>
-                  <div className="tenon-caption tn-custom-faint">{ownerName(meta.owners, a.by_email)} · {ago(a.at)}</div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Column>
-        <Column className={col} titleAs="h2" title="Needs attention" count={attention.data?.length}>
-          {attention.error ? (
-            <Alert tone="error">{attention.error.message}</Alert>
-          ) : !attention.data ? (
-            <Loading />
-          ) : attention.data.length === 0 ? (
-            <ColumnEmpty boxed>Nothing needs you today.</ColumnEmpty>
-          ) : (
-            <>
-              {orgItems?.map((a) => (
-                <OrgCard
-                  key={a.org.id}
-                  org={a.org}
-                  onOpen={(o) => drawer.open(o.slug)}
-                  footer={
-                    <span className="tn-custom-chiprow">
-                      {a.reasons.map((r) => <Tag key={r} tone={REASON_TONE[r]}>{REASON_TEXT[r]}</Tag>)}
-                    </span>
-                  }
-                />
-              ))}
-              {personItems?.map((a) => <QuietPerson key={`person${a.contact.id}`} item={a} />)}
-            </>
-          )}
-        </Column>
-        <Column className={col} titleAs="h2" title="Next steps">
-          {steps.error ? (
-            <Alert tone="error">{steps.error.message}</Alert>
-          ) : !steps.data ? (
-            <Loading />
-          ) : steps.data.length === 0 ? (
-            <ColumnEmpty>No steps planned.</ColumnEmpty>
-          ) : (
-            <>
-              {tickError && <Alert tone="error">{tickError}</Alert>}
-              <ul className="tn-custom-rows">
-                {steps.data.map((st) => (
-                  <li key={st.id} className="tn-custom-step">
-                    <div className="tn-custom-step-lead">
-                      <input type="checkbox" className="tn-custom-event-check" checked={false} disabled={ticking || !st.text.trim()}
-                        aria-label={`Mark done: ${st.text || 'step'}`} onChange={() => void tick(st)} />
-                    </div>
-                    <div className="tn-custom-entry">
-                      <p className="tenon-body tn-custom-steps-line">
-                        {st.due ? <DueDate due={st.due} /> : <span className="tn-custom-faint">No date</span>}
-                        {st.start_time && <span className="tenon-caption">{st.start_time}</span>}
-                        <Link to={`/o/${st.org_slug}`} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
-                      </p>
-                      {st.text && <p className="tenon-caption tn-custom-faint">{st.text}</p>}
-                    </div>
+      <div className={cn('grid items-start gap-3', hasMessages ? 'md:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3')}>
+        <Panel>
+          <PanelHeader>
+            <PanelTitle>Recent activity</PanelTitle>
+          </PanelHeader>
+          <PanelContent>
+            {activity.error ? (
+              <Alert variant="destructive"><AlertDescription>{activity.error.message}</AlertDescription></Alert>
+            ) : !activity.data ? (
+              <Loading />
+            ) : activity.data.length === 0 ? (
+              <EmptyNote>Nothing has happened yet.</EmptyNote>
+            ) : (
+              <Rows>
+                {activity.data.map((a) => (
+                  <li key={`${a.kind}${a.id}`}>
+                    <p className="m-0 text-sm">
+                      <ColourDot colour={a.kind === 'status' ? stageColour(a.to_status ?? '') : typeColour(a.type ?? '')} />{' '}
+                      <Link to={`/o/${a.org_slug}${a.kind === 'interaction' ? `#i-${a.id}` : ''}`} className={LINK}>{a.org_name}</Link>
+                      <span className="text-muted-foreground" aria-hidden="true"> · </span>
+                      <span>{what(a)}</span>
+                    </p>
+                    <div className="text-xs text-muted-foreground">{ownerName(meta.owners, a.by_email)} · {ago(a.at)}</div>
                   </li>
                 ))}
-              </ul>
-            </>
-          )}
-        </Column>
+              </Rows>
+            )}
+          </PanelContent>
+        </Panel>
+        <Panel>
+          <PanelHeader>
+            <PanelTitle>Needs attention</PanelTitle>
+            <PanelAction>{attention.data?.length != null && <PanelCount>{attention.data?.length}</PanelCount>}</PanelAction>
+          </PanelHeader>
+          <PanelContent>
+            {attention.error ? (
+              <Alert variant="destructive"><AlertDescription>{attention.error.message}</AlertDescription></Alert>
+            ) : !attention.data ? (
+              <Loading />
+            ) : attention.data.length === 0 ? (
+              <EmptyNote variant="boxed">Nothing needs you today.</EmptyNote>
+            ) : (
+              <>
+                {orgItems?.map((a) => (
+                  <OrgCard
+                    key={a.org.id}
+                    org={a.org}
+                    onOpen={(o) => drawer.open(o.slug)}
+                    footer={
+                      <span className="flex flex-wrap items-center gap-1">
+                        {a.reasons.map((r) => <ToneBadge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</ToneBadge>)}
+                      </span>
+                    }
+                  />
+                ))}
+                {personItems?.map((a) => <QuietPerson key={`person${a.contact.id}`} item={a} />)}
+              </>
+            )}
+          </PanelContent>
+        </Panel>
+        <Panel>
+          <PanelHeader>
+            <PanelTitle>Next steps</PanelTitle>
+          </PanelHeader>
+          <PanelContent>
+            {steps.error ? (
+              <Alert variant="destructive"><AlertDescription>{steps.error.message}</AlertDescription></Alert>
+            ) : !steps.data ? (
+              <Loading />
+            ) : steps.data.length === 0 ? (
+              <EmptyNote>No steps planned.</EmptyNote>
+            ) : (
+              <>
+                {tickError && <Alert variant="destructive"><AlertDescription>{tickError}</AlertDescription></Alert>}
+                <Rows>
+                  {steps.data.map((st) => (
+                    <li key={st.id} className="flex items-start gap-2">
+                      <Checkbox className="mt-0.5" checked={false} disabled={ticking || !st.text.trim()}
+                        aria-label={`Mark done: ${st.text || 'step'}`} onCheckedChange={() => void tick(st)} />
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+                          {st.due ? <DueDate due={st.due} /> : <span className="text-muted-foreground">No date</span>}
+                          {st.start_time && <span className="text-xs">{st.start_time}</span>}
+                          <Link to={`/o/${st.org_slug}`} className={LINK} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
+                        </p>
+                        {st.text && <p className="m-0 text-xs text-muted-foreground">{st.text}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </Rows>
+              </>
+            )}
+          </PanelContent>
+        </Panel>
         {messages.error ? (
-          <Column className={quarter} titleAs="h2" title="Costs one message, already written">
-            <Alert tone="error">{messages.error.message}</Alert>
-          </Column>
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>Costs one message, already written</PanelTitle>
+            </PanelHeader>
+            <PanelContent>
+              <Alert variant="destructive"><AlertDescription>{messages.error.message}</AlertDescription></Alert>
+            </PanelContent>
+          </Panel>
         ) : hasMessages && (
-          <Column className={quarter} titleAs="h2" title="Costs one message, already written" count={msgs.length}>
-            <ul className="tn-custom-rows" aria-label="Suggested messages">
-              {msgs.map((m) => (
-                <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
-              ))}
-            </ul>
-          </Column>
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>Costs one message, already written</PanelTitle>
+              <PanelAction><PanelCount>{msgs.length}</PanelCount></PanelAction>
+            </PanelHeader>
+            <PanelContent>
+              <Rows aria-label="Suggested messages">
+                {msgs.map((m) => (
+                  <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
+                ))}
+              </Rows>
+            </PanelContent>
+          </Panel>
         )}
       </div>
       <OrgDrawer

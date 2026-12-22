@@ -1,11 +1,16 @@
-import { Alert, ColumnEmpty, Input } from '@tiagopedras/tenon'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useRef, useState } from 'react'
+import { Rows } from '@/components/ui/rows'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
 import type { Thanks, ThanksItem, ThanksPut } from '../../api/types'
 import { KindTag } from '../../components/KindTag'
 import { Loading } from '../../components/Loading'
+import { LINK } from '../../lib/classes'
 import { todayIso } from '../../lib/format'
 import { orNull, saveErrorText } from '../../lib/forms'
 import { useApi } from '../../lib/useApi'
@@ -87,29 +92,29 @@ function ThanksLine({ year, item, onSaved }: LineProps) {
   }
 
   return (
-    <li className="tn-custom-thanks-line">
+    <li className="grid items-center gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto_minmax(0,2fr)] md:gap-3">
       <div>
-        <div className="tn-custom-stage-line">
-          <Link to={`/c/${p.id}`}>{p.name}</Link>
-          {p.referrer ? <KindTag kind="referrer" /> : <span className="tn-custom-faint">{p.org_name}</span>}
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <Link to={`/c/${p.id}`} className={LINK}>{p.name}</Link>
+          {p.referrer ? <KindTag kind="referrer" /> : <span className="text-muted-foreground">{p.org_name}</span>}
         </div>
-        <div className={`tenon-caption tn-custom-address${p.postal_address ? '' : ' tn-custom-faint'}`}>
+        <div className={`text-xs whitespace-pre-line${p.postal_address ? '' : ' text-muted-foreground'}`}>
           {p.postal_address ?? 'No postal address yet'}
         </div>
       </div>
       <Input aria-label={`What for ${p.name}`} placeholder="What" value={what} maxLength={200}
         onChange={(e) => setWhat(e.target.value)} onBlur={() => leave('what', what)} />
-      <label className="tn-custom-check">
-        <input type="checkbox" aria-label={`Sent to ${p.name}`} checked={sent}
-          onChange={(e) => {
-            setSent(e.target.checked)
-            void save({ sent_on: e.target.checked ? todayIso() : null })
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox aria-label={`Sent to ${p.name}`} checked={sent}
+          onCheckedChange={(checked) => {
+            setSent(checked)
+            void save({ sent_on: checked ? todayIso() : null })
           }} />
         Sent
       </label>
       <Input aria-label={`Note for ${p.name}`} placeholder="Note" value={note} maxLength={2000}
         onChange={(e) => setNote(e.target.value)} onBlur={() => leave('note', note)} />
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && <Alert variant="destructive" className="md:col-span-full"><AlertDescription>{error}</AlertDescription></Alert>}
     </li>
   )
 }
@@ -127,19 +132,19 @@ export function ThanksView({ year }: { year: number }) {
     list.setData((prev) => (prev ?? []).map((r) => (r.person.id === contactId ? { ...r, thanks: t } : r)))
   }
 
-  if (list.error) return <Alert tone="error">{list.error.message}</Alert>
+  if (list.error) return <Alert variant="destructive"><AlertDescription>{list.error.message}</AlertDescription></Alert>
   if (!list.data) return <Loading />
   if (items.length === 0) {
-    return <ColumnEmpty>No key people yet. Star someone as a key connector on their page, or add a referrer.</ColumnEmpty>
+    return <EmptyNote>No key people yet. Star someone as a key connector on their page, or add a referrer.</EmptyNote>
   }
   return (
-    <div className="tn-stack">
-      <p className="tenon-caption tn-custom-muted">{sent} of {items.length} sent</p>
-      <ul className="tn-custom-rows">
+    <div className="flex flex-col gap-3">
+      <p className="m-0 text-xs text-muted-foreground">{sent} of {items.length} sent</p>
+      <Rows>
         {items.map((r) => (
           <ThanksLine key={`${year}:${r.person.id}`} year={year} item={r} onSaved={(forYear, t) => replace(r.person.id, forYear, t)} />
         ))}
-      </ul>
+      </Rows>
     </div>
   )
 }

@@ -69,6 +69,6 @@ test('on a phone, people are cards with their reach buttons', async () => {
   const { container } = renderApp(<PeopleView find="" />)
   expect(await screen.findByRole('link', { name: 'Marta Example' })).toBeInTheDocument()
   expect(container.querySelector('table')).toBeNull()
-  expect(container.querySelector('.tenon-card')).not.toBeNull()
+  expect(container.querySelector('[data-slot="item-card"]')).not.toBeNull()
   expect(screen.getByRole('link', { name: 'Email Marta Example' })).toBeInTheDocument()
 })

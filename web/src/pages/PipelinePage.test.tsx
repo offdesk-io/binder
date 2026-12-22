@@ -7,6 +7,13 @@ import { AT, org } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { PipelinePage } from './PipelinePage'
 
+/** A cell's text without the owner's avatar, whose initials sit before the name. */
+const textBesideAvatar = (cell: HTMLElement) => {
+  const copy = cell.cloneNode(true) as HTMLElement
+  copy.querySelectorAll('[data-slot=avatar]').forEach((a) => a.remove())
+  return copy.textContent
+}
+
 const a = org({ id: 1, name: 'Acme', slug: 'acme', status: 'lead', value_estimate: 12000 })
 const b = org({ id: 2, name: 'Bolt', slug: 'bolt', status: 'contacted' })
 const z = org({ id: 4, name: 'Zinc', slug: 'zinc', status: 'lead', value_estimate: 500 })
@@ -58,7 +65,7 @@ test('stages appear in pipeline order with their count and total, and Won comes 
   stubFetch(routes)
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
-  const heads = screen.getAllByRole('rowheader').map((h) => h.querySelector('.tn-custom-stage-name')?.textContent)
+  const heads = screen.getAllByRole('rowheader').map((h) => h.querySelector('[data-slot="stage-name"]')?.textContent)
   expect(heads).toEqual(['Lead', 'Contacted', 'In conversation', 'Proposal sent', 'Lost', 'Parked', 'Dropped', 'Won'])
   const lead = screen.getByRole('button', { name: /^Lead/ })
   expect(lead).toHaveAccessibleName(expect.stringContaining('2 organisations, €12.5k'))
@@ -151,11 +158,12 @@ test('a row shows sector, the summary\'s first line, value, owner and last conta
   stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [full] })
   renderApp(<PipelinePage />)
   const row = (await screen.findByRole('link', { name: 'Acme' })).closest('tr')!
-  const cells = within(row).getAllByRole('cell').map((c) => c.textContent)
+  const cells = within(row).getAllByRole('cell').map(textBesideAvatar)
   expect(cells[1]).toBe('Retail and e-commerce')
   expect(cells[2]).toBe('Sells kilns')
   expect(cells[3]).toBe('€12,000')
   expect(cells[4]).toBe('Rui')
+  expect(within(row).getAllByRole('cell')[4].querySelector('[data-slot=avatar]')).toHaveTextContent('R')
   expect(cells[5]).toBe('never')
   expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Sector', 'Summary', 'Value', 'Handled by', 'Last contact'])
 })
@@ -164,7 +172,7 @@ test('the pipeline has a visually hidden title', async () => {
   stubFetch(routes)
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('tn-custom-sr-only')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
 })
 
 test('the phone pipeline has a visually hidden title too', async () => {
@@ -172,7 +180,7 @@ test('the phone pipeline has a visually hidden title too', async () => {
   stubFetch(routes)
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('tn-custom-sr-only')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
 })
 
 test('rows carry no status picker', async () => {
@@ -252,8 +260,9 @@ test('on a phone, rows are two-line items under the same stages, with no stage s
   const cells = within(row).getAllByRole('cell')
   expect(cells).toHaveLength(1)
   expect(cells[0].children).toHaveLength(2)
-  expect(cells[0].children[0]).toHaveTextContent('Acme Retail')
-  expect(Array.from(cells[0].children[1].children).map((c) => c.textContent)).toEqual(['Sells kilns', '€12,000', 'Rui'])
+  expect(cells[0].children[0]).toHaveTextContent('Acme')
+  // The sector sits with the figures on the second line, so it never runs into the name.
+  expect(Array.from(cells[0].children[1].children).map((c) => c.textContent)).toEqual(['Sells kilns', 'Retail', '€12,000', 'Rui'])
   expect(screen.queryAllByRole('columnheader')).toHaveLength(0)
   expect(screen.getByRole('button', { name: /^Lead/ })).toBeInTheDocument()
   expect(screen.queryByRole('radiogroup', { name: 'Stage' })).toBeNull()
@@ -292,12 +301,12 @@ test('the filter box narrows the rows, and says so when nothing is left', async 
   expect(screen.queryByRole('table')).toBeNull()
 })
 
-test('+ Add new saves a lead, opens it in the drawer and shows its row under Lead', async () => {
+test('Add new saves a lead, opens it in the drawer and shows its row under Lead', async () => {
   const user = userEvent.setup()
   stubFetch({ ...routes, ...cobaltRoutes })
   inLayout('/leads/list?owner=ana%40example.com')
   await user.type(await screen.findByRole('searchbox', { name: 'Filter organisations' }), 'zzz')
-  await user.click(screen.getByRole('button', { name: '+ Add new' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   await user.type(screen.getByLabelText(/^Name/), 'Cobalt')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByRole('dialog', { name: 'Cobalt' })).toBeInTheDocument()
@@ -376,8 +385,8 @@ async function openColumns() {
 }
 
 /** The column a stage's heading belongs to, and its body, where drops land. */
-const columnOf = (name: string) => screen.getByRole('heading', { name, level: 2 }).closest('.tenon-column') as HTMLElement
-const bodyOf = (name: string) => columnOf(name).querySelector('.tenon-column__body') as HTMLElement
+const columnOf = (name: string) => screen.getByRole('heading', { name, level: 2 }).closest('[data-slot=board-column]') as HTMLElement
+const bodyOf = (name: string) => columnOf(name).querySelector('[data-slot=board-column-body]') as HTMLElement
 
 function drag(card: string, to: string) {
   const el = screen.getByRole('link', { name: card }).closest('[draggable="true"]') as HTMLElement
@@ -547,7 +556,7 @@ test('a failed move keeps what the drawer saved meanwhile and puts only the stat
   await user.click(within(dialog).getByRole('button', { name: /close/i }))
   release(failing())
   await screen.findByText('Server on fire')
-  const card = within(columnOf('Lead')).getByRole('link', { name: 'Acme' }).closest('.tenon-card') as HTMLElement
+  const card = within(columnOf('Lead')).getByRole('link', { name: 'Acme' }).closest('[data-slot="item-card"]') as HTMLElement
   expect(card).toHaveTextContent('Call Acme')
   expect(within(columnOf('Contacted')).queryByRole('link', { name: 'Acme' })).toBeNull()
 })
@@ -557,8 +566,8 @@ test('Columns cards show no stage tag and open the drawer from anywhere on the c
   stubFetch({ ...routes, ...openAcme })
   await openColumns()
   const lead = columnOf('Lead')
-  for (const card of Array.from(lead.querySelectorAll('.tenon-card'))) expect(card).not.toHaveTextContent(/^Lead|\bLead$/)
-  await user.click(within(lead).getAllByRole('link', { name: 'Acme' })[0].closest('.tenon-card') as HTMLElement)
+  for (const card of Array.from(lead.querySelectorAll('[data-slot="item-card"]'))) expect(card).not.toHaveTextContent(/^Lead|\bLead$/)
+  await user.click(within(lead).getAllByRole('link', { name: 'Acme' })[0].closest('[data-slot="item-card"]') as HTMLElement)
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
 })
 
@@ -581,7 +590,10 @@ test('a column\'s add button opens the form with that status and the page\'s kin
   // One request carries the kind and the stage; there is no second save.
   expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Cobalt', kind: 'lead', status: 'contacted' })
   expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
-  await waitFor(() => expect(within(columnOf('Contacted')).getByRole('link', { name: 'Cobalt' })).toBeInTheDocument())
+  // The new one opens in the drawer, which hides the page behind from the accessibility tree.
+  await screen.findByRole('dialog', { name: 'Cobalt' })
+  const column = screen.getByRole('heading', { name: 'Contacted', level: 2, hidden: true }).closest('[data-slot=board-column]') as HTMLElement
+  expect(within(column).getByRole('link', { name: 'Cobalt', hidden: true })).toBeInTheDocument()
 })
 
 // Segments and the Won column
@@ -607,7 +619,7 @@ test('Leads always asks for the won clients, and shows them in a Won group at th
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
   expect(calls.map((c) => c.key)).toContain('GET /api/orgs?kind=client&won=true')
-  const heads = screen.getAllByRole('rowheader').map((h) => h.querySelector('.tn-custom-stage-name')?.textContent)
+  const heads = screen.getAllByRole('rowheader').map((h) => h.querySelector('[data-slot="stage-name"]')?.textContent)
   expect(heads[heads.length - 1]).toBe('Won')
   const won = screen.getByRole('button', { name: /^Won/ })
   expect(won).toHaveAttribute('aria-expanded', 'true')

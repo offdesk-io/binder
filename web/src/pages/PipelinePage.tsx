@@ -1,4 +1,7 @@
-import { Alert, ColumnEmpty, SegmentedControl } from '@tiagopedras/tenon'
+import { RiLayoutColumnLine, RiListUnordered } from '@remixicon/react'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
@@ -19,7 +22,7 @@ import { usePathChoice, useUrlText } from '../lib/useUrlState'
 import { LEADS_VIEW, type View } from '../lib/views'
 import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
-import { COMPANY_HEADS, TableHead } from './pipeline/TableHead'
+import { COMPANY_HEADS, StageTable } from './pipeline/TableHead'
 
 /** The leads, with every client ever won, which has no time limit. */
 function load(): Promise<Org[]> {
@@ -98,7 +101,7 @@ export function PipelinePage() {
   const addOrganisation = useNewOrg(created)
   const drawerEl = <OrgDrawer slug={drawer.slug} onClose={drawer.close} onChanged={changed} onDeleted={() => orgs.reload()} />
 
-  if (orgs.error) return <Alert tone="error">{orgs.error.message}</Alert>
+  if (orgs.error) return <Alert variant="destructive"><AlertDescription>{orgs.error.message}</AlertDescription></Alert>
   if (!orgs.data) return <Loading />
   const shown = byOwner(orgs.data, owner).filter((o) => matchesText(o, find))
   // The lead statuses, Won left out (a won lead is a client), then Won at the end from the won clients. A status not in
@@ -111,32 +114,32 @@ export function PipelinePage() {
   const filtering = owner !== '' || find.trim() !== ''
 
   return (
-    <div className="tn-stack">
-      <h1 className="tn-custom-sr-only">Pipeline</h1>
+    <div className="flex flex-col gap-3">
+      <h1 className="sr-only">Pipeline</h1>
       <FilterBar
-        left={<SegmentedControl aria-label="View" value={view} onChange={chooseView}
-          options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} />}
+        left={<SegmentedControl aria-label="View" variant="outline" value={view} onChange={chooseView}
+          options={[
+            { value: 'list', label: <><RiListUnordered aria-hidden="true" />List</> },
+            { value: 'board', label: <><RiLayoutColumnLine aria-hidden="true" />Board</> },
+          ]} />}
         find={find} onFind={setFind} noun="organisations"
         owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data, me.email, owner, meta.owners) }}
         onAdd={() => addOrganisation()} />
-      {notice && <Alert tone="success">{notice}</Alert>}
-      {moveError && <Alert tone="error">{moveError}</Alert>}
+      {notice && <Alert variant="success"><AlertDescription>{notice}</AlertDescription></Alert>}
+      {moveError && <Alert variant="destructive"><AlertDescription>{moveError}</AlertDescription></Alert>}
       {groups.every((g) => g.orgs.length === 0) ? (
-        <ColumnEmpty>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</ColumnEmpty>
+        <EmptyNote>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</EmptyNote>
       ) : view === 'board' ? (
         <PipelineColumns stages={groups} noun="leads" title="Leads by stage" locked="won"
           onOpen={(o) => drawer.open(o.slug)} onMove={moveTo}
           onAdd={(status) => addOrganisation({ kind: 'lead', status })} />
       ) : (
-        <div className="tn-table-wrap">
-          <table className="tn-custom-table tn-custom-pipeline-table" aria-label="Leads by stage">
-            {!phone && <TableHead heads={COMPANY_HEADS} />}
-            {groups.map((g) => (
-              <StageGroup key={g.status} stage={g} phone={phone} columns={columns} forceOpen={!!find.trim()}
-                onOpen={(o) => drawer.open(o.slug)} />
-            ))}
-          </table>
-        </div>
+        <StageTable label="Leads by stage" heads={phone ? undefined : COMPANY_HEADS}>
+          {groups.map((g) => (
+            <StageGroup key={g.status} stage={g} phone={phone} columns={columns} forceOpen={!!find.trim()}
+              onOpen={(o) => drawer.open(o.slug)} />
+          ))}
+        </StageTable>
       )}
       {drawerEl}
     </div>

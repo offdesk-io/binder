@@ -1,4 +1,5 @@
-import { Button, Field } from '@tiagopedras/tenon'
+import { FormField } from '@/components/ui/form-field'
+import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { api } from '../api/endpoints'
 import { useApi } from '../lib/useApi'
@@ -14,9 +15,9 @@ function FeedLink({ label, hint, url }: { label: string; hint: string; url: stri
     }
   }
   return (
-    <div className="tn-cluster">
-      <Field label={label} hint={hint} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
-      <Button size="sm" variant="secondary" onClick={() => void copy()} aria-label={`Copy the ${label} link`}>
+    <div className="flex flex-wrap items-end gap-2">
+      <FormField label={label} hint={hint} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+      <Button size="sm" variant="outline" onClick={() => void copy()} aria-label={`Copy the ${label} link`}>
         {copied ? 'Copied' : 'Copy'}
       </Button>
     </div>
@@ -30,10 +31,10 @@ export function CalendarFeeds() {
   if (!links.data?.enabled) return null
   const { actions, meetings } = links.data
   return (
-    <details className="tn-custom-feeds">
-      <summary className="tenon-body">Calendar feeds</summary>
-      <div className="tn-stack">
-        <p className="tenon-caption tn-custom-faint">
+    <details>
+      <summary className="cursor-pointer text-sm">Calendar feeds</summary>
+      <div className="mt-2 flex flex-col gap-4">
+        <p className="m-0 text-xs text-muted-foreground">
           Subscribe to a link in your calendar app. Each one is private: anyone who has it can read the feed, so share it with nobody.
         </p>
         {actions && <FeedLink label="Your actions" hint="Next steps on records you own" url={actions} />}

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { reportWindowStart } from '../lib/periods'
-import { activity, keyPerson, org, suggestion, trends } from '../test/fixtures'
+import { activity, AT, keyPerson, org, suggestion, trends } from '../test/fixtures'
 import type { UpcomingStep } from '../api/types'
 import { renderApp, stubFetch } from '../test/render'
 import { HomePage } from './HomePage'
@@ -162,7 +162,7 @@ test('three charts sit under one period picker, 30 days by default, and the choi
 })
 
 const step = (o: Partial<UpcomingStep> = {}): UpcomingStep => ({
-  id: 1, type: 'call', text: 'Ring about rates', due: '2000-01-01', start_time: null, duration_minutes: null, org_id: 1, org_name: 'Acme', org_slug: 'acme', overdue: true, ...o,
+  id: 1, type: 'call', text: 'Ring about rates', due: '2000-01-01', start_time: null, duration_minutes: null, updated_at: AT, org_id: 1, org_name: 'Acme', org_slug: 'acme', overdue: true, ...o,
 })
 
 test('Next steps follows Recent activity and Needs attention, and lists the steps as the server ordered them', async () => {
@@ -188,7 +188,7 @@ test('Next steps follows Recent activity and Needs attention, and lists the step
   expect(screen.getByText('1 Jan 2000')).toBeInTheDocument()
   expect(screen.getByText('No date')).toBeInTheDocument()
   expect(screen.getByText('Send the deck')).toBeInTheDocument()
-  expect(screen.queryByRole('checkbox')).toBeNull()
+  expect(screen.getAllByRole('checkbox')).toHaveLength(3)
 })
 
 test('a row under Next steps opens the drawer, and an empty list says so', async () => {
@@ -254,4 +254,40 @@ test('the suggested messages column comes after Next steps, in the same row', as
   const order = ['Recent activity', 'Needs attention', 'Next steps', 'Costs one message'].map((t) => heads.findIndex((h) => h.startsWith(t)))
   expect(order.every((i) => i >= 0)).toBe(true)
   expect(order).toEqual([...order].sort((a, b) => a - b))
+})
+
+test('a tick under Next steps marks that step done against its own updated_at, then loads the lists again', async () => {
+  const user = userEvent.setup()
+  let listed = 0
+  const calls = stubFetch({
+    ...NO_TRENDS,
+    'GET /api/orgs': () => [],
+    'GET /api/suggestions?limit=100': () => [],
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => [],
+    'GET /api/steps/upcoming?limit=10': () => (listed++ === 0 ? [step({ updated_at: '2026-12-01T09:00:00.000000+00:00' })] : []),
+    'POST /api/steps/1/done': () => org(),
+  })
+  renderApp(<HomePage />)
+  await user.click(await screen.findByRole('checkbox', { name: 'Mark done: Ring about rates' }))
+  expect(await screen.findByText('No steps planned.')).toBeInTheDocument()
+  expect(calls.find((c) => c.key === 'POST /api/steps/1/done')!.body).toEqual({ updated_at: '2026-12-01T09:00:00.000000+00:00' })
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('a stale tick under Next steps reloads without an error', async () => {
+  const user = userEvent.setup()
+  stubFetch({
+    ...NO_TRENDS,
+    'GET /api/orgs': () => [],
+    'GET /api/suggestions?limit=100': () => [],
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => [],
+    'GET /api/steps/upcoming?limit=10': () => [step()],
+    'POST /api/steps/1/done': () => new Response(JSON.stringify({ detail: 'Changed' }), { status: 409 }),
+  })
+  renderApp(<HomePage />)
+  await user.click(await screen.findByRole('checkbox', { name: 'Mark done: Ring about rates' }))
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Mark done: Ring about rates' })).toBeEnabled())
+  expect(screen.queryByRole('alert')).toBeNull()
 })

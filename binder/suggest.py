@@ -172,7 +172,7 @@ def context(conn, org_id: int, why: str, day: datetime.date, step: Optional[Dict
     """What the AI is told about one record, and the step the message is for. Nothing about other records."""
     o = orgs.get(conn, org_id)
     people = [dict(r) for r in conn.execute(
-        "SELECT id, name, role, preferred_channel, is_primary FROM contacts WHERE org_id = ? ORDER BY is_primary DESC, id",
+        "SELECT id, name, role, preferred_channel, preferred_language, is_primary FROM contacts WHERE org_id = ? ORDER BY is_primary DESC, id",
         (org_id,))]
     for p in people:
         p["is_primary"] = bool(p["is_primary"])

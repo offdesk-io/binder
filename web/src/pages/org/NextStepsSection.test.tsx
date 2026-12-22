@@ -72,3 +72,26 @@ test('a step with a time shows it on the list, with its end', () => {
   renderApp(<NextStepsSection org={org({ steps: [step({ type: 'meeting', start_time: '14:30', duration_minutes: 90 })] })} {...props} />)
   expect(screen.getByText('14:30 to 16:00')).toBeInTheDocument()
 })
+
+test('Drop asks first, and the second click deletes that step and reloads', async () => {
+  const user = userEvent.setup()
+  const calls = stubFetch({ 'DELETE /api/steps/5': () => new Response(null, { status: 204 }) })
+  const onChanged = vi.fn()
+  renderApp(<NextStepsSection org={two()} {...props} onChanged={onChanged} />)
+  await user.click(screen.getByRole('button', { name: 'Drop step: Send the deck' }))
+  expect(calls.filter((c) => c.key === 'DELETE /api/steps/5')).toHaveLength(0)
+  await user.click(screen.getByRole('button', { name: 'Confirm drop: Send the deck' }))
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+  expect(calls.filter((c) => c.key === 'DELETE /api/steps/5')).toHaveLength(1)
+})
+
+test('a step that is already gone reloads without an error', async () => {
+  const user = userEvent.setup()
+  stubFetch({ 'DELETE /api/steps/5': () => new Response(JSON.stringify({ detail: 'No step' }), { status: 404 }) })
+  const onChanged = vi.fn()
+  renderApp(<NextStepsSection org={two()} {...props} onChanged={onChanged} />)
+  await user.click(screen.getByRole('button', { name: 'Drop step: Send the deck' }))
+  await user.click(screen.getByRole('button', { name: 'Confirm drop: Send the deck' }))
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+  expect(screen.queryByRole('alert')).toBeNull()
+})

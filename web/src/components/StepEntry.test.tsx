@@ -1,8 +1,9 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
+import { act } from 'react'
 import { renderApp } from '../test/render'
-import { StepEntry } from './StepEntry'
+import { DROP_ASK_MS, StepEntry } from './StepEntry'
 
 const base = { type: 'call', people: [] as string[], meta: 'Rui', text: 'Intro call' }
 
@@ -37,4 +38,22 @@ test('an old step keeps its Next line, and an organisation can be named and link
 test('a card on a calendar day leaves the date out, and flags overdue', () => {
   renderApp(<StepEntry kind="next" type="call" at="2026-12-05" hideDate overdue time="14:30" text="Send it" org={{ name: 'Acme', slug: 'acme' }} onClick={() => {}} />)
   expect(screen.getByRole('article').textContent).toBe('OverdueCall14:30AcmeSend it')
+})
+
+test('Drop asks again once its confirmation has waited too long', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const drop = vi.fn()
+    renderApp(<StepEntry {...base} kind="next" at="2026-12-05" onDrop={drop} dropLabel="x" />)
+    await user.click(screen.getByRole('button', { name: 'Drop step: x' }))
+    expect(screen.getByRole('button', { name: 'Confirm drop: x' })).toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(DROP_ASK_MS) })
+    await user.click(screen.getByRole('button', { name: 'Drop step: x' }))
+    expect(drop).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Confirm drop: x' }))
+    expect(drop).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.useRealTimers()
+  }
 })

@@ -78,3 +78,17 @@ test('the preferred channel is a select from the meta list, and an edit sends it
   await waitFor(() => expect(calls).toHaveLength(1))
   expect(calls[0].body).toEqual({ preferred_channel: 'whatsapp', updated_at: bo.updated_at })
 })
+
+test('Preferred language is a select over meta\'s languages and saves on its own', async () => {
+  const user = userEvent.setup()
+  const bo = contact()
+  const calls = stubFetch({ 'PATCH /api/contacts/5': () => bo })
+  renderApp(<ContactForm open orgId={1} contact={bo} onClose={() => {}} onSaved={() => {}} />)
+  const select = screen.getByLabelText('Preferred language')
+  expect(Array.from(select.querySelectorAll('option')).map((o) => o.textContent)).toEqual(
+    ['Not sure', 'Portuguese', 'English', 'French'])
+  await user.selectOptions(select, 'pt')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(calls[0].body).toEqual({ preferred_language: 'pt', updated_at: bo.updated_at })
+})

@@ -167,3 +167,4 @@ def test_suggest_sends_the_record_with_a_schema_and_no_web_tools():
 def test_the_suggest_prompt_does_not_assume_a_lead_or_client_and_describes_the_step():
     from binder.ai import SUGGEST_SYSTEM
     assert "partner or referrer" in SUGGEST_SYSTEM and "`step`" in SUGGEST_SYSTEM
+    assert "`preferred_language`" in SUGGEST_SYSTEM and "European Portuguese when it is null" in SUGGEST_SYSTEM

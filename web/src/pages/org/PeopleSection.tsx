@@ -11,7 +11,7 @@ import { ContactForm } from '../../components/ContactForm'
 import { Loading } from '../../components/Loading'
 import { Star } from '../../components/Star'
 import { relationshipTone } from '../../lib/colour'
-import { channelLabel, label } from '../../lib/format'
+import { channelLabel, label, languageLabel } from '../../lib/format'
 import type { Loaded } from '../../lib/useApi'
 import { Section } from './Section'
 
@@ -53,11 +53,11 @@ export function PeopleSection({ orgId, contacts, onChanged }: { orgId: number; c
                     {c.relationship && <ToneBadge variant={relationshipTone(c.relationship)}>{label(c.relationship)}</ToneBadge>}
                   </span>
                   {c.role && <span className="text-muted-foreground">{c.role}</span>}
-                  {(c.email || c.phone || c.preferred_channel) && (
+                  {(c.email || c.phone || c.preferred_channel || c.preferred_language) && (
                     <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
                       {c.email && <span className="flex min-w-0 items-center gap-1 break-all"><RiMailLine aria-hidden="true" className="size-3.5 shrink-0" />{c.email}</span>}
                       {c.phone && <span className="flex items-center gap-1"><RiPhoneLine aria-hidden="true" className="size-3.5 shrink-0" />{c.phone}</span>}
-                      {c.preferred_channel && <span>Prefers {channelLabel(c.preferred_channel)}</span>}
+                      {(c.preferred_channel || c.preferred_language) && <span>Prefers {[c.preferred_channel && channelLabel(c.preferred_channel), c.preferred_language && languageLabel(c.preferred_language)].filter(Boolean).join(', ')}</span>}
                     </span>
                   )}
                 </div>

@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/checkbox'
 import { ToneBadge } from '@/components/ui/tone-badge'
 import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
 import { ItemCard } from '@/components/ui/item-card'
@@ -8,8 +9,9 @@ import { EmptyNote } from '@/components/ui/empty-note'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
-import type { ActivityItem, Org, OrgAttention, PersonAttention } from '../api/types'
+import type { ActivityItem, Org, OrgAttention, PersonAttention, UpcomingStep } from '../api/types'
 import { useSession } from '../app/session'
 import { ColourDot, DueDate } from '../components/ColourTag'
 import { KindTag } from '../components/KindTag'
@@ -20,6 +22,7 @@ import { Star } from '../components/Star'
 import { SuggestedMessage } from '../components/SuggestedMessage'
 import { Trends } from '../components/Trends'
 import { REASON_TONE, stageColour, typeColour } from '../lib/colour'
+import { saveErrorText } from '../lib/forms'
 import { ago, label, money, REASON_TEXT, statusLine } from '../lib/format'
 import { ownerName } from '../lib/owners'
 import { readReportWindow, reportWindowBucket, reportWindowStart, writeReportWindow, type ReportWindow } from '../lib/periods'
@@ -76,10 +79,28 @@ export function HomePage() {
   const orgs = useApi(() => api.orgs(), [])
   const steps = useApi(() => api.upcomingSteps(10), [])
   const messages = useApi(() => api.suggestions(), [])
+  const [ticking, setTicking] = useState(false)
+  const [tickError, setTickError] = useState<string>()
   const [period, setPeriod] = useState<ReportWindow>(readReportWindow)
   const trends = useApi(() => api.trends(reportWindowBucket(period), reportWindowStart(period)), [period], { keep: true })
   const choosePeriod = (p: ReportWindow) => { writeReportWindow(p); setPeriod(p) }
   const drawer = useOrgDrawer()
+
+  /** Ticks a step done where it is listed. A tick logs it and may change the record's next step, so the figures, the
+   * attention list and the activity load again; a 409 means the step changed since it was listed, and the reload shows it. */
+  async function tick(st: UpcomingStep) {
+    if (ticking) return
+    setTicking(true)
+    setTickError(undefined)
+    try {
+      await api.stepDone(st.id, { updated_at: st.updated_at })
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 409)) setTickError(saveErrorText(e))
+    } finally {
+      setTicking(false)
+      attention.reload(); orgs.reload(); activity.reload(); steps.reload(); trends.reload()
+    }
+  }
   const orgItems = attention.data?.filter((a): a is OrgAttention => 'org' in a)
   const personItems = attention.data?.filter((a): a is PersonAttention => 'contact' in a)
   const overdue = orgItems?.filter((a) => a.reasons.includes('overdue')).length ?? 0
@@ -177,18 +198,25 @@ export function HomePage() {
             ) : steps.data.length === 0 ? (
               <EmptyNote>No steps planned.</EmptyNote>
             ) : (
-              <Rows>
-                {steps.data.map((st) => (
-                  <li key={st.id} className="flex flex-col gap-0.5">
-                    <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
-                      {st.due ? <DueDate due={st.due} /> : <span className="text-muted-foreground">No date</span>}
-                      {st.start_time && <span className="text-xs">{st.start_time}</span>}
-                      <Link to={`/o/${st.org_slug}`} className={LINK} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
-                    </p>
-                    {st.text && <p className="m-0 text-xs text-muted-foreground">{st.text}</p>}
-                  </li>
-                ))}
-              </Rows>
+              <>
+                {tickError && <Alert variant="destructive"><AlertDescription>{tickError}</AlertDescription></Alert>}
+                <Rows>
+                  {steps.data.map((st) => (
+                    <li key={st.id} className="flex items-start gap-2">
+                      <Checkbox className="mt-0.5" checked={false} disabled={ticking || !st.text.trim()}
+                        aria-label={`Mark done: ${st.text || 'step'}`} onCheckedChange={() => void tick(st)} />
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+                          {st.due ? <DueDate due={st.due} /> : <span className="text-muted-foreground">No date</span>}
+                          {st.start_time && <span className="text-xs">{st.start_time}</span>}
+                          <Link to={`/o/${st.org_slug}`} className={LINK} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
+                        </p>
+                        {st.text && <p className="m-0 text-xs text-muted-foreground">{st.text}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </Rows>
+              </>
             )}
           </PanelContent>
         </Panel>

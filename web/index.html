@@ -10,6 +10,17 @@
     <link rel="icon" href="/favicon-32-dark.png" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <title>Binder</title>
+    <script>
+      // Sets the theme before the first paint, so a dark page does not flash light. Same key and default as
+      // ThemeProvider (src/components/theme-provider.tsx): "dark", "light", or "system", which follows the OS.
+      try {
+        var t = localStorage.getItem('binder-theme')
+        if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.classList.add(t)
+      } catch (e) {
+        if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
+      }
+    </script>
   </head>
   <body class="flex min-h-dvh flex-col">
     <div id="root"></div>

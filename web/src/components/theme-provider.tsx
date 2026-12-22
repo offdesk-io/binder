@@ -74,23 +74,27 @@ function disableTransitionsTemporarily() {
   }
 }
 
-function isEditableTarget(target: EventTarget | null) {
+// Anything a key press already means something to: a text field, a button, a
+// checkbox, a link, a menu item. "d" there is left to it.
+const INTERACTIVE =
+  "input, textarea, select, button, a[href], summary, [contenteditable='true'], " +
+  "[role='button'], [role='checkbox'], [role='switch'], [role='radio'], [role='tab'], " +
+  "[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='option'], " +
+  "[role='combobox'], [role='slider'], [role='spinbutton'], [role='textbox']"
+
+function isInteractiveTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) {
     return false
   }
 
-  if (target.isContentEditable) {
-    return true
-  }
+  return target.isContentEditable || target.closest(INTERACTIVE) !== null
+}
 
-  const editableParent = target.closest(
-    "input, textarea, select, [contenteditable='true']"
-  )
-  if (editableParent) {
-    return true
-  }
-
-  return false
+// A dialog or a sheet is open, so the key belongs to it.
+function isOverlayOpen() {
+  return document.querySelector(
+    '[data-slot="dialog-content"], [data-slot="sheet-content"]'
+  ) !== null
 }
 
 export function ThemeProvider({
@@ -165,7 +169,11 @@ export function ThemeProvider({
         return
       }
 
-      if (isEditableTarget(event.target)) {
+      if (event.isComposing || event.defaultPrevented) {
+        return
+      }
+
+      if (isInteractiveTarget(event.target) || isOverlayOpen()) {
         return
       }
 

@@ -136,6 +136,7 @@ services and never run in CI.
 - Lists, filters and vocabularies come from `GET /api/meta`, never a copy in
   the frontend.
 - One breakpoint: below 768px is the phone layout (`useIsPhone`).
+- Keyboard shortcuts: `/` focuses search and `d` switches light and dark. Neither fires in a text field, on a button, checkbox or other control, or while a dialog or sheet is open.
 
 ## Rules for deploy
 

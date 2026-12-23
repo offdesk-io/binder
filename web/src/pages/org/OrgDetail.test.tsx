@@ -268,3 +268,28 @@ test('the record\'s open suggested messages show above its next steps, and Mark 
   await waitFor(() => expect(screen.queryByText('Hi Bo, any news on the proposal?')).toBeNull())
   expect(timelines).toBeGreaterThan(before)
 })
+
+test.each([
+  ['light', ['overview', 'timeline', 'research', 'people']],
+  ['offdesk', ['overview', 'people', 'research', 'timeline']],
+  ['offdesk-dark', ['overview', 'people', 'research', 'timeline']],
+])('on the page, the %s theme puts the sections in its own order', async (theme, order) => {
+  localStorage.setItem('binder-theme', theme)
+  stubFetch({
+    'GET /api/orgs/by-slug/acme': () => org(),
+    'GET /api/orgs/1/contacts': () => [contact()],
+    'GET /api/orgs/1/timeline': () => [interaction()],
+    'GET /api/orgs/1/suggestions': () => [],
+    'GET /api/orgs/1/research': () => [],
+  })
+  function Page() {
+    const o = useApi(() => api.orgBySlug('acme'), [])
+    if (!o.data) return null
+    return <OrgDetail frame="page" org={o.data} setOrg={o.setData} reloadOrg={o.reload} />
+  }
+  const { container } = renderApp(<Page />)
+  await screen.findByRole('heading', { name: 'People' })
+  const ids = [...container.querySelectorAll('[id]')].map((e) => e.id)
+  expect(ids.filter((id) => order.includes(id))).toEqual(order)
+  localStorage.removeItem('binder-theme')
+})

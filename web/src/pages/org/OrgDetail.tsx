@@ -13,6 +13,7 @@ import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
 import type { Kind, Org, OrgPatch, Step, TimelineInteraction } from '../../api/types'
 import { useSession } from '../../app/session'
+import { useTheme } from '@/components/theme-provider'
 import { OrgForm } from '../../components/OrgForm'
 import { StepModal, type StepKind } from '../../components/StepModal'
 import { ResearchSection, type Subject } from '../../components/ResearchSection'
@@ -85,6 +86,7 @@ interface Props {
 /** One organisation: its header and sections, drawn for its own page or for the drawer. */
 export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChanged, onDeleted }: Props) {
   const phone = useIsPhone()
+  const { theme } = useTheme()
   const toolsSlot = useSheetTools()
   const navigate = useNavigate()
   const { meta } = useSession()
@@ -257,6 +259,12 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     </>
   )
 
+  // The OFFDESK themes put People in the main column and Timeline beside it. The markup moves, so Tab and a screen
+  // reader follow what is seen.
+  const swapped = theme === 'offdesk' || theme === 'offdesk-dark'
+  const people = !isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />
+  const history = <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={(log) => setForm({ kind: 'past', log })} onAdd={() => setForm({ kind: 'past' })} />
+
   if (frame === 'drawer') {
     // The tools go up into the drawer's head so they stay put while the body scrolls. They are still this
     // component's own elements (a portal keeps their state, handlers and context here); outside a Sheet there is
@@ -354,17 +362,17 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           {(notice ?? refreshError) && <Alert variant="destructive"><AlertDescription>{notice ?? `Could not refresh this page: ${refreshError}`}</AlertDescription></Alert>}
         </header>
 
-        <div data-sheet="" data-sheet-row="" className={SPLIT}>
+        <div data-sheet="" data-sheet-row="" data-sheet-loose="" className={SPLIT}>
           <div data-sheet-stack="" className={MAIN_COL}>
             {isReferrer && <PersonCard org={org} />}
             {overview}
             <IntroducedSection org={org} />
             {nextSteps}
-            <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={(log) => setForm({ kind: 'past', log })} onAdd={() => setForm({ kind: 'past' })} />
+            {swapped ? people : history}
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
           <div data-sheet-stack="" className={SIDE_COL}>
-            {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
+            {swapped ? history : people}
             {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
           </div>
         </div>

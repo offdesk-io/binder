@@ -363,6 +363,11 @@
 .theme-offdesk [data-sheet-stack] > [data-slot="segmented-control"] { margin: 12px 16px; }
 .theme-offdesk [data-sheet] [data-slot="empty-note"] { border: 0; padding-inline: 4px; }
 
+/* The organisation page's two columns are panels of their own, each as tall as what is in it. Their edges fall on the
+ * same pixel in the gap between them, so the line there is single. */
+.theme-offdesk [data-sheet][data-sheet-loose] { align-items: start; background-color: transparent; box-shadow: none; }
+.theme-offdesk [data-sheet-loose] > * { box-shadow: 0 0 0 1px var(--border); }
+
 /* A card inside the panel is a row of it, or a cell. */
 .theme-offdesk [data-sheet] [data-slot="item-card"],
 .theme-offdesk [data-sheet] [data-slot="item-card"]:hover { box-shadow: none; }

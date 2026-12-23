@@ -1,5 +1,3 @@
-import { RiLayoutColumnLine, RiListUnordered } from '@remixicon/react'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect, useRef, useState } from 'react'
@@ -11,6 +9,7 @@ import { useSession } from '../app/session'
 import { FilterBar } from '../components/FilterBar'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
+import { ViewSwitch } from '../components/ViewSwitch'
 import { saveErrorText } from '../lib/forms'
 import { matchesText } from '../lib/matchesText'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
@@ -117,11 +116,7 @@ export function PipelinePage() {
     <div className="flex flex-col gap-3">
       <h1 className="sr-only">Pipeline</h1>
       <FilterBar
-        left={<SegmentedControl aria-label="View" variant="outline" value={view} onChange={chooseView}
-          options={[
-            { value: 'list', label: <><RiListUnordered aria-hidden="true" />List</> },
-            { value: 'board', label: <><RiLayoutColumnLine aria-hidden="true" />Board</> },
-          ]} />}
+        left={<ViewSwitch value={view} onChange={chooseView} />}
         find={find} onFind={setFind} noun="organisations"
         owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data, me.email, owner, meta.owners) }}
         onAdd={() => addOrganisation()} />

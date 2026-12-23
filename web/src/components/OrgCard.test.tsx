@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 import { org } from '../test/fixtures'
 import { renderApp, SESSION } from '../test/render'
@@ -89,6 +90,16 @@ test('with openOnCard, a click on the name opens it once, not twice', async () =
   renderApp(<OrgCard org={acme} onOpen={onOpen} openOnCard />)
   await user.click(screen.getByRole('link', { name: 'Acme' }))
   expect(onOpen).toHaveBeenCalledTimes(1)
+})
+
+test('with openOnCard, a click on the name does not follow the link as well, so Back has one step to undo', async () => {
+  const user = userEvent.setup()
+  function Where() {
+    return <p>at {useLocation().pathname}</p>
+  }
+  renderApp(<><OrgCard org={acme} onOpen={() => {}} openOnCard /><Where /></>, '/leads/board')
+  await user.click(screen.getByRole('link', { name: 'Acme' }))
+  expect(screen.getByText('at /leads/board')).toBeInTheDocument()
 })
 
 test('with openOnCard, Enter on the name opens it once, and the card has no second interactive element', async () => {

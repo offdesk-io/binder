@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Layout } from '../app/Layout'
 import { AT, org } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
@@ -29,6 +29,8 @@ const routes = {
   'GET /api/orgs/1/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
 }
 
+// The board is the default, so most tests here, which are about the list, start with the list chosen.
+beforeEach(() => localStorage.setItem('binder.leads.view', 'list'))
 afterEach(() => localStorage.clear())
 
 /** The Pipeline inside the app shell, as Add new needs. */
@@ -379,7 +381,7 @@ test('an empty Pipeline says there are no leads, whatever the owner filter does 
 const dt = () => ({ setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: '', dropEffect: '' })
 
 async function openColumns() {
-  localStorage.setItem('binder.pipeline.view', 'columns')
+  localStorage.setItem('binder.leads.view', 'board')
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
 }
@@ -395,21 +397,31 @@ function drag(card: string, to: string) {
   fireEvent.drop(bodyOf(to), { dataTransfer: dt() })
 }
 
-test('the toggle starts on List, switches to Board, and the choice is remembered', async () => {
+test('the toggle starts on Board, switches to List, and the choice is remembered', async () => {
+  localStorage.clear()
   const user = userEvent.setup()
   stubFetch(routes)
   const first = renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true')
-  expect(screen.getByRole('table', { name: 'Leads by stage' })).toBeInTheDocument()
-  await user.click(screen.getByRole('radio', { name: 'Board' }))
+  expect(screen.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
   expect(screen.queryByRole('table')).toBeNull()
-  expect(localStorage.getItem('binder.pipeline.view')).toBe('board')
+  await user.click(screen.getByRole('radio', { name: 'List' }))
+  expect(screen.getByRole('table', { name: 'Leads by stage' })).toBeInTheDocument()
+  expect(localStorage.getItem('binder.leads.view')).toBe('list')
   first.unmount()
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
+  expect(screen.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('table', { name: 'Leads by stage' })).toBeInTheDocument()
+})
+
+test('a view kept by the version that opened on the list is left unread', async () => {
+  localStorage.clear()
+  localStorage.setItem('binder.pipeline.view', 'list')
+  stubFetch(routes)
+  renderApp(<PipelinePage />)
+  await screen.findByRole('link', { name: 'Acme' })
   expect(screen.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
-  expect(screen.queryByRole('table')).toBeNull()
 })
 
 test('the page works when storage is off', async () => {
@@ -578,7 +590,7 @@ test('a column\'s add button opens the form with that status and the page\'s kin
     ...cobaltRoutes,
     'POST /api/orgs': () => ({ ...cobalt, status: 'contacted' }),
   })
-  localStorage.setItem('binder.pipeline.view', 'columns')
+  localStorage.setItem('binder.leads.view', 'board')
   inLayout('/leads')
   await screen.findByRole('link', { name: 'Acme' })
   expect(screen.queryByRole('button', { name: 'Add to Won' })).toBeNull()

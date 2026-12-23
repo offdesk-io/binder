@@ -10,6 +10,7 @@ import { useSession } from '../app/session'
 import { FilterBar } from '../components/FilterBar'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
+import { ViewSwitch } from '../components/ViewSwitch'
 import { saveErrorText } from '../lib/forms'
 import { statusesOf } from '../lib/kinds'
 import { matchesText } from '../lib/matchesText'
@@ -19,7 +20,7 @@ import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 import { usePathChoice, useUrlState, useUrlText } from '../lib/useUrlState'
-import { PARTNERS_KIND, PARTNERS_VIEW_KEY, VIEW_WAS, VIEWS, type View } from '../lib/views'
+import { PARTNERS_KIND, PARTNERS_VIEW_KEY, VIEWS, type View } from '../lib/views'
 import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
 import { COMPANY_HEADS, REFERRER_HEADS, StageTable } from './pipeline/TableHead'
@@ -70,7 +71,7 @@ export function PartnersPage() {
   const groups = [partners, referrers]
   const [owner, setOwner] = useOwnerFilter()
   const [find, setFind] = useUrlText()
-  const [view, setView] = useUrlState<View>('view', 'list', { values: VIEWS, push: true, remember: PARTNERS_VIEW_KEY, was: VIEW_WAS })
+  const [view, setView] = useUrlState<View>('view', 'board', { values: VIEWS, push: true, remember: PARTNERS_VIEW_KEY })
   const [kindInPath, setKindInPath] = usePathChoice(PARTNERS_KIND)
   const kind: IntroducerKind = kindInPath === 'referrers' ? 'referrer' : 'partner'
   const drawer = useOrgDrawer()
@@ -115,14 +116,13 @@ export function PartnersPage() {
   const filtering = owner !== '' || find.trim() !== ''
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <h1 className="sr-only">Partners &amp; referrers</h1>
       <FilterBar
         left={<>
-          <SegmentedControl aria-label="Kind" value={kind} onChange={(k) => chooseKind(k)}
+          <ViewSwitch value={view} onChange={chooseView} />
+          <SegmentedControl aria-label="Kind" variant="outline" value={kind} onChange={(k) => chooseKind(k)}
             options={[{ value: 'partner', label: 'Partners' }, { value: 'referrer', label: 'Referrers' }]} />
-          <SegmentedControl aria-label="View" value={view} onChange={chooseView}
-            options={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }]} />
         </>}
         find={find} onFind={setFind} noun={WORDS[kind].noun}
         owner={{ value: owner, onChange: setOwner, options: ownerOptions(g.orgs.data ?? [], me.email, owner, meta.owners) }}
@@ -134,7 +134,7 @@ export function PartnersPage() {
         const heads = g.kind === 'referrer' ? REFERRER_HEADS : COMPANY_HEADS
         return (
           <section key={g.kind} className="flex flex-col gap-3" aria-labelledby={`group-${g.kind}`}>
-            <h2 id={`group-${g.kind}`} className="m-0 font-heading text-base font-medium">{title}</h2>
+            <h2 id={`group-${g.kind}`} className="sr-only">{title}</h2>
             {g.moveError && <Alert variant="destructive"><AlertDescription>{g.moveError}</AlertDescription></Alert>}
             {byStage.every((s) => s.orgs.length === 0) ? (
               <EmptyNote>{filtering ? 'Nothing matches these filters.' : `No ${noun} yet.`}</EmptyNote>

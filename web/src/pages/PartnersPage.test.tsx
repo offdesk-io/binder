@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Layout } from '../app/Layout'
 import { ViewRoute } from '../app/ViewRoute'
 import { PARTNERS_KIND } from '../lib/views'
@@ -30,6 +30,8 @@ const routes = {
   'GET /api/orgs?kind=referrer&sort=name': () => [],
 }
 
+// The board is the default, so most tests here, which are about the list, start with the list chosen.
+beforeEach(() => localStorage.setItem('binder.partners.layout', 'list'))
 afterEach(() => localStorage.clear())
 
 function inLayout(path = '/partners') {
@@ -66,6 +68,22 @@ test('a Partners and Referrers switch shows one group at a time, Partners first,
   expect(screen.queryByRole('link', { name: 'Pixel Partners' })).toBeNull()
   expect(stageNames('Referrers by stage')).toEqual(['Identified', 'Contacted', 'In talks', 'Terms sent', 'Active', 'Paused', 'Dropped'])
   expect(localStorage.getItem('binder.partners.kind')).toBe('referrers')
+})
+
+test('the filter bar is in the order of Leads, and the board is the default', async () => {
+  localStorage.clear()
+  // Kept by the version that opened on the list.
+  localStorage.setItem('binder.partners.view', 'list')
+  stubFetch(routes)
+  const { container } = renderApp(<PartnersPage />, '/partners')
+  await screen.findByRole('link', { name: 'Pixel Partners' })
+  const bar = container.querySelector('[data-slot="filterbar"]') as HTMLElement
+  expect([...within(bar).getAllByRole('radiogroup')].map((g) => g.getAttribute('aria-label'))).toEqual(['View', 'Kind'])
+  expect(screen.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.queryByRole('table')).toBeNull()
+  // The group's heading is for screen readers only, and still names its section.
+  expect(screen.getByRole('heading', { name: 'Partners', level: 2 })).toHaveClass('sr-only')
+  expect(screen.getByRole('region', { name: 'Partners' })).toBeInTheDocument()
 })
 
 test('the switch is remembered', async () => {
@@ -192,7 +210,7 @@ const columnOf = (name: string, column: string) =>
   within(board(name)).getByRole('heading', { name: column, level: 3 }).closest('[data-slot=board-column]') as HTMLElement
 
 async function openBoards(more: Parameters<typeof stubFetch>[0] = {}) {
-  localStorage.setItem('binder.partners.view', 'columns')
+  localStorage.setItem('binder.partners.layout', 'board')
   const calls = stubFetch({ ...routes, ...more })
   inLayout()
   await screen.findByRole('link', { name: 'Pixel Partners' })

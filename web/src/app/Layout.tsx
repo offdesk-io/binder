@@ -1,4 +1,4 @@
-import { RiAddLine, RiMoonLine, RiSunLine } from '@remixicon/react'
+import { RiAddLine, RiMoonLine, RiSunLine, RiTerminalBoxLine } from '@remixicon/react'
 import { AppHeader } from '@/components/ui/app-header'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/components/theme-provider'
@@ -46,7 +46,11 @@ function Nav() {
 
 export function Layout() {
   const { me } = useSession()
-  const { setTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
+  // Temporary switch while 1984 is on trial: the header button cycles Light, Dark, 1984.
+  const shown = theme !== 'system' ? theme : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  const next = shown === 'light' ? 'dark' : shown === 'dark' ? '1984' : 'light'
+  const NextIcon = next === 'dark' ? RiMoonLine : next === '1984' ? RiTerminalBoxLine : RiSunLine
   const phone = useIsPhone()
   // Inside the Offdesk shell, the shell shows the person and Sign out; the wordmark stays in Binder's own bar.
   const embedded = isEmbedded()
@@ -81,11 +85,10 @@ export function Layout() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Switch between light and dark"
-              onClick={() => setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark')}
+              aria-label={`Switch to the ${next} theme`}
+              onClick={() => setTheme(next)}
             >
-              <RiSunLine className="hidden dark:block" />
-              <RiMoonLine className="dark:hidden" />
+              <NextIcon />
             </Button>
             {!embedded && !phone && <span className="text-sm whitespace-nowrap text-muted-foreground">{me.name}</span>}
           </>

@@ -1,7 +1,7 @@
 import * as React from "react"
 
-type Theme = "dark" | "light" | "system"
-type ResolvedTheme = "dark" | "light"
+export type Theme = "dark" | "light" | "system" | "1984"
+type ResolvedTheme = "dark" | "light" | "1984"
 
 type ThemeProviderProps = {
   children: React.ReactNode
@@ -16,7 +16,7 @@ type ThemeProviderState = {
 }
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
-const THEME_VALUES: Theme[] = ["dark", "light", "system"]
+const THEME_VALUES: Theme[] = ["dark", "light", "system", "1984"]
 
 const ThemeProviderContext = React.createContext<
   ThemeProviderState | undefined
@@ -47,7 +47,13 @@ function isTheme(value: string | null): value is Theme {
   return THEME_VALUES.includes(value as Theme)
 }
 
-function getSystemTheme(): ResolvedTheme {
+// ?theme=1984|light|dark in the address sets the theme on load (temporary, with the header's switch).
+function readQuery(): Theme | null {
+  const value = new URLSearchParams(window.location.search).get("theme")
+  return value === "1984" || value === "light" || value === "dark" ? value : null
+}
+
+function getSystemTheme(): "dark" | "light" {
   if (window.matchMedia(COLOR_SCHEME_QUERY).matches) {
     return "dark"
   }
@@ -105,6 +111,12 @@ export function ThemeProvider({
   ...props
 }: ThemeProviderProps) {
   const [theme, setThemeState] = React.useState<Theme>(() => {
+    const asked = readQuery()
+    if (asked) {
+      writeStored(storageKey, asked)
+      return asked
+    }
+
     const storedTheme = readStored(storageKey)
     if (isTheme(storedTheme)) {
       return storedTheme
@@ -124,14 +136,16 @@ export function ThemeProvider({
   const applyTheme = React.useCallback(
     (nextTheme: Theme) => {
       const root = document.documentElement
-      const resolvedTheme =
+      const resolvedTheme: ResolvedTheme =
         nextTheme === "system" ? getSystemTheme() : nextTheme
       const restoreTransitions = disableTransitionOnChange
         ? disableTransitionsTemporarily()
         : null
 
-      root.classList.remove("light", "dark")
-      root.classList.add(resolvedTheme)
+      root.classList.remove("light", "dark", "theme-1984")
+      // 1984 sits on the dark theme, so the `dark:` variants keep applying.
+      if (resolvedTheme === "1984") root.classList.add("dark", "theme-1984")
+      else root.classList.add(resolvedTheme)
 
       if (restoreTransitions) {
         restoreTransitions()
@@ -183,7 +197,7 @@ export function ThemeProvider({
 
       setThemeState((currentTheme) => {
         const nextTheme =
-          currentTheme === "dark"
+          currentTheme === "dark" || currentTheme === "1984"
             ? "light"
             : currentTheme === "light"
               ? "dark"

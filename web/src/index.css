@@ -34,6 +34,8 @@
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
     --radius: 0;
+    /* What `font-heading` draws in. A theme may set its own. */
+    --heading-font: 'DM Sans Variable', sans-serif;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -189,7 +191,7 @@
 
 @theme inline {
     --font-sans: 'Inter Variable', sans-serif;
-    --font-heading: 'DM Sans Variable', sans-serif;
+    --font-heading: var(--heading-font);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

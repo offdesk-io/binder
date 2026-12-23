@@ -10,7 +10,8 @@ beforeEach(() => {
 
 afterEach(() => {
   localStorage.removeItem('binder-theme')
-  document.documentElement.classList.remove('light', 'dark')
+  document.documentElement.classList.remove('light', 'dark', 'theme-1984')
+  window.history.replaceState(null, '', '/')
 })
 
 test('d on the page switches the theme and keeps it', () => {
@@ -43,4 +44,24 @@ test('d leaves the theme alone while a dialog or a sheet is open', () => {
   rerender(<ThemeProvider><div data-slot="sheet-content" /></ThemeProvider>)
   fireEvent.keyDown(document.body, { key: 'd' })
   expect(dark()).toBe(false)
+})
+
+const retro = () => document.documentElement.classList.contains('theme-1984')
+
+test('1984 sets both classes, and leaving it removes theme-1984', () => {
+  localStorage.setItem('binder-theme', '1984')
+  render(<ThemeProvider><p>Page</p></ThemeProvider>)
+  expect(dark()).toBe(true)
+  expect(retro()).toBe(true)
+  fireEvent.keyDown(document.body, { key: 'd' })
+  expect(retro()).toBe(false)
+  expect(dark()).toBe(false)
+  expect(localStorage.getItem('binder-theme')).toBe('light')
+})
+
+test('?theme=1984 in the address sets and keeps it', () => {
+  window.history.replaceState(null, '', '/?theme=1984')
+  render(<ThemeProvider><p>Page</p></ThemeProvider>)
+  expect(retro()).toBe(true)
+  expect(localStorage.getItem('binder-theme')).toBe('1984')
 })

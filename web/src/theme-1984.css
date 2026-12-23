@@ -1,0 +1,114 @@
+/* The 1984 theme: dark only, so <html> carries `dark` and `theme-1984` together and this file overrides what
+ * differs from .dark. Status, due and tag colors are .dark's. Nothing here is layered, so it beats Tailwind's
+ * utilities. main.tsx imports it after index.css, so .theme-1984 wins over .dark. */
+@import "@fontsource-variable/fraunces";
+
+.theme-1984 {
+    color-scheme: dark;
+    --heading-font: 'Fraunces Variable', Georgia, serif;
+    --background: #000000;
+    --foreground: #ffffff;
+    --card: #000000;
+    --card-foreground: #ffffff;
+    --popover: #000000;
+    --popover-foreground: #ffffff;
+    --primary: #ffff00;
+    --primary-foreground: #000000;
+    --secondary: #2e2e2e;
+    --secondary-foreground: #ffffff;
+    --muted: #222222;
+    --muted-foreground: #bebebe;
+    --accent: #222222;
+    --accent-foreground: #ffffff;
+    --destructive: #ff887c;
+    --border: #5f5f5f;
+    --input: #5f5f5f;
+    --ring: #ffffff;
+    --accent-text: #ffff00;
+    --selected: #2e2e2e;
+    --focus-accent: #ffff00;
+    --faint: #bebebe;
+    --line-1: #ffffff;
+    --stage-proposal_sent: #e2b480;
+    /* An alias declared on :root resolves there, so it is declared again. */
+    --stage-terms_sent: var(--stage-proposal_sent);
+    --chart-1: #83afff;
+    --chart-2: #fc8e59;
+    --chart-3: #b49dff;
+    --chart-4: #7bc291;
+    --chart-5: #f885b1;
+    --sidebar: var(--background);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+    --edge: #5f5f5f;
+    --edge-strong: #868686;
+}
+
+.theme-1984 .font-heading { font-weight: 400; }
+
+/* Surfaces: black on black, so each is held by a solid line in place of the see-through ring. */
+.theme-1984 :is([data-slot="card"], [data-slot="item-card"], [data-slot="panel"], [data-slot="stat"],
+  [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"],
+  [data-slot="select-content"], [data-slot="dialog-content"], [data-slot="sheet-content"]) {
+    box-shadow: 0 0 0 1px var(--edge);
+}
+.theme-1984 [data-slot="item-card"].cursor-pointer:hover { box-shadow: 0 0 0 1px var(--edge-strong); }
+.theme-1984 [data-slot="dropdown-menu-separator"] { background-color: var(--edge); }
+.theme-1984 [data-slot="board-column-footer"] { border-color: var(--edge); }
+
+/* Fields: black, with a solid line. */
+.theme-1984 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
+  [data-slot="command-input"], [data-slot="input-group"], [data-slot="form-field-control"],
+  [data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button,
+  [data-slot="checkbox"]:not([data-checked], [data-indeterminate])) {
+    background-color: #000000;
+    border-color: var(--edge);
+}
+.theme-1984 [data-slot="input-group"] [data-slot="input-group-control"] { background-color: transparent; border: 0; }
+.theme-1984 :is([data-slot][aria-invalid="true"], [data-slot="step-slider-pick"] select[aria-invalid="true"],
+  [data-slot="input-group"]:has([aria-invalid="true"])) {
+    border-color: var(--destructive);
+}
+
+/* Focus: a solid white outline with a black gap, in place of the see-through glow. */
+.theme-1984 :focus-visible {
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-shadow: 0 0 #0000;
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #000000;
+}
+/* A menu row or option sits flush against its neighbors, so its outline is drawn inside. */
+.theme-1984 :is([role^="menuitem"], [role="option"]):focus-visible { outline-offset: -2px; box-shadow: none; }
+/* A panel that takes focus only so keys reach it. */
+.theme-1984 :is(main, [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"], [data-slot="select-content"]):focus-visible {
+    outline: none;
+}
+.theme-1984 :is(main, [data-slot="dropdown-menu-content"], [data-slot="select-content"]):focus-visible { box-shadow: none; }
+.theme-1984 :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]):focus-visible {
+    box-shadow: 0 0 0 1px var(--edge);
+}
+/* A stretched link draws its own outline round the whole row, on ::after. */
+.theme-1984 [class*="focus-visible:after:outline-2"]:focus-visible { outline: none; box-shadow: none; }
+/* Fields: the border turns white and the outline sits against it, with no gap. */
+.theme-1984 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
+  [data-slot="command-input"], [data-slot="form-field-control"], [data-slot="step-slider-pick"] select,
+  [data-slot="dropdown"] > button):focus-visible {
+    border-color: #ffffff;
+    outline-offset: 0;
+    box-shadow: none;
+}
+.theme-1984 [data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible) {
+    border-color: #ffffff;
+    outline: 2px solid #ffffff;
+}
+.theme-1984 [data-slot="input-group-control"]:focus-visible { outline: none; box-shadow: none; }
+.theme-1984 :is([data-slot][aria-invalid="true"]):focus-visible { border-color: var(--destructive); }
+/* A stage row spans its scrolling list, which would cut an outside outline off. */
+.theme-1984 [data-org-stage]:focus-visible { outline-offset: -2px; box-shadow: none; }

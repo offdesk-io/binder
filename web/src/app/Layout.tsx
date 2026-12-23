@@ -1,11 +1,15 @@
-import { RiAddLine, RiMoonLine, RiSunLine, RiTerminalBoxLine } from '@remixicon/react'
+import {
+  RiAddLine, RiCheckboxBlankCircleFill, RiCheckboxBlankCircleLine, RiContrast2Line, RiMoonLine, RiSubtractLine, RiSunLine,
+  RiTerminalBoxLine,
+} from '@remixicon/react'
 import { AppHeader } from '@/components/ui/app-header'
 import { Button } from '@/components/ui/button'
-import { useTheme } from '@/components/theme-provider'
+import { useTheme, type Theme } from '@/components/theme-provider'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { OrgForm } from '../components/OrgForm'
 import { isEmbedded } from '../lib/embedded'
+import { useMarker } from '../lib/marker'
 import { markOpened, rememberPage } from '../lib/remembered'
 import { useIsPhone } from '../lib/useIsPhone'
 import type { Org } from '../api/types'
@@ -22,6 +26,16 @@ const NAV: { to: string; label: string; short?: string; end: boolean }[] = [
   { to: '/clients', label: 'Clients', end: false },
   { to: '/people', label: 'People', end: false },
 ]
+
+// Temporary: the order the header button goes round the themes on trial.
+const CYCLE: Exclude<Theme, 'system'>[] = ['light', 'dark', '1984', 'offdesk', 'offdesk-dark']
+const THEME_LOOK = {
+  light: { name: 'light', Icon: RiSunLine },
+  dark: { name: 'dark', Icon: RiMoonLine },
+  '1984': { name: '1984', Icon: RiTerminalBoxLine },
+  offdesk: { name: 'OFFDESK', Icon: RiContrast2Line },
+  'offdesk-dark': { name: 'OFFDESK dark', Icon: RiCheckboxBlankCircleFill },
+}
 
 /** On a phone the views are a tab bar at the foot of the screen; on a desktop they are the AppHeader's tabs. */
 function Nav() {
@@ -47,10 +61,12 @@ function Nav() {
 export function Layout() {
   const { me } = useSession()
   const { theme, setTheme } = useTheme()
-  // Temporary switch while 1984 is on trial: the header button cycles Light, Dark, 1984.
+  // Temporary switch while 1984 and OFFDESK are on trial: the header button cycles the themes.
   const shown = theme !== 'system' ? theme : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-  const next = shown === 'light' ? 'dark' : shown === 'dark' ? '1984' : 'light'
-  const NextIcon = next === 'dark' ? RiMoonLine : next === '1984' ? RiTerminalBoxLine : RiSunLine
+  const next = CYCLE[(CYCLE.indexOf(shown) + 1) % CYCLE.length]
+  const NextIcon = THEME_LOOK[next].Icon
+  const [marker, setMarker] = useMarker()
+  const nextMarker = marker === 'dot' ? 'rule' : 'dot'
   const phone = useIsPhone()
   // Inside the Offdesk shell, the shell shows the person and Sign out; the wordmark stays in Binder's own bar.
   const embedded = isEmbedded()
@@ -85,11 +101,21 @@ export function Layout() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Switch to the ${next} theme`}
+              aria-label={`Switch to the ${THEME_LOOK[next].name} theme`}
               onClick={() => setTheme(next)}
             >
               <NextIcon />
             </Button>
+            {shown.startsWith('offdesk') && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Show column status as a ${nextMarker}`}
+                onClick={() => setMarker(nextMarker)}
+              >
+                {nextMarker === 'rule' ? <RiSubtractLine /> : <RiCheckboxBlankCircleLine />}
+              </Button>
+            )}
             {!embedded && !phone && <span className="text-sm whitespace-nowrap text-muted-foreground">{me.name}</span>}
           </>
         }

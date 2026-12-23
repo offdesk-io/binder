@@ -500,7 +500,7 @@ function Board<T>({
                 </div>
               )
             }) : (
-              <div className="pointer-events-none flex h-12 items-center justify-center rounded-sm border border-dashed border-border/60 text-xs text-muted-foreground">
+              <div data-slot="board-empty" className="pointer-events-none flex h-12 items-center justify-center rounded-sm border border-dashed border-border/60 text-xs text-muted-foreground">
                 {col.empty ?? 'Nothing here'}
               </div>
             )}
@@ -589,7 +589,8 @@ function BoardColumn({
     drop === 'accept' && 'bg-accent/40 ring-1 ring-ring/30',
     drop === 'deny' && 'bg-destructive/10 ring-1 ring-destructive/40',
   )
-  const line = colour ? ({ borderInlineStartColor: colour, ...style } as React.CSSProperties) : style
+  // --column-colour is the same colour for a theme that marks the column another way.
+  const line = colour ? ({ borderInlineStartColor: colour, '--column-colour': colour, ...style } as React.CSSProperties) : style
   if (folded) {
     return (
       <section

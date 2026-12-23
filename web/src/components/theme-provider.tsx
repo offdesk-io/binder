@@ -1,7 +1,17 @@
 import * as React from "react"
 
-export type Theme = "dark" | "light" | "system" | "1984"
-type ResolvedTheme = "dark" | "light" | "1984"
+export type Theme = "dark" | "light" | "system" | "1984" | "offdesk" | "offdesk-dark"
+type ResolvedTheme = Exclude<Theme, "system">
+
+// The classes each theme puts on <html>. 1984 and OFFDESK dark sit on the dark theme, so the `dark:` variants keep
+// applying; OFFDESK light sits on the light one.
+const CLASSES: Record<ResolvedTheme, string[]> = {
+  light: ["light"],
+  dark: ["dark"],
+  "1984": ["dark", "theme-1984"],
+  offdesk: ["light", "theme-offdesk"],
+  "offdesk-dark": ["dark", "theme-offdesk"],
+}
 
 type ThemeProviderProps = {
   children: React.ReactNode
@@ -16,7 +26,7 @@ type ThemeProviderState = {
 }
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
-const THEME_VALUES: Theme[] = ["dark", "light", "system", "1984"]
+const THEME_VALUES: Theme[] = ["dark", "light", "system", "1984", "offdesk", "offdesk-dark"]
 
 const ThemeProviderContext = React.createContext<
   ThemeProviderState | undefined
@@ -47,10 +57,10 @@ function isTheme(value: string | null): value is Theme {
   return THEME_VALUES.includes(value as Theme)
 }
 
-// ?theme=1984|light|dark in the address sets the theme on load (temporary, with the header's switch).
+// ?theme=1984|light|dark|offdesk|offdesk-dark in the address sets the theme on load (temporary, with the header's switch).
 function readQuery(): Theme | null {
   const value = new URLSearchParams(window.location.search).get("theme")
-  return value === "1984" || value === "light" || value === "dark" ? value : null
+  return value !== "system" && isTheme(value) ? value : null
 }
 
 function getSystemTheme(): "dark" | "light" {
@@ -142,10 +152,8 @@ export function ThemeProvider({
         ? disableTransitionsTemporarily()
         : null
 
-      root.classList.remove("light", "dark", "theme-1984")
-      // 1984 sits on the dark theme, so the `dark:` variants keep applying.
-      if (resolvedTheme === "1984") root.classList.add("dark", "theme-1984")
-      else root.classList.add(resolvedTheme)
+      root.classList.remove("light", "dark", "theme-1984", "theme-offdesk")
+      root.classList.add(...CLASSES[resolvedTheme])
 
       if (restoreTransitions) {
         restoreTransitions()
@@ -196,8 +204,13 @@ export function ThemeProvider({
       }
 
       setThemeState((currentTheme) => {
-        const nextTheme =
-          currentTheme === "dark" || currentTheme === "1984"
+        // Inside OFFDESK, "d" stays inside it.
+        const nextTheme: Theme =
+          currentTheme === "offdesk"
+            ? "offdesk-dark"
+            : currentTheme === "offdesk-dark"
+              ? "offdesk"
+              : currentTheme === "dark" || currentTheme === "1984"
             ? "light"
             : currentTheme === "light"
               ? "dark"

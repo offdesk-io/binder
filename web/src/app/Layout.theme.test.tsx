@@ -14,7 +14,7 @@ afterEach(() => {
   document.documentElement.classList.remove('light', 'dark', 'theme-1984')
 })
 
-test('the header button cycles light, dark and 1984', () => {
+test('the header button reaches dark and 1984', () => {
   localStorage.setItem('binder-theme', 'light')
   render(
     <ThemeProvider>
@@ -28,6 +28,6 @@ test('the header button cycles light, dark and 1984', () => {
   expect(classes()).toEqual(['dark'])
   fireEvent.click(screen.getByRole('button', { name: 'Switch to the 1984 theme' }))
   expect(classes()).toEqual(['dark', 'theme-1984'])
-  fireEvent.click(screen.getByRole('button', { name: 'Switch to the light theme' }))
+  for (const name of ['OFFDESK', 'OFFDESK dark', 'light']) fireEvent.click(screen.getByRole('button', { name: `Switch to the ${name} theme` }))
   expect(classes()).toEqual([])
 })

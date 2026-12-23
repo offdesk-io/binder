@@ -1,0 +1,325 @@
+/* The OFFDESK depth themes: lines, not boxes. <html> carries `theme-offdesk` with `light` or `dark`, so this file
+ * overrides what differs from :root and .dark. Stage colours stay Binder's. The other values are the depth mood
+ * board's grounds and lines and Tenon's OFFDESK tokens. Nothing here is layered, so it beats Tailwind's utilities.
+ * main.tsx imports it after index.css, so .theme-offdesk wins over .dark. */
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+.theme-offdesk {
+    color-scheme: light;
+    --sans-font: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+    --heading-font: var(--sans-font);
+    --mono-font: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    --orange: #e2481c;
+    --hover: #f4f2ee;
+
+    --background: #e7e5e0;
+    --foreground: #141414;
+    --card: #ffffff;
+    --card-foreground: #141414;
+    --popover: #ffffff;
+    --popover-foreground: #141414;
+    --primary: #141414;
+    --primary-foreground: #e7e5e0;
+    --secondary: var(--hover);
+    --secondary-foreground: var(--foreground);
+    --muted: var(--hover);
+    --muted-foreground: #4a4a48;
+    --accent: var(--hover);
+    --accent-foreground: var(--foreground);
+    --border: #c9c7c1;
+    --input: #c9c7c1;
+    --ring: var(--orange);
+    --focus-accent: var(--orange);
+    --destructive: #c02b29;
+    --accent-text: var(--foreground);
+    --selected: #ffe9e3;
+    --faint: #5f5f5c;
+
+    --success-text: #17713e;
+    --success-subtle: #e2f4e6;
+    --success-border: #328d55;
+    --warning-text: #845200;
+    --warning-subtle: #faecdc;
+    --warning-border: #a56a11;
+    --error-text: #c02b29;
+    --error-subtle: #ffe9e6;
+    --error-border: #d13a35;
+    --info-text: #1a55c6;
+    --info-subtle: #e6efff;
+    --info-border: #3070ec;
+    --running-text: #9b3f00;
+    --running-subtle: #ffe9e0;
+    --running-border: #c35100;
+    --due-over: #9a1417;
+    --due-soon: #734700;
+    --tag-1: #826900;
+    --tag-2: #2440a8;
+    --tag-3: #be3100;
+    --tag-4: #006792;
+    --tag-5: #6d3fc8;
+    --tag-6: #a80075;
+    --tag-7: #006e64;
+    --tag-8: #676202;
+    --tag-9: #7d5626;
+    --tag-10: #b4326b;
+
+    --sidebar: var(--background);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+}
+
+.theme-offdesk.dark {
+    color-scheme: dark;
+    --hover: #242423;
+    --background: #141414;
+    --foreground: #e7e5e0;
+    --card: #1c1c1b;
+    --card-foreground: #e7e5e0;
+    --popover: #1c1c1b;
+    --popover-foreground: #e7e5e0;
+    --primary: #e7e5e0;
+    --primary-foreground: #141414;
+    --muted-foreground: #9a9a96;
+    --border: #3a3a38;
+    --input: #3a3a38;
+    --destructive: #ff887c;
+    --selected: #420a00;
+    --faint: #868682;
+
+    --success-text: #67b680;
+    --success-subtle: #042913;
+    --success-border: #53a970;
+    --warning-text: #e2b480;
+    --warning-subtle: #321c00;
+    --warning-border: #cd9551;
+    --error-text: #ff887c;
+    --error-subtle: #440607;
+    --error-border: #ef5c53;
+    --info-text: #6c9fff;
+    --info-subtle: #051d4e;
+    --info-border: #548fff;
+    --running-text: #fc8e59;
+    --running-subtle: #3c1300;
+    --running-border: #f27b3e;
+    --due-over: #ff887c;
+    --due-soon: #e2b480;
+    --tag-1: #f2c500;
+    --tag-2: #8cacff;
+    --tag-3: #ff8a6b;
+    --tag-4: #1a9bd7;
+    --tag-5: #9c75ff;
+    --tag-6: #e94ead;
+    --tag-7: #2e998c;
+    --tag-8: #8f8a32;
+    --tag-9: #ae8250;
+    --tag-10: #ec6f9f;
+}
+
+/* Type: headings at 600, and the wide cut on the page title only. */
+.theme-offdesk :is(h1, h2, h3, h4, .font-heading, [data-slot="item-card-title"], [data-slot="dialog-title"],
+  [data-slot="sheet-title"]) {
+    font-weight: 600;
+}
+.theme-offdesk main h1 { font-stretch: 112%; }
+
+/* Small printed labels. `data-mono` puts any other label in the same type. Never for sentences or names. */
+.theme-offdesk :is([data-mono], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
+  [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span, [data-slot="column-add"],
+  [data-slot="segmented-control"] > button, [data-slot="tabs-trigger"]) {
+    font-family: var(--mono-font);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+.theme-offdesk :is([data-mono], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
+  [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span, [data-slot="column-add"]) {
+    color: var(--muted-foreground);
+}
+
+/* No shadows. Rings are box-shadows of their own and are left to the rules below. */
+.theme-offdesk * { --tw-shadow: 0 0 #0000; }
+
+/* Surfaces: a panel with a 1px line edge. */
+.theme-offdesk :is([data-slot="card"], [data-slot="item-card"], [data-slot="panel"], [data-slot="stat"],
+  [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"],
+  [data-slot="select-content"], [data-slot="dialog-content"], [data-slot="sheet-content"]) {
+    box-shadow: 0 0 0 1px var(--border);
+}
+.theme-offdesk [data-slot="dialog-footer"] { background-color: transparent; }
+
+/* Cards. */
+.theme-offdesk [data-slot="item-card"] { padding: 14px; }
+.theme-offdesk [data-slot="item-card"].cursor-pointer:hover { box-shadow: 0 0 0 1px var(--muted-foreground); }
+.theme-offdesk [data-slot="item-card-summary"] { font-size: 13.5px; }
+.theme-offdesk [data-slot="item-card-title"],
+.theme-offdesk [data-slot="item-card-footer"] { font-size: 15px; }
+.theme-offdesk [data-slot="item-card"] [data-slot="avatar"] {
+    background-color: var(--background);
+    border: 1px solid var(--border);
+}
+
+/* Tables: rows and hairlines, no box and no bands. */
+.theme-offdesk [data-slot="table-row"] { background-color: transparent; }
+.theme-offdesk [data-slot="table-body"] [data-slot="table-row"]:hover:not(:has(th)) { background-color: var(--hover); }
+.theme-offdesk [data-slot="table-body"] [data-slot="table-row"]:last-child { border-bottom-width: 1px; }
+
+/* Buttons: primary is solid; secondary is a line with no fill. */
+.theme-offdesk [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]) {
+    background-color: transparent;
+    border-color: var(--border);
+}
+.theme-offdesk [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]):hover {
+    background-color: var(--hover);
+}
+
+/* Fields: panel fill, a 1px line, square. */
+.theme-offdesk :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
+  [data-slot="command-input"], [data-slot="input-group"], [data-slot="form-field-control"],
+  [data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button, [data-slot="checkbox"]) {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 0;
+}
+.theme-offdesk [data-slot="checkbox"]:is([data-checked], [data-indeterminate]) {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+.theme-offdesk [data-slot="input-group"] [data-slot="input-group-control"] { background-color: transparent; border: 0; }
+.theme-offdesk :is([data-slot][aria-invalid="true"], [data-slot="step-slider-pick"] select[aria-invalid="true"],
+  [data-slot="input-group"]:has([aria-invalid="true"])) {
+    border-color: var(--destructive);
+}
+
+/* Tabs and segmented controls: the selected option fills its whole cell, the rest have no fill. */
+.theme-offdesk :is([data-slot="segmented-control"], [data-slot="tabs-list"]:not([data-variant="line"])) {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    padding: 0;
+}
+.theme-offdesk :is([data-slot="segmented-control"] > button, [data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"]) {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    padding-inline: 12px;
+    background-color: transparent;
+    color: var(--foreground);
+}
+.theme-offdesk :is([data-slot="segmented-control"] > button[data-state="checked"],
+  [data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"][data-active]) {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+}
+
+/* The header's current view is marked in orange. */
+.theme-offdesk [data-slot="app-header"] nav a::after { bottom: -4px; background-color: var(--orange); }
+
+/* The board: no column boxes. A hairline above and below the set and one between columns. The side padding keeps a
+ * card's edge and focus outline from being cut by the sideways scroll. */
+.theme-offdesk [data-slot="board"] {
+    gap: 0;
+    padding: 0 4px;
+    scroll-padding-inline: 4px;
+    border-block: 1px solid var(--border);
+}
+.theme-offdesk [data-slot="board-column"] {
+    background-color: transparent;
+    border: 0;
+    border-inline-start: 1px solid var(--border) !important;
+    padding: 16px 12px;
+}
+.theme-offdesk [data-slot="board-column"]:first-of-type {
+    border-inline-start: 0 !important;
+    padding-inline-start: 0;
+}
+.theme-offdesk [data-slot="board-column"]:last-of-type { padding-inline-end: 0; }
+.theme-offdesk [data-slot="board-column"][data-folded] { width: 56px; padding-inline: 8px; }
+.theme-offdesk [data-slot="board-column"][data-folded]:first-of-type { padding-inline-start: 0; }
+
+/* Head: the title, then a mono row with the count and the total. */
+/* The fold button sits in the title's corner, so the row under it runs the column's full width. */
+.theme-offdesk [data-slot="board-column-head"] { position: relative; padding: 0 0 16px; }
+.theme-offdesk [data-slot="board-column-head"] > [data-slot="board-fold"] { position: absolute; top: 0; right: 0; }
+.theme-offdesk [data-slot="board-column-head"] > div { flex-wrap: wrap; justify-content: space-between; row-gap: 4px; }
+.theme-offdesk [data-slot="board-column-head"] h2,
+.theme-offdesk [data-slot="board-column-head"] h3 { flex-basis: 100%; font-size: 15px; line-height: 24px; }
+.theme-offdesk [data-slot="board-column-head"] > div > span {
+    background: none;
+    padding: 0;
+    line-height: 1.3;
+}
+.theme-offdesk [data-slot="board-column"][data-folded] [data-slot="board-column-body"] > span {
+    font-family: var(--mono-font);
+}
+
+/* Status: a dot before the title, or a rule on top of the column. <html data-marker> picks one, never both. */
+.theme-offdesk:not([data-marker="rule"]) [data-slot="board-column"]:not([data-folded]) [data-slot="board-column-head"] :is(h2, h3)::before,
+.theme-offdesk:not([data-marker="rule"]) [data-slot="board-column"][data-folded] :is(h2, h3)::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-inline-end: 8px;
+    border-radius: 50%;
+    background-color: var(--column-colour, var(--faint));
+}
+.theme-offdesk[data-marker="rule"] [data-slot="board-column"] {
+    margin-top: -1px;
+    border-top: 3px solid var(--column-colour, var(--faint)) !important;
+}
+
+/* Body: the cards sit straight in the column. A column being dropped on is filled and outlined. */
+.theme-offdesk [data-slot="board-column"]:not([data-folded]) [data-slot="board-column-body"] { margin: 0; padding: 0; }
+.theme-offdesk [data-slot="board-column"][data-drop="accept"] [data-slot="board-column-body"] {
+    background-color: var(--hover);
+    box-shadow: none;
+    outline: 2px dashed var(--orange);
+    outline-offset: 2px;
+}
+.theme-offdesk [data-slot="board-empty"] { border: 0; justify-content: flex-start; }
+
+/* "Add organisation": a line of text under a hairline. */
+.theme-offdesk [data-slot="board-column-footer"] { margin-top: 24px; padding: 12px 0 0; border-color: var(--border); }
+.theme-offdesk [data-slot="column-add"] { height: auto; padding: 2px 0; border: 0; background: none; }
+.theme-offdesk [data-slot="column-add"]:hover { color: var(--foreground); }
+
+/* Focus: a 2px orange outline, in place of the see-through glow. */
+.theme-offdesk :focus-visible {
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-shadow: 0 0 #0000;
+    outline: 2px solid var(--orange);
+    outline-offset: 2px;
+}
+/* Flush against a neighbour or a clipping edge, so the outline is drawn inside. */
+.theme-offdesk :is([role^="menuitem"], [role="option"], [data-org-stage], [data-slot="segmented-control"] > button,
+  [data-slot="tabs-trigger"], nav a):focus-visible {
+    outline-offset: -2px;
+}
+/* A panel that takes focus only so keys reach it. */
+.theme-offdesk :is(main, [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"], [data-slot="select-content"]):focus-visible {
+    outline: none;
+}
+/* A stretched link draws its own outline round the whole row, on ::after. */
+.theme-offdesk [class*="focus-visible:after:outline-2"]:focus-visible { outline: none; }
+.theme-offdesk [class*="focus-visible:after:outline-2"]:focus-visible::after { outline-color: var(--orange); }
+/* Fields: the outline sits against the line. */
+.theme-offdesk :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
+  [data-slot="command-input"], [data-slot="form-field-control"], [data-slot="step-slider-pick"] select,
+  [data-slot="dropdown"] > button):focus-visible {
+    outline-offset: 0;
+}
+.theme-offdesk [data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible) {
+    outline: 2px solid var(--orange);
+    outline-offset: 0;
+}
+.theme-offdesk [data-slot="input-group-control"]:focus-visible { outline: none; }
+/* A card picked up from the keyboard. */
+.theme-offdesk [data-slot="board-item"][data-held] { outline: 2px solid var(--foreground); outline-offset: 2px; }

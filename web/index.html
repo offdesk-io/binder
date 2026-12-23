@@ -12,14 +12,19 @@
     <title>Binder</title>
     <script>
       // Sets the theme before the first paint, so a dark page does not flash light. Same key and default as
-      // ThemeProvider (src/components/theme-provider.tsx): "dark", "light", "1984", or "system", which follows the OS.
-      // 1984 sets `dark` and `theme-1984`. ?theme=1984|light|dark in the address wins (temporary).
+      // ThemeProvider (src/components/theme-provider.tsx): "dark", "light", "1984", "offdesk",
+      // "offdesk-dark", or "system", which follows the OS.
+      // 1984 sets `dark` and `theme-1984`; the OFFDESK themes set `theme-offdesk` with `light` or `dark`.
+      // ?theme=1984|light|dark|offdesk|offdesk-dark in the address wins (temporary).
       try {
         var t = new URLSearchParams(location.search).get('theme')
-        if (t === '1984' || t === 'dark' || t === 'light') {
+        if (['1984', 'dark', 'light', 'offdesk', 'offdesk-dark'].indexOf(t) >= 0) {
           try { localStorage.setItem('binder-theme', t) } catch (e) {}
         } else t = localStorage.getItem('binder-theme')
         if (t === '1984') { document.documentElement.classList.add('theme-1984'); t = 'dark' }
+        if (t === 'offdesk' || t === 'offdesk-dark') {
+          document.documentElement.classList.add('theme-offdesk'); t = t === 'offdesk' ? 'light' : 'dark'
+        }
         if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         document.documentElement.classList.add(t)
       } catch (e) {

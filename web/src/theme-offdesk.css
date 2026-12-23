@@ -5,6 +5,7 @@
 @import "@fontsource-variable/archivo/wdth.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
 
 .theme-offdesk {
     color-scheme: light;
@@ -392,17 +393,28 @@
     font-weight: 400;
     color: var(--muted-foreground);
 }
-/* Today is a rule across the top of its day and an orange number. The rule is a shadow, so nothing moves for it.
- * A day under a dragged step keeps the calendar's own fill. */
+/* Today is an orange rule across the top of its day, its number heavier. The rule is a shadow, so nothing moves for
+ * it. A day under a dragged step keeps the calendar's own fill. */
 .theme-offdesk [data-slot="calendar-day"][data-today] { box-shadow: inset 0 2px 0 var(--orange); }
 .theme-offdesk [data-slot="calendar-day"][data-today]:not([data-drop]) { background-color: var(--card); }
-.theme-offdesk [data-slot="calendar-day"][data-today] > time { font-weight: 500; color: var(--orange); }
+.theme-offdesk [data-slot="calendar-day"][data-today] > time { font-weight: 600; color: var(--foreground); }
 
-.theme-offdesk [data-month-label] { margin: 0 0 2px; line-height: 14px; color: var(--muted-foreground); }
-/* The label takes its room from the grid, which fills what is left. */
-@media (min-width: 1200px) {
-    .theme-offdesk [data-slot="calendar-grid"] { display: flex; flex-direction: column; }
-    .theme-offdesk [data-slot="calendar-grid"] > [data-slot="calendar"] { flex: 1 1 0; height: auto; }
+/* The calendar's bar is one row over one hairline: the month's steps and name, then everything that narrows what is
+ * shown. The name keeps the room of the longest, so nothing after it moves from month to month. */
+.theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar"] { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.theme-offdesk [data-month-name] { margin: 0; min-width: 9rem; font-size: 1rem; line-height: 24px; white-space: nowrap; }
+@media (min-width: 768px) {
+    /* The right side is one group, so it wraps whole. The filter box gives up its width first. */
+    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] {
+        display: flex;
+        flex: 1 1 0;
+        min-width: min-content;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] > div:has(> input) { flex: 1 1 0; min-width: 8rem; }
+    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] > [data-page-add] { margin-left: 0; }
 }
 
 /* Previous, Today and next are one control, drawn as the view switch beside it is. Nothing in it is ever chosen. */
@@ -423,19 +435,16 @@
 .theme-offdesk [data-slot="undated"] > ul { gap: 0; margin-top: -8px; }
 .theme-offdesk [data-slot="undated"] > ul > li { padding-block: 8px; }
 .theme-offdesk [data-slot="undated"] > ul > li + li { border-top: 1px solid var(--border); }
-/* Beside the month, it starts level with the grid, under the month's label and name. */
+/* One line between the month and the steps beside it. */
 @media (min-width: 768px) {
-    .theme-offdesk [data-slot="calendar-body"][data-aside] > [data-slot="undated"] {
-        margin-top: 48px;
-        border-left: 1px solid var(--border);
-    }
+    .theme-offdesk [data-slot="calendar-body"][data-aside] > [data-slot="undated"] { align-self: stretch; border-left: 1px solid var(--border); }
 }
 /* On a phone the days are a panel too, with one line between them and the side panel under them. */
 @media (max-width: 767px) {
     .theme-offdesk [data-slot="calendar-body"] > div { padding: 16px; background-color: var(--card); }
     .theme-offdesk [data-slot="calendar-body"][data-aside] > [data-slot="undated"] { border-top: 1px solid var(--border); }
-    .theme-offdesk [data-day-head][data-today] { color: var(--orange); }
-    .theme-offdesk [data-month-label] + h2 { margin-top: -14px; }
+    .theme-offdesk [data-day-head][data-today] { position: relative; font-weight: 600; color: var(--foreground); }
+    .theme-offdesk [data-day-head][data-today]::before { content: ""; position: absolute; inset: -8px 0 auto; height: 2px; background-color: var(--orange); }
 }
 
 /* The stage is a dot before its name, in place of a coloured left bar. */

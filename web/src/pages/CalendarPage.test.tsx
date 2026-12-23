@@ -506,9 +506,9 @@ test('the wheel over the month grid steps the month, once per burst, and leaves 
 })
 
 test.each([
-  ['light', 'Next steps with no date (1)', false],
-  ['offdesk', 'Next steps / no date (1)', true],
-])('the %s theme words the side list and the month its own way', async (theme, title, labelled) => {
+  ['light', 'Next steps with no date (1)', ['All', 'Next steps', 'Logged', 'Previous month', 'Today', 'Next month']],
+  ['offdesk', 'Next steps / no date (1)', ['Previous month', 'Today', 'Next month', 'All', 'Next steps', 'Logged']],
+])('the %s theme words the side list and orders the bar its own way', async (theme, title, order) => {
   localStorage.setItem('binder-theme', theme)
   stubFetch({
     'GET /api/orgs': () => [],
@@ -516,6 +516,10 @@ test.each([
   })
   renderApp(<CalendarPage />, '/calendar')
   expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
-  expect(screen.queryByText('Calendar / 12') !== null).toBe(labelled)
+  const names = [...screen.getByRole('group', { name: 'Month' }).parentElement!.closest('[data-slot=filterbar]')!
+    .querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent!)
+  expect(names.filter((n) => order.includes(n))).toEqual(order)
+  expect(screen.getAllByRole('heading', { name: 'December 2026' })).toHaveLength(1)
+  expect(screen.getByRole('table', { name: 'December 2026' })).toBeInTheDocument()
   localStorage.removeItem('binder-theme')
 })

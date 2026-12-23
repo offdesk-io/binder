@@ -58,6 +58,8 @@ interface CalendarViewProps<T> extends Omit<React.HTMLAttributes<HTMLDivElement>
   getTitle?: (item: T) => string
   /** The months to draw, as `YYYY-MM`. Unset: every month from the first item's to the last's, or this month. */
   months?: string[]
+  /** The id of a heading elsewhere that names the one month shown. The month then draws no heading of its own. */
+  labelledBy?: string
   /** Today as `YYYY-MM-DD`. Defaults to the clock. */
   today?: string
   /** The most items a day draws. A day with more draws that many and a button that opens its whole list in place and
@@ -142,7 +144,7 @@ function stepDay(days: string[], from: string, key: string): string | null {
 const holdStands = (hold: CalendarHold, day: string | null | undefined) => !hold.settled || day === hold.was
 
 function CalendarView<T>({
-  items, getKey, getDate, getTime, renderItem, getTitle, months, today, maxPerDay, onMoveItem, fill, className, ...rest
+  items, getKey, getDate, getTime, renderItem, getTitle, months, labelledBy, today, maxPerDay, onMoveItem, fill, className, ...rest
 }: CalendarViewProps<T>) {
   const base = React.useId()
   const hintId = `${base}-hint`
@@ -421,7 +423,7 @@ function CalendarView<T>({
     <div data-slot="calendar" className={cn('flex min-w-0 flex-col gap-8', big, className)} {...rest}>
       {shown.map((ym) => {
         const [y, m] = ym.split('-').map(Number)
-        const titleId = `${base}-${ym}`
+        const titleId = labelledBy ?? `${base}-${ym}`
         return (
           <section
             key={ym}
@@ -430,12 +432,14 @@ function CalendarView<T>({
             aria-labelledby={titleId}
             className={cn('min-w-0', fill && 'min-[1200px]:flex min-[1200px]:flex-col', big)}
           >
-            <h2
-              id={titleId}
-              className="m-0 mb-2 font-heading text-base font-medium text-foreground"
-            >
-              {MONTHS[m - 1]} {y}
-            </h2>
+            {!labelledBy && (
+              <h2
+                id={titleId}
+                className="m-0 mb-2 font-heading text-base font-medium text-foreground"
+              >
+                {MONTHS[m - 1]} {y}
+              </h2>
+            )}
             {/* Fixed layout, so seven equal columns whatever is in them. The rules are each cell's right and bottom
                 edge, with the table's own top and left, which keeps every line 1px where cells meet. */}
             <table

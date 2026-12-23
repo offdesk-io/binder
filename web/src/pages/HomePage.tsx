@@ -108,14 +108,14 @@ export function HomePage() {
   const hasMessages = !!messages.error || msgs.length > 0
   const figures = orgs.data && attention.data ? headline(orgs.data, meta.open_lead_statuses, overdue, attention.data.length) : undefined
   return (
-    <div className="flex flex-col gap-4">
+    <div data-sheet="" data-sheet-stack="" className="flex flex-col gap-4">
       <h1 className="sr-only">Home</h1>
       {orgs.error ? (
         <Alert variant="destructive"><AlertDescription>{orgs.error.message}</AlertDescription></Alert>
       ) : !figures ? (
         <Loading />
       ) : (
-        <section className="grid gap-3 sm:grid-cols-3" data-testid="figures" aria-label="Figures">
+        <section data-sheet-row="" className="grid gap-3 sm:grid-cols-3" data-testid="figures" aria-label="Figures">
           <Stat eyebrow="Open pipeline" value={money(figures.pipeline)} caption={`${figures.openLeads} open leads`} />
           <Stat
             eyebrow="Needs attention"
@@ -126,7 +126,7 @@ export function HomePage() {
         </section>
       )}
       <Trends trends={trends} period={period} onPeriod={choosePeriod} />
-      <div className={cn('grid items-start gap-3', hasMessages ? 'md:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3')}>
+      <div data-sheet-row="" className={cn('grid items-start gap-3', hasMessages ? 'md:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3')}>
         <Panel>
           <PanelHeader>
             <PanelTitle>Recent activity</PanelTitle>

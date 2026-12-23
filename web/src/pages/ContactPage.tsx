@@ -131,8 +131,8 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
         {notice && <Alert variant="destructive"><AlertDescription>{notice}</AlertDescription></Alert>}
       </header>
 
-      <div className={SPLIT}>
-        <div className={MAIN_COL}>
+      <div data-sheet="" data-sheet-row="" className={SPLIT}>
+        <div data-sheet-stack="" className={MAIN_COL}>
           {suggestions.error ? (
             <Alert variant="destructive"><AlertDescription>{suggestions.error.message}</AlertDescription></Alert>
           ) : messages && messages.length > 0 && (
@@ -204,7 +204,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
           </Panel>
           <ResearchSection subject={{ kind: 'contact', id: c.id }} orgId={c.org_id} people={people} />
         </div>
-        <div className={SIDE_COL}>
+        <div data-sheet-stack="" className={SIDE_COL}>
           <Panel>
             <PanelHeader>
               <PanelTitle>Details</PanelTitle>

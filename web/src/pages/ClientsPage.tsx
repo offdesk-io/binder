@@ -103,7 +103,7 @@ export function ClientsPage() {
       ) : rows.length === 0 ? (
         <EmptyNote>Nothing matches these filters.</EmptyNote>
       ) : phone ? (
-        <div className="flex flex-col gap-3">{rows.map((o) => <OrgCard key={o.id} org={o} onOpen={(x) => drawer.open(x.slug)} />)}</div>
+        <div data-sheet="" data-sheet-stack="" className="flex flex-col gap-3">{rows.map((o) => <OrgCard key={o.id} org={o} onOpen={(x) => drawer.open(x.slug)} />)}</div>
       ) : (
         <Table>
           <TableCaption className="sr-only">{rows.length === 1 ? '1 client' : `${rows.length} clients`}</TableCaption>

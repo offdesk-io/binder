@@ -64,7 +64,7 @@ export function PeopleView({ find, owner = '', orgs, orgsError }: { find: string
   }
   if (phone) {
     return (
-      <div className="flex flex-col gap-3">
+      <div data-sheet="" data-sheet-stack="" className="flex flex-col gap-3">
         {rows.map((p) => (
           <ItemCard
             key={p.id}

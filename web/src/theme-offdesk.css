@@ -347,9 +347,51 @@
 /* A card picked up from the keyboard. */
 .theme-offdesk [data-slot="board-item"][data-held] { outline: 2px solid var(--foreground); outline-offset: 2px; }
 
-/* An open organisation: its panels stand 1px apart, so two neighbours' edges are one line. A shorter column just
- * ends. */
-.theme-offdesk :is([data-slot="org-split"], [data-slot="org-split"] > div) { gap: 1px; }
+/* One continuous panel in place of cards on the ground. `data-sheet` is the panel, `data-sheet-row` sets cells side by
+ * side (or stacked, when they wrap) with a hairline between them, and `data-sheet-stack` puts one under another with a
+ * hairline between them. Nothing inside has an edge, shadow or ground of its own. */
+.theme-offdesk [data-sheet] { background-color: var(--card); box-shadow: 0 0 0 1px var(--border); }
+.theme-offdesk [data-sheet] :is([data-slot="panel"], [data-slot="stat"]) { box-shadow: none; }
+.theme-offdesk [data-sheet-row] { gap: 1px; align-items: stretch; background-color: var(--border); }
+.theme-offdesk [data-sheet-row] > * { background-color: var(--card); }
+/* A column with nothing in it gives its room to the others. */
+.theme-offdesk [data-sheet-row] > :empty { display: none; }
+.theme-offdesk [data-sheet-row]:has(> :empty) > * { grid-column: 1 / -1; }
+.theme-offdesk [data-sheet-stack] { gap: 0; }
+.theme-offdesk [data-sheet-stack] > :not(h1) ~ :not(h1, [data-slot="segmented-control"]) { border-top: 1px solid var(--border); }
+.theme-offdesk [data-sheet-stack] > [data-slot="segmented-control"] { margin: 12px 16px; }
+.theme-offdesk [data-sheet] [data-slot="empty-note"] { border: 0; padding-inline: 4px; }
+
+/* A card inside the panel is a row of it, or a cell. */
+.theme-offdesk [data-sheet] [data-slot="item-card"],
+.theme-offdesk [data-sheet] [data-slot="item-card"]:hover { box-shadow: none; }
+.theme-offdesk [data-sheet] [data-slot="item-card"] { background-color: transparent; padding: 16px; }
+.theme-offdesk [data-sheet] [data-slot="item-card"].cursor-pointer:hover { box-shadow: none; background-color: var(--hover); }
+.theme-offdesk [data-sheet] [data-slot="panel-content"] > [data-slot="item-card"] { margin-inline: -16px; padding-block: 12px; }
+.theme-offdesk [data-sheet] [data-slot="panel-content"] > [data-slot="item-card"] ~ [data-slot="item-card"] {
+    border-top: 1px solid var(--border);
+}
+
+/* The calendar's side panel joins the month: its edge lies on the month's own line. */
+.theme-offdesk [data-slot="calendar-body"][data-aside] { gap: 0; }
+.theme-offdesk [data-slot="undated"] {
+    position: relative;
+    padding: 16px;
+    background-color: var(--card);
+    box-shadow: 0 0 0 1px var(--border);
+}
+/* Beside the month, it starts level with the grid, under the month's name. */
+@media (min-width: 768px) {
+    .theme-offdesk [data-slot="calendar-body"][data-aside] > [data-slot="undated"] { margin-top: 32px; }
+}
+/* On a phone the days are a panel too, with one line between them and the side panel under them. */
+@media (max-width: 767px) {
+    .theme-offdesk [data-slot="calendar-body"][data-aside] > div {
+        padding: 16px;
+        background-color: var(--card);
+        box-shadow: 0 0 0 1px var(--border);
+    }
+}
 
 /* The stage is a dot before its name, in place of a coloured left bar. */
 .theme-offdesk [data-slot="org-header"] { border-left: 0; padding-left: 0; }

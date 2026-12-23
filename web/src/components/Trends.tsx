@@ -23,14 +23,14 @@ export function Trends({ trends, period, onPeriod }: Props) {
   const { meta } = useSession()
   const d = trends.data
   return (
-    <section className="flex flex-col gap-3" aria-label="Trends" data-testid="trends">
+    <section data-sheet-stack="" className="flex flex-col gap-3" aria-label="Trends" data-testid="trends">
       <SegmentedControl className="max-w-full flex-wrap self-start" aria-label="Period" options={OPTIONS} value={period} onChange={onPeriod} />
       {trends.error ? (
         <Alert variant="destructive"><AlertDescription>{trends.error.message}</AlertDescription></Alert>
       ) : !d ? (
         <Loading />
       ) : (
-        <div className="grid items-start gap-3 lg:grid-cols-3">
+        <div data-sheet-row="" className="grid items-start gap-3 lg:grid-cols-3">
           <TrendChart
             title="Messages and touch points" by={d.by} buckets={d.buckets} under={d.interactions.total}
             series={[

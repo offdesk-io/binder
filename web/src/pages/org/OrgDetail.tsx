@@ -354,8 +354,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           {(notice ?? refreshError) && <Alert variant="destructive"><AlertDescription>{notice ?? `Could not refresh this page: ${refreshError}`}</AlertDescription></Alert>}
         </header>
 
-        <div data-slot="org-split" className={SPLIT}>
-          <div className={MAIN_COL}>
+        <div data-sheet="" data-sheet-row="" className={SPLIT}>
+          <div data-sheet-stack="" className={MAIN_COL}>
             {isReferrer && <PersonCard org={org} />}
             {overview}
             <IntroducedSection org={org} />
@@ -363,7 +363,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={(log) => setForm({ kind: 'past', log })} onAdd={() => setForm({ kind: 'past' })} />
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
-          <div className={SIDE_COL}>
+          <div data-sheet-stack="" className={SIDE_COL}>
             {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
             {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
           </div>

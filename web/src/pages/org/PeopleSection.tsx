@@ -1,4 +1,4 @@
-import { RiMailLine, RiPhoneLine } from '@remixicon/react'
+import { RiAddLine, RiMailLine, RiPhoneLine } from '@remixicon/react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ToneBadge } from '@/components/ui/tone-badge'
@@ -13,6 +13,7 @@ import { Star } from '../../components/Star'
 import { relationshipTone } from '../../lib/colour'
 import { channelLabel, label, languageLabel } from '../../lib/format'
 import type { Loaded } from '../../lib/useApi'
+import { useOffdesk } from '../../lib/useOffdesk'
 import { Section } from './Section'
 
 /** A person's initials from their name: the first letters of the first two words. */
@@ -20,6 +21,7 @@ const nameInitials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0
 
 export function PeopleSection({ orgId, contacts, onChanged }: { orgId: number; contacts: Loaded<Contact[]>; onChanged?: () => void }) {
   const [editing, setEditing] = useState<Contact | 'new'>()
+  const offdesk = useOffdesk()
   const done = () => {
     setEditing(undefined)
     contacts.reload()
@@ -30,7 +32,7 @@ export function PeopleSection({ orgId, contacts, onChanged }: { orgId: number; c
       <Section
         id="people"
         title="People"
-        action={<Button size="sm" variant="secondary" onClick={() => setEditing('new')}>Add person</Button>}
+        action={<Button size="sm" variant="secondary" onClick={() => setEditing('new')}>{offdesk && <RiAddLine data-icon="inline-start" />}Add person</Button>}
       >
         {contacts.error ? (
           <Alert variant="destructive"><AlertDescription>{contacts.error.message}</AlertDescription></Alert>

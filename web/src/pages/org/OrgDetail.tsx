@@ -13,7 +13,6 @@ import { ApiError } from '../../api/client'
 import { api } from '../../api/endpoints'
 import type { Kind, Org, OrgPatch, Step, TimelineInteraction } from '../../api/types'
 import { useSession } from '../../app/session'
-import { useTheme } from '@/components/theme-provider'
 import { OrgForm } from '../../components/OrgForm'
 import { StepModal, type StepKind } from '../../components/StepModal'
 import { ResearchSection, type Subject } from '../../components/ResearchSection'
@@ -27,6 +26,7 @@ import { saveErrorText } from '../../lib/forms'
 import { CAPTION, CLUSTER, MAIN_COL, PAGE_TITLE, SIDE_COL, SPLIT, STACK, TOOLBAR } from '../../lib/classes'
 import { useApi } from '../../lib/useApi'
 import { useIsPhone } from '../../lib/useIsPhone'
+import { useOffdesk } from '../../lib/useOffdesk'
 import { IntroducedSection } from './IntroducedSection'
 import { PeopleSection } from './PeopleSection'
 import { PersonCard } from './PersonCard'
@@ -86,7 +86,7 @@ interface Props {
 /** One organisation: its header and sections, drawn for its own page or for the drawer. */
 export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChanged, onDeleted }: Props) {
   const phone = useIsPhone()
-  const { theme } = useTheme()
+  const offdesk = useOffdesk()
   const toolsSlot = useSheetTools()
   const navigate = useNavigate()
   const { meta } = useSession()
@@ -261,7 +261,6 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
   // The OFFDESK themes put People in the main column and Timeline beside it. The markup moves, so Tab and a screen
   // reader follow what is seen.
-  const swapped = theme === 'offdesk' || theme === 'offdesk-dark'
   const people = !isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />
   const history = <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={(log) => setForm({ kind: 'past', log })} onAdd={() => setForm({ kind: 'past' })} />
 
@@ -368,11 +367,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
             {overview}
             <IntroducedSection org={org} />
             {nextSteps}
-            {swapped ? people : history}
+            {offdesk ? people : history}
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
           <div data-sheet-stack="" className={SIDE_COL}>
-            {swapped ? history : people}
+            {offdesk ? history : people}
             {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
           </div>
         </div>

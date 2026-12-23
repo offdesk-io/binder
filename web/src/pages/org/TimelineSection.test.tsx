@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import type { TimelineItem } from '../../api/types'
 import type { Loaded } from '../../lib/useApi'
-import { renderApp } from '../../test/render'
+import { interaction } from '../../test/fixtures'
+import { appTree, renderApp } from '../../test/render'
 import { TimelineSection } from './TimelineSection'
 
 const entries: TimelineItem[] = Array.from({ length: 7 }, (_, n) => ({
@@ -68,4 +69,51 @@ test('a logged entry and its Edit button say how it happened, a blank one only i
   expect(screen.getByText('Video call')).toBeInTheDocument()
   expect(screen.getByText('Call')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Edit Video call on 10 Nov 2026' })).toBeInTheDocument()
+})
+
+/** Notes with ids 1 to `n`, in the order drawn. */
+const note = (id: number, summary = `Note ${id}`): TimelineItem =>
+  ({ ...interaction({ id, summary }), kind: 'interaction', at: '2026-11-10T12:00:00+00:00', by_email: 'ana@example.com' })
+const notes = (n: number) => Array.from({ length: n }, (_, i) => note(i + 1))
+
+function offdesk(data: TimelineItem[], path = '/') {
+  localStorage.setItem('binder-theme', 'offdesk')
+  return renderApp(<TimelineSection items={{ ...loaded, data }} contacts={[]} onEdit={() => {}} />, path)
+}
+
+afterEach(() => localStorage.removeItem('binder-theme'))
+
+test('in the OFFDESK themes the timeline shows 8 entries until asked for the rest', async () => {
+  const user = userEvent.setup()
+  offdesk(notes(9))
+  expect(screen.getAllByRole('listitem')).toHaveLength(8)
+  const button = screen.getByRole('button', { name: 'Show all' })
+  await user.click(button)
+  expect(screen.getAllByRole('listitem')).toHaveLength(9)
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+  expect(button).toHaveFocus()
+  await user.click(screen.getByRole('button', { name: 'Show less' }))
+  expect(screen.getAllByRole('listitem')).toHaveLength(8)
+})
+
+test('8 entries need no Show all', () => {
+  offdesk(notes(8))
+  expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
+})
+
+test('a link to a hidden entry opens the list and scrolls to it', async () => {
+  const scrolled: string[] = []
+  Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.id) }
+  offdesk(notes(12), '/o/acme#i-11')
+  await waitFor(() => expect(scrolled).toContain('i-11'))
+  expect(screen.getAllByRole('listitem')).toHaveLength(12)
+  delete (Element.prototype as Partial<Element>).scrollIntoView
+})
+
+test('an entry added or edited beyond the eighth is shown', () => {
+  const data = notes(9)
+  const view = offdesk(data)
+  const edited = data.map((i) => (i.id === 9 ? note(9, 'Changed') : i))
+  view.rerender(appTree(<TimelineSection items={{ ...loaded, data: edited }} contacts={[]} onEdit={() => {}} />))
+  expect(screen.getByText(/Changed/)).toBeInTheDocument()
 })

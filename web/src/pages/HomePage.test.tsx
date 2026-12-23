@@ -55,6 +55,7 @@ test('the activity feed names who did it, in full when they are on the team and 
 })
 
 test('a long Recent activity offers Show all, which keeps focus and switches back', async () => {
+  localStorage.setItem('binder-theme', 'offdesk')
   const user = userEvent.setup()
   stubFetch({
     ...NO_TRENDS,
@@ -64,17 +65,19 @@ test('a long Recent activity offers Show all, which keeps focus and switches bac
   })
   renderApp(<HomePage />)
   const button = await screen.findByRole('button', { name: 'Show all' })
-  const list = button.previousElementSibling
+  const list = button.previousElementSibling!
+  expect(within(list as HTMLElement).getAllByRole('listitem')).toHaveLength(10)
   expect(button).toHaveAttribute('aria-expanded', 'false')
-  expect(list).toHaveAttribute('data-short')
   await user.click(button)
   expect(button).toHaveAttribute('aria-expanded', 'true')
   expect(button).toHaveTextContent('Show less')
   expect(button).toHaveFocus()
-  expect(list).not.toHaveAttribute('data-short')
+  expect(within(list as HTMLElement).getAllByRole('listitem')).toHaveLength(11)
+  localStorage.removeItem('binder-theme')
 })
 
 test('ten rows of Recent activity need no Show all', async () => {
+  localStorage.setItem('binder-theme', 'offdesk')
   stubFetch({
     ...NO_TRENDS,
     'GET /api/orgs': () => [org()],
@@ -84,6 +87,7 @@ test('ten rows of Recent activity need no Show all', async () => {
   renderApp(<HomePage />)
   await screen.findAllByRole('link', { name: 'Bolt' })
   expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
+  localStorage.removeItem('binder-theme')
 })
 
 test('says so when nothing needs attention', async () => {

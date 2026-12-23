@@ -21,6 +21,7 @@ import { OrgDrawer } from '../components/OrgDrawer'
 import { Star } from '../components/Star'
 import { SuggestedMessage } from '../components/SuggestedMessage'
 import { Trends } from '../components/Trends'
+import { useShowAll } from '../components/ShowAll'
 import { REASON_TONE, stageColour, typeColour } from '../lib/colour'
 import { saveErrorText } from '../lib/forms'
 import { ago, money, REASON_TEXT, statusLine, typeWords } from '../lib/format'
@@ -31,7 +32,7 @@ import { LINK } from '../lib/classes'
 import { useApi } from '../lib/useApi'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 
-/** The rows a short Recent activity shows. theme-offdesk.css counts the same number. */
+/** The rows Recent activity shows before "Show all" in the OFFDESK themes. */
 const ACTIVITY_SHORT = 10
 
 function what(a: ActivityItem): string {
@@ -88,8 +89,7 @@ export function HomePage() {
   const trends = useApi(() => api.trends(reportWindowBucket(period), reportWindowStart(period)), [period], { keep: true })
   const choosePeriod = (p: ReportWindow) => { writeReportWindow(p); setPeriod(p) }
   const drawer = useOrgDrawer()
-  // For a theme that shows only the first rows of Recent activity until asked for the rest.
-  const [allActivity, setAllActivity] = useState(false)
+  const recent = useShowAll(activity.data?.length ?? 0, ACTIVITY_SHORT)
 
   /** Ticks a step done where it is listed. A tick logs it and may change the record's next step, so the figures, the
    * attention list and the activity load again; a 409 means the step changed since it was listed, and the reload shows it. */
@@ -145,8 +145,8 @@ export function HomePage() {
               <EmptyNote>Nothing has happened yet.</EmptyNote>
             ) : (
               <>
-              <Rows data-short={activity.data.length > ACTIVITY_SHORT && !allActivity ? '' : undefined}>
-                {activity.data.map((a) => (
+              <Rows>
+                {activity.data.slice(0, recent.limit).map((a) => (
                   <li key={`${a.kind}${a.id}`}>
                     <p className="m-0 text-sm">
                       <ColourDot colour={a.kind === 'status' ? stageColour(a.to_status ?? '') : typeColour(a.type ?? '')} />{' '}
@@ -158,12 +158,7 @@ export function HomePage() {
                   </li>
                 ))}
               </Rows>
-              {activity.data.length > ACTIVITY_SHORT && (
-                <button type="button" data-show-all="" data-mono="" className="hidden" aria-expanded={allActivity}
-                  onClick={() => setAllActivity(!allActivity)}>
-                  {allActivity ? 'Show less' : 'Show all'}
-                </button>
-              )}
+              {recent.line}
               </>
             )}
           </PanelContent>

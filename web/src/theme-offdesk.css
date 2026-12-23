@@ -420,8 +420,7 @@
 /* In a form box a section's label starts at the fields' edge, without the room kept for a fold's chevron. */
 .theme-offdesk [data-slot="dialog-content"] [data-slot="sheet-section-head"] > svg.invisible { display: none; }
 
-/* Recent activity starts short, with a line at its foot for the rest. The other themes show it all and no line. */
-.theme-offdesk [data-slot="rows"][data-short] > li:nth-child(n + 11) { display: none; }
+/* The line at the foot of a list cut short, for the rest of it. */
 .theme-offdesk [data-show-all] {
     display: block;
     width: 100%;

@@ -4,8 +4,8 @@ import { Badge } from '@/components/ui/badge'
 
 /* The theme's Badge in one of Binder's tones: a status colour, or one of the
  * ten chart colours as text on the neutral chip. `urgent` and `soon` are the
- * due-date tones. The status and chart colours are variables in index.css (lib/colour.ts says
- * what each one means). */
+ * due-date tones. The status and chart colours are Tenon's variables (lib/colour.ts says what
+ * each one means). */
 
 export type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'error' | 'info' | 'running' | 'urgent' | 'soon'
 export type BadgeChart = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10

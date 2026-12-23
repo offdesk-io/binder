@@ -121,11 +121,14 @@ services and never run in CI.
   `index.html` for any path not under `/api`, so `/o/<slug>` links work.
 - Build from the shadcn components in `web/src/components/ui` (Base UI
   primitives, Remix icons) before writing one, and style with Tailwind
-  utilities. The theme lives in `web/src/index.css`: every colour, font and
-  radius is a variable there, so a component reads a theme name
-  (`bg-card`, `text-muted-foreground`) and never a hex colour or a font
-  name. Stage colours are `--stage-*`, chart and tag colours `--line-*` and
-  `--tag-*`. The one exception is the wordmark's brand colours, in
+  utilities. The theme is Tenon (`@tiagopedras/tenon`), which
+  `web/src/index.css` imports: every colour, font and radius is a variable
+  there, and the look of shadcn's own parts is there too, so a component
+  reads a theme name (`bg-card`, `text-muted-foreground`) and never a hex
+  colour or a font name. Tag colours are Tenon's `--tag-*`. Binder adds the
+  stage colours, `--stage-*`, and the chart lines, `--line-*`, in
+  `index.css`, and the rules for its own parts in `theme-offdesk.css` and
+  `theme-1984.css`. The one exception is the wordmark's brand colours, in
   `web/src/app/Wordmark.tsx`, as Bench does with its own.
 - `web/src/api/types.ts` and the README's API section describe the same
   shapes. Change them together.

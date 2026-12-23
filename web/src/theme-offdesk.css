@@ -1,44 +1,32 @@
-/* The OFFDESK depth appearance: lines, not boxes. These are Binder's component rules; the variables and fonts they use
- * are in theme-offdesk.tokens.css, which main.tsx imports first. Stage colours stay Binder's. Nothing here is layered,
- * so it beats Tailwind's utilities.
+/* The OFFDESK depth appearance: lines, not boxes. These are the rules for Binder's own parts; the variables, the fonts
+ * and the rules for shadcn's parts are Tenon's, which index.css imports and main.tsx loads first. Stage colours stay
+ * Binder's. Nothing here is layered, so it beats Tailwind's utilities.
  * --card-accent, --column-colour and --stage-mark are set on their element by Binder's components, so they are not
  * tokens. */
 
-/* Type: headings at 600, and the wide cut on the page title only. */
-.theme-offdesk :is(h1, h2, h3, h4, .font-heading, [data-slot="item-card-title"], [data-slot="dialog-title"],
-  [data-slot="sheet-title"]) {
-    font-weight: 600;
-}
-.theme-offdesk main h1 { font-stretch: 112%; }
-
-/* Small printed labels. `data-mono` puts any other label in the same type. Never for sentences or names. */
-.theme-offdesk :is([data-mono], [data-day-head], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
-  [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span, [data-slot="column-add"],
-  [data-slot="calendar-table"] thead th, [data-slot="segmented-control"] > button, [data-slot="tabs-trigger"]) {
+/* Small printed labels, in the type Tenon gives a table's head. `data-mono` puts any other label in it. Never for
+ * sentences or names. */
+.theme-offdesk :is([data-day-head], [data-slot="item-card-eyebrow"], [data-slot="sheet-section-title"],
+  [data-slot="board-column-head"] > div > span, [data-slot="column-add"], [data-slot="calendar-table"] thead th,
+  [data-slot="segmented-control"] > button) {
     font-family: var(--mono-font);
     font-size: 10.5px;
     font-weight: 500;
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
-.theme-offdesk :is([data-mono], [data-day-head], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
-  [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span,
-  [data-slot="calendar-table"] thead th) {
+.theme-offdesk :is([data-day-head], [data-slot="item-card-eyebrow"], [data-slot="sheet-section-title"],
+  [data-slot="board-column-head"] > div > span, [data-slot="calendar-table"] thead th) {
     color: var(--muted-foreground);
 }
 
-/* No shadows. Rings are box-shadows of their own and are left to the rules below. */
-.theme-offdesk * { --tw-shadow: 0 0 #0000; }
-
 /* Surfaces: a panel with a 1px line edge. */
-.theme-offdesk :is([data-slot="card"], [data-slot="item-card"], [data-slot="panel"], [data-slot="stat"],
-  [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"],
-  [data-slot="select-content"], [data-slot="dialog-content"], [data-slot="sheet-content"]) {
+.theme-offdesk :is([data-slot="item-card"], [data-slot="panel"], [data-slot="stat"]) {
     box-shadow: 0 0 0 1px var(--border);
 }
-.theme-offdesk [data-slot="dialog-footer"] { background-color: transparent; }
 
 /* Cards. */
+.theme-offdesk [data-slot="item-card-title"] { font-weight: 600; }
 .theme-offdesk [data-slot="item-card"] { padding: 14px; }
 .theme-offdesk [data-slot="item-card"].cursor-pointer:hover { box-shadow: 0 0 0 1px var(--muted-foreground); }
 .theme-offdesk [data-slot="item-card-summary"] { font-size: 13.5px; }
@@ -49,37 +37,14 @@
     border: 1px solid var(--border);
 }
 
-/* Tables: rows and hairlines, no box and no bands. */
-.theme-offdesk [data-slot="table-row"] { background-color: transparent; }
-.theme-offdesk [data-slot="table-body"] [data-slot="table-row"]:hover:not(:has(th)) { background-color: var(--hover); }
-.theme-offdesk [data-slot="table-body"] [data-slot="table-row"]:last-child { border-bottom-width: 1px; }
-
-/* Buttons: primary is solid; secondary is a line with no fill. */
-.theme-offdesk [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]) {
-    background-color: transparent;
-    border-color: var(--border);
-}
-.theme-offdesk [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]):hover {
-    background-color: var(--hover);
-}
-
 /* Fields: panel fill, a 1px line darker than a panel's, square. */
-.theme-offdesk :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
-  [data-slot="command-input"], [data-slot="input-group"], [data-slot="form-field-control"],
-  [data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button, [data-slot="checkbox"]) {
+.theme-offdesk :is([data-slot="form-field-control"], [data-slot="step-slider-pick"] select,
+  [data-slot="dropdown"] > button) {
     background-color: var(--card);
     border: 1px solid var(--field-line);
     border-radius: 0;
 }
-.theme-offdesk [data-slot="checkbox"]:is([data-checked], [data-indeterminate]) {
-    background-color: var(--primary);
-    border-color: var(--primary);
-}
-.theme-offdesk [data-slot="input-group"] [data-slot="input-group-control"] { background-color: transparent; border: 0; }
-.theme-offdesk :is([data-slot][aria-invalid="true"], [data-slot="step-slider-pick"] select[aria-invalid="true"],
-  [data-slot="input-group"]:has([aria-invalid="true"])) {
-    border-color: var(--destructive);
-}
+.theme-offdesk [data-slot="step-slider-pick"] select[aria-invalid="true"] { border-color: var(--destructive); }
 
 /* A page's own "Add" is a line with no fill, so the header's "New" is the one solid button. */
 .theme-offdesk [data-slot="button"][data-page-add] {
@@ -89,13 +54,13 @@
 }
 .theme-offdesk [data-slot="button"][data-page-add]:hover { background-color: var(--hover); }
 
-/* Tabs and segmented controls: the selected option fills its whole cell, the rest have no fill. */
-.theme-offdesk :is([data-slot="segmented-control"], [data-slot="tabs-list"]:not([data-variant="line"])) {
+/* Segmented controls: the selected option fills its whole cell, the rest have no fill, as in Tenon's tabs. */
+.theme-offdesk [data-slot="segmented-control"] {
     background-color: var(--card);
     border: 1px solid var(--field-line);
     padding: 0;
 }
-.theme-offdesk :is([data-slot="segmented-control"] > button, [data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"]) {
+.theme-offdesk [data-slot="segmented-control"] > button {
     height: 100%;
     border: 0;
     border-radius: 0;
@@ -103,13 +68,13 @@
     background-color: transparent;
     color: var(--foreground);
 }
-.theme-offdesk :is([data-slot="segmented-control"] > button[data-state="checked"],
-  [data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"][data-active]) {
+.theme-offdesk [data-slot="segmented-control"] > button[data-state="checked"] {
     background-color: var(--primary);
     color: var(--primary-foreground);
 }
 
-/* A label holding a figure keeps its case: "7d", "€13k". */
+/* A label holding a figure keeps its case: "7d", "€13k". Tenon has the rule for its own labels; the ones above weigh
+ * more, so it is said again here. */
 .theme-offdesk :is([data-figure], [data-slot="board-column-head"] [data-slot="board-total"]) { text-transform: none; }
 .theme-offdesk [data-slot="board-count"][data-count-unit]::after { content: " " attr(data-count-unit); }
 /* The folded rail is narrow, so its count runs up it like its title. */
@@ -186,37 +151,16 @@
  * is drawn inside. */
 .theme-offdesk [data-slot="column-add"] { width: calc(100% + 8px); margin-inline: -4px; padding-inline: 3px; }
 
-/* Focus: a 2px orange outline, in place of the see-through glow. */
-.theme-offdesk :focus-visible {
-    --tw-ring-shadow: 0 0 #0000;
-    --tw-ring-offset-shadow: 0 0 #0000;
-    outline: 2px solid var(--orange);
-    outline-offset: 2px;
-}
-/* Flush against a neighbour or a clipping edge, so the outline is drawn inside. */
-.theme-offdesk :is([role^="menuitem"], [role="option"], [data-org-stage], [data-slot="segmented-control"] > button,
-  [data-slot="tabs-trigger"], [data-slot="column-add"], nav a):focus-visible {
+/* Focus is Tenon's 2px orange outline. Flush against a neighbour or a clipping edge, it is drawn inside. */
+.theme-offdesk :is([data-org-stage], [data-slot="segmented-control"] > button, [data-slot="column-add"],
+  nav a):focus-visible {
     outline-offset: -2px;
 }
-/* A panel that takes focus only so keys reach it. */
-.theme-offdesk :is(main, [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"],
-  [data-slot="dropdown-menu-content"], [data-slot="select-content"]):focus-visible {
-    outline: none;
-}
-/* A stretched link draws its own outline round the whole row, on ::after. */
-.theme-offdesk [class*="focus-visible:after:outline-2"]:focus-visible { outline: none; }
-.theme-offdesk [class*="focus-visible:after:outline-2"]:focus-visible::after { outline-color: var(--orange); }
 /* Fields: the outline sits against the line. */
-.theme-offdesk :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
-  [data-slot="command-input"], [data-slot="form-field-control"], [data-slot="step-slider-pick"] select,
+.theme-offdesk :is([data-slot="form-field-control"], [data-slot="step-slider-pick"] select,
   [data-slot="dropdown"] > button):focus-visible {
     outline-offset: 0;
 }
-.theme-offdesk [data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible) {
-    outline: 2px solid var(--orange);
-    outline-offset: 0;
-}
-.theme-offdesk [data-slot="input-group-control"]:focus-visible { outline: none; }
 /* A card picked up from the keyboard. */
 .theme-offdesk [data-slot="board-item"][data-held] { outline: 2px solid var(--foreground); outline-offset: 2px; }
 
@@ -353,6 +297,3 @@
     cursor: pointer;
 }
 .theme-offdesk [data-show-all]:hover { color: var(--foreground); }
-
-/* A form's foot mixes two button sizes, which leaves them a few pixels apart, so both take the field height. */
-.theme-offdesk [data-slot="dialog-footer"] [data-slot="button"] { height: 32px; }

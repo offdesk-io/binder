@@ -1,7 +1,5 @@
-import { RiAddLine } from '@remixicon/react'
 import { AccountMenu } from '@/components/AccountMenu'
 import { AppHeader } from '@/components/ui/app-header'
-import { Button } from '@/components/ui/button'
 import { useTheme, type Theme } from '@/components/theme-provider'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -78,14 +76,8 @@ export function Layout() {
         )}
         search={<SearchBox />}
         actions={
-          <>
-            <Button size="sm" onClick={() => context.open()}>
-              <RiAddLine data-icon="inline-start" />
-              New
-            </Button>
-            <AccountMenu name={embedded ? undefined : me.name} signOut={!embedded}
-              theme={theme} themes={APPEARANCES} onTheme={setTheme} />
-          </>
+          <AccountMenu name={embedded ? undefined : me.name} signOut={!embedded}
+            theme={theme} themes={APPEARANCES} onTheme={setTheme} />
         }
       />
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-24 p-4 pb-24 md:scroll-mt-16 md:pb-12 max-md:has-[[data-slot=page-bar]]:pb-40">

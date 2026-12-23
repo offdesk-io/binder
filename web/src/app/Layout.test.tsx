@@ -1,13 +1,13 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 import * as embeddedModule from '../lib/embedded'
 import { org } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { Layout } from './Layout'
-import { useNewOrg } from './newOrg'
+import { useNewOrg, type NewOrgContext } from './newOrg'
 
 function Where() {
   const l = useLocation()
@@ -154,19 +154,33 @@ test('slash does nothing while a drawer is open', async () => {
   panel.remove()
 })
 
+/** Opens the shared form and takes nothing back, as a page that lists no organisations would. */
+function Opens() {
+  const { open } = useOutletContext<NewOrgContext>()
+  return <button onClick={() => open()}>open the form</button>
+}
+
 async function addOrganisation(path: string) {
   const user = userEvent.setup()
   stubFetch({ 'POST /api/orgs': (b) => org({ name: (b as { name: string }).name, slug: 'newco' }) })
-  app(path)
-  await user.click(screen.getByRole('button', { name: 'New' }))
+  renderApp(
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Opens />} />
+        <Route path="*" element={<Where />} />
+      </Route>
+    </Routes>,
+    path,
+  )
+  await user.click(screen.getByRole('button', { name: 'open the form' }))
   await user.type(screen.getByLabelText(/^Name/), 'Newco')
   await user.click(screen.getByRole('button', { name: 'Save' }))
 }
 
 function Lists() {
   const [seen, setSeen] = useState('nothing')
-  useNewOrg((o) => setSeen(o.slug))
-  return <p>page got {seen}</p>
+  const add = useNewOrg((o) => setSeen(o.slug))
+  return <><p>page got {seen}</p><button onClick={() => add()}>Add new</button></>
 }
 
 test('a new organisation is handed to the page that registered for it, and does not leave the page', async () => {
@@ -180,7 +194,7 @@ test('a new organisation is handed to the page that registered for it, and does 
     </Routes>,
     '/leads',
   )
-  await user.click(screen.getByRole('button', { name: 'New' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   await user.type(screen.getByLabelText(/^Name/), 'Newco')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('page got newco')).toBeInTheDocument()
@@ -203,7 +217,7 @@ test('inside a frame the menu holds Appearance only', async () => {
   app()
   expect(screen.getByRole('link', { name: 'Binder, home' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Leads' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'New' })).toBeNull()
   expect(screen.queryByRole('button', { name: /^Account/ })).toBeNull()
   await openAccount('Appearance')
   expect(screen.getAllByRole('menuitemradio')).toHaveLength(6)

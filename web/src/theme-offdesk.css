@@ -46,7 +46,7 @@
 }
 .theme-offdesk [data-slot="step-slider-pick"] select[aria-invalid="true"] { border-color: var(--destructive); }
 
-/* A page's own "Add" is a line with no fill, so the header's "New" is the one solid button. */
+/* A page's own "Add" is a line with no fill. */
 .theme-offdesk [data-slot="button"][data-page-add] {
     background-color: transparent;
     border-color: var(--border);

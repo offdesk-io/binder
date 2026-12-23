@@ -31,7 +31,7 @@ const routes = {
 
 afterEach(() => localStorage.clear())
 
-/** The Pipeline inside the app shell, as the header's New needs. */
+/** The Pipeline inside the app shell, as Add new needs. */
 function inLayout(path = '/leads/list') {
   return renderApp(
     <Routes>
@@ -315,12 +315,12 @@ test('Add new saves a lead, opens it in the drawer and shows its row under Lead'
   expect(within(stage(/^Lead/)).getByRole('link', { name: 'Cobalt', hidden: true })).toBeInTheDocument()
 })
 
-test('New in the header shows the new lead under Lead, and closing the drawer focuses its row', async () => {
+test('Add new shows the new lead under Lead, and closing the drawer focuses its row', async () => {
   const user = userEvent.setup()
   stubFetch({ ...routes, ...cobaltRoutes })
   inLayout()
   await screen.findByRole('link', { name: 'Acme' })
-  await user.click(screen.getByRole('button', { name: 'New' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   await user.type(screen.getByLabelText(/^Name/), 'Cobalt')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   const drawer = await screen.findByRole('dialog', { name: 'Cobalt' })

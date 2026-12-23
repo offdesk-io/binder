@@ -36,7 +36,8 @@ export function CalendarRow({ type, time, title, text, overdue, past, onDone, do
       className={cn(
         'group/row relative flex w-full min-w-0 cursor-pointer items-center gap-1 py-0.5 text-sm font-normal whitespace-nowrap text-foreground',
         '[&>*:not([data-slot=calendar-row-open])]:flex-none',
-        past && 'text-muted-foreground',
+        // A shade darker on the grey of a day outside the month, to stay at 4.5:1 there.
+        past && 'text-muted-foreground [td[data-outside]_&]:text-[color-mix(in_oklab,var(--muted-foreground)_90%,var(--foreground))]',
         overdue && 'text-error-text',
       )}
       title={text ? `${title}: ${text}` : title}

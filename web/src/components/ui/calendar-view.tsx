@@ -19,8 +19,13 @@ import { cn } from '@/lib/utils'
  * a click on a button or checkbox inside it still reaches that control.
  * Space picks a focused item up, the arrows carry it a day or a week, Space
  * or Enter puts it down through the same `onMoveItem`, and Escape puts it
- * back, each step said in a live region. Only the days of the months shown
- * take a drop.
+ * back, each step said in a live region.
+ *
+ * With one month shown, every day drawn is a day: those of the months either
+ * side that fill its first and last weeks draw their items, take a drop and
+ * are marked when today, so the app gives items for the whole grid. With
+ * several months shown such a day is drawn bare, since it has its own cell in
+ * its own month and an item must not show, or take a drop, twice.
  *
  * A day cell carries data-day, and data-outside for a day of the months
  * either side. One lit as a drop target carries data-drop, which a page that
@@ -204,10 +209,12 @@ function CalendarView<T>({
   // The range is read from the app's own dates, so a held item carried to the edge never adds or takes away a month.
   const dates = [...new Set(realDay.values())].sort()
   const shown = months ?? (dates.length ? monthRange(dates[0].slice(0, 7), dates[dates.length - 1].slice(0, 7)) : [now.slice(0, 7)])
-  /** The days that take a drop: those of the months shown, in order. */
+  // One month: its neighbours' days in the grid are live too.
+  const whole = shown.length === 1
+  /** The days that take a drop, in order. */
   const targets = movable ? shown.flatMap((ym) => {
     const [y, m] = ym.split('-').map(Number)
-    return monthWeeks(y, m - 1).flat().filter((day) => day.slice(0, 7) === ym)
+    return monthWeeks(y, m - 1).flat().filter((day) => whole || day.slice(0, 7) === ym)
   }) : []
 
   const nameOf = (key: string) => {
@@ -329,7 +336,7 @@ function CalendarView<T>({
     if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move'
   }
 
-  // A day of the months shown. Its own day claims the drag too, so nothing above acts on it, but says no.
+  // A day that takes a drop. The item's own day claims the drag too, so nothing above acts on it, but says no.
   const dayDrop = (day: string) => ({
     onDragOver: (ev: React.DragEvent<HTMLElement>) => {
       const d = drag.current
@@ -469,8 +476,10 @@ function CalendarView<T>({
                   <tr key={week[0]} className={cn(fill && 'min-[1200px]:h-px')}>
                     {week.map((day) => {
                       const outside = day.slice(0, 7) !== ym
-                      const isToday = day === now && !outside
-                      const list = outside ? [] : byDay.get(day) ?? []
+                      // A neighbour's day among several months: its items and drop are in its own month.
+                      const bare = outside && !whole
+                      const isToday = day === now && !bare
+                      const list = bare ? [] : byDay.get(day) ?? []
                       const folds = list.length > limit
                       const open = folds && openDays.has(day)
                       const listId = `${base}-${day}`
@@ -478,7 +487,7 @@ function CalendarView<T>({
                       const drawn = folds && !open
                         ? list.filter((d, i) => i < limit || held?.key === getKey(d.item) || waiting(getKey(d.item)))
                         : list
-                      const target = movable && !outside && (over === day || (held?.to === day && held.from !== day))
+                      const target = movable && !bare && (over === day || (held?.to === day && held.from !== day))
                       return (
                         <td
                           key={day}
@@ -495,13 +504,13 @@ function CalendarView<T>({
                             'data-drop:bg-accent data-drop:outline-2 data-drop:-outline-offset-2 data-drop:outline-ring data-drop:outline-dashed',
                             fill && 'min-[1200px]:relative min-[1200px]:h-auto min-[1200px]:overflow-hidden',
                           )}
-                          {...(movable && !outside ? dayDrop(day) : {})}
+                          {...(movable && !bare ? dayDrop(day) : {})}
                         >
                           <time
                             dateTime={day}
                             className={cn(
                               'block text-sm tabular-nums',
-                              outside ? 'text-muted-foreground/60' : isToday ? 'font-bold text-foreground' : 'text-muted-foreground',
+                              isToday ? 'font-bold text-foreground' : outside ? 'text-muted-foreground/60' : 'text-muted-foreground',
                             )}
                           >
                             {Number(day.slice(8))}

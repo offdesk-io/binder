@@ -40,7 +40,7 @@ const FEED: CalendarFeed = {
   ],
 }
 
-const MONTH = 'GET /api/calendar?from=2026-12-01&to=2026-12-31'
+const MONTH = 'GET /api/calendar?from=2026-11-30&to=2027-01-03'
 const EMPTY: CalendarFeed = { today: '2026-12-03', items: [], undated: [] }
 
 function routes(more: Record<string, () => unknown> = {}) {
@@ -185,15 +185,49 @@ test('dragging a no-date step onto a day gives the step that due date, then relo
   await waitFor(() => expect(calls.filter((c) => c.key === MONTH).length).toBeGreaterThan(1))
 })
 
-test('a drop on a day of another month, or of something else, does nothing', async () => {
+test('a drop of something else does nothing', async () => {
   const calls = routes({ 'PATCH /api/steps/9': () => ({}) })
   renderApp(<CalendarPage />, '/calendar')
   const card = (await screen.findByRole('button', { name: 'Someday Co' })).closest('li')!
   const dataTransfer = transfer()
   fireEvent.dragStart(card, { dataTransfer })
-  fireEvent.drop(document.querySelector('td[data-outside]')!, { dataTransfer })
   fireEvent.drop(document.querySelector('td[data-day="2026-12-09"]')!, { dataTransfer: { ...dataTransfer, types: ['text/plain'] } })
   expect(calls.some((c) => c.key === 'PATCH /api/steps/9')).toBe(false)
+})
+
+test('a no-date step dropped on a day of the next year, outside the month, takes that date', async () => {
+  const calls = routes({ 'PATCH /api/steps/9': () => ({}) })
+  renderApp(<CalendarPage />, '/calendar')
+  const card = (await screen.findByRole('button', { name: 'Someday Co' })).closest('li')!
+  const dataTransfer = transfer()
+  fireEvent.dragStart(card, { dataTransfer })
+  const cell = document.querySelector('td[data-day="2027-01-02"]')!
+  expect(cell).toHaveAttribute('data-outside')
+  fireEvent.dragOver(cell, { dataTransfer })
+  expect(cell).toHaveAttribute('data-drop')
+  fireEvent.drop(cell, { dataTransfer })
+  await waitFor(() => expect(calls.find((c) => c.key === 'PATCH /api/steps/9')?.body).toMatchObject({ due: '2027-01-02' }))
+})
+
+test('days outside the month draw their items, which the empty note does not count', async () => {
+  routes({ [MONTH]: () => ({ ...EMPTY, items: [item({ id: 30, date: '2027-01-02', org_name: 'Next Year Co', type: 'call' })] }) })
+  renderApp(<CalendarPage />, '/calendar')
+  expect((await screen.findByText('Next Year Co')).closest('td')).toHaveAttribute('data-day', '2027-01-02')
+  expect(screen.getByText('Nothing on this month.')).toBeInTheDocument()
+})
+
+test('a phone lists the month only', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+  routes({ [MONTH]: () => ({ ...EMPTY, items: [
+    item({ id: 30, date: '2026-11-30', org_name: 'Before Co', type: 'call' }),
+    item({ id: 31, date: '2026-12-15', org_name: 'Within Co', type: 'call' }),
+    item({ id: 32, date: '2027-01-02', org_name: 'After Co', type: 'call' }),
+  ] }) })
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await screen.findByText('Within Co')).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Tue 15 Dec'])
+  expect(screen.queryByText('Before Co')).toBeNull()
+  expect(screen.queryByText('After Co')).toBeNull()
 })
 
 test('the owner filter narrows the days and the undated list', async () => {
@@ -304,7 +338,7 @@ test('All is the default, and Next steps and Logged narrow the month and stay in
 
 test('what is shown is read from the address, works with Handled by and keeps the month', async () => {
   const user = userEvent.setup()
-  routes({ 'GET /api/calendar?from=2027-01-01&to=2027-01-31': () => EMPTY })
+  routes({ 'GET /api/calendar?from=2026-12-28&to=2027-01-31': () => EMPTY })
   page('/calendar?show=logged&owner=rui@example.com')
   expect(await screen.findByText('Nothing matches these filters this month.')).toBeInTheDocument()
   expect(screen.getByRole('radio', { name: 'Logged' })).toHaveAttribute('aria-checked', 'true')
@@ -335,8 +369,8 @@ test('a phone narrows its dated list too', async () => {
 test('the month moves back and forward, and Today returns', async () => {
   const user = userEvent.setup()
   const calls = routes({
-    'GET /api/calendar?from=2026-11-01&to=2026-11-30': () => EMPTY,
-    'GET /api/calendar?from=2027-01-01&to=2027-01-31': () => EMPTY,
+    'GET /api/calendar?from=2026-10-26&to=2026-12-06': () => EMPTY,
+    'GET /api/calendar?from=2026-12-28&to=2027-01-31': () => EMPTY,
   })
   renderApp(<CalendarPage />, '/calendar')
   expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
@@ -347,7 +381,7 @@ test('the month moves back and forward, and Today returns', async () => {
   expect(await screen.findByText('Past Co')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Next month' }))
   expect(await screen.findByRole('heading', { name: 'January 2027' })).toBeInTheDocument()
-  expect(calls.map((c) => c.key)).toContain('GET /api/calendar?from=2027-01-01&to=2027-01-31')
+  expect(calls.map((c) => c.key)).toContain('GET /api/calendar?from=2026-12-28&to=2027-01-31')
 })
 
 test('clicking an item opens the organisation in the drawer', async () => {
@@ -476,8 +510,8 @@ test('a card is named by the server title, "<Verb> <person>"', async () => {
 
 test('the wheel over the month grid steps the month, once per burst, and leaves a clipped day list to scroll', async () => {
   routes({
-    'GET /api/calendar?from=2026-11-01&to=2026-11-30': () => EMPTY,
-    'GET /api/calendar?from=2027-01-01&to=2027-01-31': () => EMPTY,
+    'GET /api/calendar?from=2026-10-26&to=2026-12-06': () => EMPTY,
+    'GET /api/calendar?from=2026-12-28&to=2027-01-31': () => EMPTY,
   })
   const { container } = renderApp(<CalendarPage />, '/calendar')
   expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()

@@ -15,6 +15,15 @@ export function monthDays(month: string): [string, string] {
   return [`${month}-01`, new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)]
 }
 
+/** The first and last day a month's grid draws, Monday to Sunday: the month with the days either side that fill its
+ * weeks. */
+export function gridDays(month: string): [string, string] {
+  const [first, last] = monthDays(month).map((d) => new Date(`${d}T00:00:00Z`))
+  first.setUTCDate(first.getUTCDate() - ((first.getUTCDay() + 6) % 7))
+  last.setUTCDate(last.getUTCDate() + ((7 - last.getUTCDay()) % 7))
+  return [first.toISOString().slice(0, 10), last.toISOString().slice(0, 10)]
+}
+
 const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 

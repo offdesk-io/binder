@@ -178,3 +178,16 @@ test('at 1440 by 900 the month fits the window without the page scrolling, and a
   await page.setViewportSize({ width: 1200, height: 700 })
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
 })
+
+test('a next step dragged onto a day of the next month keeps that date after a reload', async ({ page, request }, info) => {
+  test.skip(info.project.name === 'phone', 'the phone lists days and cannot drag')
+  // 2032-01's grid runs from 29 December to 1 February, a month no other test uses.
+  const name = unique('Gray Studio')
+  const org = await newOrg(request, name, { next_step: 'Over the edge', next_step_due: '2032-01-29' })
+  await page.goto('/calendar?month=2032-01')
+  const card = page.locator('[data-slot=calendar-row]').filter({ hasText: name })
+  await card.dragTo(page.locator('td[data-day="2032-02-01"]'))
+  await expect.poll(async () => (await (await request.get(`/api/orgs/${org.id}`)).json()).next_step_due).toBe('2032-02-01')
+  await page.reload()
+  await expect(page.locator('td[data-day="2032-02-01"] [data-slot=calendar-row]').filter({ hasText: name })).toHaveCount(1)
+})

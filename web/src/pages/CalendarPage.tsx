@@ -18,7 +18,7 @@ import { OrgDrawer } from '../components/OrgDrawer'
 import { OrgPicker } from '../components/OrgPicker'
 import { StepModal } from '../components/StepModal'
 import { clock, onDay, todayIso } from '../lib/format'
-import { dayName, monthDays, monthName, monthOf, shiftMonth } from '../lib/months'
+import { dayName, gridDays, monthName, monthOf, shiftMonth } from '../lib/months'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
@@ -118,7 +118,8 @@ export function CalendarPage() {
   const asked = params.get('month') ?? ''
   const thisMonth = monthOf(todayIso())
   const month = /^(19|2\d)\d\d-(0[1-9]|1[0-2])$/.test(asked) ? asked : thisMonth
-  const [from, to] = monthDays(month)
+  // The days either side that fill the grid show their items and take drops, so they are asked for too.
+  const [from, to] = gridDays(month)
   const feed = useApi(() => api.calendar(from, to), [from, to])
   const orgs = useApi(() => api.orgs(), [])
   const [owner, setOwner] = useOwnerFilter()
@@ -212,6 +213,8 @@ export function CalendarPage() {
     }
   }
   const items = byOwner(feed.data?.items ?? [], owner).filter((i) => shows(showing, i) && matchesItem(i, find))
+  // What is listed or said of "this month" leaves the neighbouring days out.
+  const monthItems = items.filter((i) => i.date.startsWith(month))
   // Only next steps can be without a date.
   const undated = showing === 'logged' ? [] : byOwner(feed.data?.undated ?? [], owner).filter((u) => matchesItem(u, find))
   const today = feed.data?.today ?? todayIso()
@@ -243,7 +246,7 @@ export function CalendarPage() {
   const dayOf = (e: DragEvent) => {
     if (!e.dataTransfer.types.includes(STEP_MIME)) return null
     const cell = (e.target as Element).closest?.('td[data-day]')
-    return cell instanceof HTMLElement && !('outside' in cell.dataset) ? cell : null
+    return cell instanceof HTMLElement ? cell : null
   }
   const dragOver = (e: DragEvent) => {
     const cell = dayOf(e)
@@ -304,7 +307,7 @@ export function CalendarPage() {
             <div className="flex min-w-0 flex-col gap-4 min-[1200px]:h-full min-[1200px]:min-h-0">
               {/* The month is drawn at once and filled when the answer is in. */}
               {phone ? (
-                <DayList titled={!offdesk} month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
+                <DayList titled={!offdesk} month={month} items={monthItems} today={today} onOpen={drawer.open} onDone={markDone} />
               ) : (
                 <div ref={grid} data-slot="calendar-grid" className="min-[1200px]:h-full min-[1200px]:min-h-0" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
                               <CalendarView
@@ -325,7 +328,7 @@ export function CalendarPage() {
               {!feed.data ? (
                 <Loading />
               ) : (
-                items.length === 0 && (
+                monthItems.length === 0 && (
                   <EmptyNote>{owner || find.trim() ? 'Nothing matches these filters this month.' : NOTHING[showing]}</EmptyNote>
                 )
               )}

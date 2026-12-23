@@ -43,7 +43,7 @@ export function PipelineColumns({ stages, noun, title, columnTitleAs = 'h2', loc
         colour: stripeColour(s.status),
         muted: FOLDED_BY_DEFAULT.has(s.status),
         footer: onAdd && s.status !== locked
-          ? <ColumnAdd aria-label={`Add to ${label(s.status)}`} onClick={() => onAdd(s.status)}>Add {adds}</ColumnAdd>
+          ? <ColumnAdd aria-label={`Add ${adds} to ${label(s.status)}`} onClick={() => onAdd(s.status)}>Add {adds}</ColumnAdd>
           : undefined,
         empty: s.status === locked ? 'No clients won yet' : `No ${noun}`,
       }))}

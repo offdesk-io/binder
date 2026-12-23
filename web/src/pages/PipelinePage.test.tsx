@@ -593,8 +593,8 @@ test('a column\'s add button opens the form with that status and the page\'s kin
   localStorage.setItem('binder.leads.view', 'board')
   inLayout('/leads')
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.queryByRole('button', { name: 'Add to Won' })).toBeNull()
-  await user.click(screen.getByRole('button', { name: 'Add to Contacted' }))
+  expect(screen.queryByRole('button', { name: 'Add organisation to Won' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Add organisation to Contacted' }))
   const dialog = await screen.findByRole('dialog')
   await user.type(within(dialog).getByLabelText(/^Name/), 'Cobalt')
   await user.click(within(dialog).getByRole('button', { name: 'Save' }))
@@ -727,3 +727,55 @@ test('a won client edited in the drawer keeps its place in the newest-won-first 
   const names = within(stage(/^Won/)).getAllByRole('link', { hidden: true }).map((l) => l.textContent)
   expect(names).toEqual(['Newer', 'Older'])
 })
+
+// The Add at the foot of a board's column
+
+async function openBoard() {
+  localStorage.setItem('binder.leads.view', 'board')
+  const calls = stubFetch(routes)
+  inLayout('/leads')
+  await screen.findByRole('link', { name: 'Acme' })
+  return calls
+}
+
+test('every column but Won has its Add, an empty one too, named from its visible text and never hidden until hover', async () => {
+  await openBoard()
+  const adds = Array.from(document.querySelectorAll<HTMLElement>('[data-slot=column-add]'))
+  const columns = document.querySelectorAll('[data-slot=board-column]')
+  expect(adds).toHaveLength(columns.length - 1)
+  expect(columnOf('Won').querySelector('[data-slot=column-add]')).toBeNull()
+  // Nobody has been sent a proposal.
+  expect(within(columnOf('Proposal sent')).queryByRole('link')).toBeNull()
+  expect(within(columnOf('Proposal sent')).getByRole('button', { name: 'Add organisation to Proposal sent' })).toBeInTheDocument()
+  for (const add of adds) {
+    expect(add.getAttribute('aria-label')!.startsWith(add.textContent!)).toBe(true)
+    expect(add.className).not.toMatch(/(^|[ :])(opacity-0|invisible|hidden)( |$)/)
+  }
+})
+
+test('a folded column has no Add', async () => {
+  const user = userEvent.setup()
+  await openBoard()
+  await user.click(screen.getByRole('button', { name: 'Collapse column Contacted' }))
+  expect(screen.queryByRole('button', { name: 'Add organisation to Contacted' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Expand column Contacted' }))
+  expect(screen.getByRole('button', { name: 'Add organisation to Contacted' })).toBeInTheDocument()
+})
+
+test.each([['a click', null], ['Enter', '{Enter}'], ['Space', ' ']])(
+  'the column Add opens the form on %s, and closing it unsaved puts focus back', async (_how, key) => {
+    const user = userEvent.setup()
+    const calls = await openBoard()
+    const add = screen.getByRole('button', { name: 'Add organisation to Contacted' })
+    if (key === null) await user.click(add)
+    else {
+      add.focus()
+      await user.keyboard(key)
+    }
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByLabelText(/^Name/)).toHaveFocus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(add).toHaveFocus())
+    expect(calls.filter((c) => c.key.startsWith('POST') || c.key.startsWith('PATCH'))).toEqual([])
+  })

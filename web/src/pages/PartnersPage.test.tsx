@@ -247,7 +247,7 @@ test('Board: a column\'s add button saves the kind and the stage', async () => {
     ...detail(made), 'POST /api/orgs': () => ({ ...made, status: 'active' }),
   })
   await user.click(screen.getByRole('radio', { name: 'Referrers' }))
-  await user.click(within(board('Referrers by stage')).getByRole('button', { name: 'Add to Active' }))
+  await user.click(within(board('Referrers by stage')).getByRole('button', { name: 'Add referrer to Active' }))
   const form = within(screen.getByRole('dialog'))
   await user.type(form.getByLabelText(/^Name/), 'Zed')
   await user.click(form.getByRole('button', { name: 'Save' }))

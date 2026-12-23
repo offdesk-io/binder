@@ -144,7 +144,7 @@
     text-transform: uppercase;
 }
 .theme-offdesk :is([data-mono], [data-day-head], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
-  [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span, [data-slot="column-add"],
+  [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span,
   [data-slot="calendar-table"] thead th) {
     color: var(--muted-foreground);
 }
@@ -312,8 +312,9 @@
 
 /* "Add organisation": a line of text under a hairline. */
 .theme-offdesk [data-slot="board-column-footer"] { margin-top: 24px; padding: 12px 0 0; border-color: var(--border); }
-.theme-offdesk [data-slot="column-add"] { height: auto; padding: 2px 0; border: 0; background: none; }
-.theme-offdesk [data-slot="column-add"]:hover { color: var(--foreground); }
+/* The foot of a column is the ghost Button. Its fill reaches 8px past the text on each side, so the text stays level
+ * with the cards. */
+.theme-offdesk [data-slot="column-add"] { width: calc(100% + 16px); margin-inline: -8px; padding-inline: 7px; }
 
 /* Focus: a 2px orange outline, in place of the see-through glow. */
 .theme-offdesk :focus-visible {

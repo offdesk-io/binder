@@ -1,5 +1,5 @@
 import {
-  RiAddLine, RiCheckboxBlankCircleFill, RiCheckboxBlankCircleLine, RiContrast2Line, RiMoonLine, RiSubtractLine, RiSunLine,
+  RiAddLine, RiCheckboxBlankCircleFill, RiContrast2Line, RiMoonLine, RiSunLine,
   RiTerminalBoxLine,
 } from '@remixicon/react'
 import { AppHeader } from '@/components/ui/app-header'
@@ -13,7 +13,6 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { OrgForm } from '../components/OrgForm'
 import { isEmbedded } from '../lib/embedded'
-import { useMarker } from '../lib/marker'
 import { markOpened, rememberPage } from '../lib/remembered'
 import { useIsPhone } from '../lib/useIsPhone'
 import type { Org } from '../api/types'
@@ -66,9 +65,6 @@ export function Layout() {
   const { theme, setTheme } = useTheme()
   const shown = resolveTheme(theme)
   const ShownIcon = APPEARANCE_ICON[shown]
-  // The dot or rule button, temporary while the look is still being chosen.
-  const [marker, setMarker] = useMarker()
-  const nextMarker = marker === 'dot' ? 'rule' : 'dot'
   const phone = useIsPhone()
   // Inside the Offdesk shell, the shell shows the person and Sign out; the wordmark stays in Binder's own bar.
   const embedded = isEmbedded()
@@ -120,16 +116,6 @@ export function Layout() {
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            {shown.startsWith('offdesk') && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Show column status as a ${nextMarker}`}
-                onClick={() => setMarker(nextMarker)}
-              >
-                {nextMarker === 'rule' ? <RiSubtractLine /> : <RiCheckboxBlankCircleLine />}
-              </Button>
-            )}
             {!embedded && !phone && <span className="text-sm whitespace-nowrap text-muted-foreground">{me.name}</span>}
           </>
         }

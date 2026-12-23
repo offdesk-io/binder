@@ -57,8 +57,7 @@ function isTheme(value: string | null): value is Theme {
   return THEME_VALUES.includes(value as Theme)
 }
 
-// ?theme=1984|light|dark|offdesk|offdesk-dark in the address sets the theme on load. Temporary, like ?marker= and the
-// header's dot or rule button: the look is still being chosen.
+// ?theme=1984|light|dark|offdesk|offdesk-dark in the address sets the theme on load.
 function readQuery(): Theme | null {
   const value = new URLSearchParams(window.location.search).get("theme")
   return value !== "system" && isTheme(value) ? value : null

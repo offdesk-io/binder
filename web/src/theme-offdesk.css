@@ -124,13 +124,15 @@
 .theme-offdesk [data-slot="app-header"] nav a[aria-current="page"] { color: var(--foreground); }
 .theme-offdesk [data-slot="app-header"] nav a::after { bottom: -4px; background-color: var(--orange); }
 
-/* The board: no column boxes. A hairline above and below the set and one between columns. The side padding keeps a
- * card's edge and focus outline from being cut by the sideways scroll. */
+/* The board: no column boxes. A rule on each column along the top, a hairline below the set and one between columns. The
+ * side padding keeps a card's edge and focus outline from being cut by the sideways scroll. */
 .theme-offdesk [data-slot="board"] {
     gap: 0;
     padding: 0 4px;
     scroll-padding-inline: 4px;
-    border-block: 1px solid var(--border);
+    border-width: 0 0 1px;
+    border-style: solid;
+    border-color: var(--border);
 }
 .theme-offdesk [data-slot="board-column"] {
     background-color: transparent;
@@ -162,19 +164,8 @@
     font-family: var(--mono-font);
 }
 
-/* Status: a dot before the title, or a rule on top of the column. <html data-marker> picks one, never both. */
-.theme-offdesk:not([data-marker="rule"]) [data-slot="board-column"]:not([data-folded]) [data-slot="board-column-head"] :is(h2, h3)::before,
-.theme-offdesk:not([data-marker="rule"]) [data-slot="board-column"][data-folded] :is(h2, h3)::before {
-    content: "";
-    display: inline-block;
-    width: 9px;
-    height: 9px;
-    margin-inline-end: 8px;
-    border-radius: 50%;
-    background-color: var(--column-colour, var(--faint));
-}
-.theme-offdesk[data-marker="rule"] [data-slot="board-column"] {
-    margin-top: -1px;
+/* Status: a rule on top of the column, in the stage's colour. */
+.theme-offdesk [data-slot="board-column"] {
     border-top: 3px solid var(--column-colour, var(--faint)) !important;
 }
 

@@ -22,7 +22,6 @@ const show = (theme: string | null) => {
     </ThemeProvider>,
   )
 }
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const pick = async (name: string) => {
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Appearance' }))
@@ -31,9 +30,7 @@ const pick = async (name: string) => {
 
 afterEach(() => {
   localStorage.removeItem('binder-appearance')
-  localStorage.removeItem('binder-marker')
   root.classList.remove('light', 'dark', 'theme-offdesk')
-  delete root.dataset.marker
 })
 
 test('both OFFDESK themes set their classes and leaving them removes them', async () => {
@@ -52,19 +49,6 @@ test('d swaps OFFDESK light and dark', () => {
   expect(classes()).toEqual(['dark', 'theme-offdesk'])
   fireEvent.keyDown(window, { key: 'd' })
   expect(classes()).toEqual(['light', 'theme-offdesk'])
-})
-
-test('the marker switch holds one form at a time, only in OFFDESK', async () => {
-  show('offdesk')
-  expect(root.dataset.marker).toBe('dot')
-  press('Show column status as a rule')
-  expect(root.dataset.marker).toBe('rule')
-  expect(localStorage.getItem('binder-marker')).toBe('rule')
-  press('Show column status as a dot')
-  expect(root.dataset.marker).toBe('dot')
-  await pick('OFFDESK dark')
-  await pick('Light')
-  expect(screen.queryByRole('button', { name: /column status/ })).toBeNull()
 })
 
 test.each([[false, 'light'], [true, 'dark']])('with nothing stored under the new key, the OS (dark %s) picks the OFFDESK side', (dark, side) => {

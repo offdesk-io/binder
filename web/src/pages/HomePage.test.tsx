@@ -54,6 +54,38 @@ test('the activity feed names who did it, in full when they are on the team and 
   expect(screen.getByText(/^old\.hand · /)).toBeInTheDocument()
 })
 
+test('a long Recent activity offers Show all, which keeps focus and switches back', async () => {
+  const user = userEvent.setup()
+  stubFetch({
+    ...NO_TRENDS,
+    'GET /api/orgs': () => [org()],
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => Array.from({ length: 11 }, (_, i) => activity({ id: i + 1 })),
+  })
+  renderApp(<HomePage />)
+  const button = await screen.findByRole('button', { name: 'Show all' })
+  const list = button.previousElementSibling
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(list).toHaveAttribute('data-short')
+  await user.click(button)
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+  expect(button).toHaveTextContent('Show less')
+  expect(button).toHaveFocus()
+  expect(list).not.toHaveAttribute('data-short')
+})
+
+test('ten rows of Recent activity need no Show all', async () => {
+  stubFetch({
+    ...NO_TRENDS,
+    'GET /api/orgs': () => [org()],
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => Array.from({ length: 10 }, (_, i) => activity({ id: i + 1 })),
+  })
+  renderApp(<HomePage />)
+  await screen.findAllByRole('link', { name: 'Bolt' })
+  expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
+})
+
 test('says so when nothing needs attention', async () => {
   stubFetch({ 'GET /api/attention': () => [], 'GET /api/activity?limit=30': () => [] })
   renderApp(<HomePage />)

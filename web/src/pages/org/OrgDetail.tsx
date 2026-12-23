@@ -343,7 +343,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
               <StatusPicker org={org} aria="Status" onChange={(s) => void changeStatus(s)} disabled={busy} />
             </div>
             <div className={`${CLUSTER} gap-1`}>
-              {!phone && <Button size="sm" variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
+              {!phone && <Button data-page-add="" size="sm" variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
               {meta.ai && <a data-slot="button" href="#research" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Research</a>}
               {!phone && primary?.phone && <a data-slot="button" href={`tel:${primary.phone}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Call {primary.name}</a>}
@@ -371,7 +371,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
 
         {phone && (
           <div data-slot="page-bar" className="fixed inset-x-0 bottom-14 z-10 flex gap-2 border-t bg-background px-4 py-2 [&>*]:flex-1">
-            <Button variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>
+            <Button data-page-add="" variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>
             {primary?.phone && <a data-slot="button" href={`tel:${primary.phone}`} className={buttonVariants({ variant: 'outline' })}>Call</a>}
           </div>
         )}

@@ -30,8 +30,8 @@
     --accent-foreground: var(--foreground);
     --border: #c9c7c1;
     --input: #c9c7c1;
-    /* A control's own line: the lightest of this grey that reaches 3:1 against the field's fill. */
-    --field-line: #959591;
+    /* A control's own line: the lightest of this grey that reaches 3:1 against both the field's fill and the ground. */
+    --field-line: #83837f;
     --ring: var(--orange);
     --focus-accent: var(--orange);
     --destructive: #c02b29;
@@ -135,7 +135,7 @@
 /* Small printed labels. `data-mono` puts any other label in the same type. Never for sentences or names. */
 .theme-offdesk :is([data-mono], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
   [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span, [data-slot="column-add"],
-  [data-slot="segmented-control"] > button, [data-slot="tabs-trigger"]) {
+  [data-slot="calendar-table"] thead th, [data-slot="segmented-control"] > button, [data-slot="tabs-trigger"]) {
     font-family: var(--mono-font);
     font-size: 10.5px;
     font-weight: 500;
@@ -143,7 +143,8 @@
     text-transform: uppercase;
 }
 .theme-offdesk :is([data-mono], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
-  [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span, [data-slot="column-add"]) {
+  [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span, [data-slot="column-add"],
+  [data-slot="calendar-table"] thead th) {
     color: var(--muted-foreground);
 }
 
@@ -201,7 +202,7 @@
     border-color: var(--destructive);
 }
 
-/* A list page's "Add new" is a line with no fill, so the header's "New" is the one solid button. */
+/* A page's own "Add" is a line with no fill, so the header's "New" is the one solid button. */
 .theme-offdesk [data-slot="button"][data-page-add] {
     background-color: transparent;
     border-color: var(--border);
@@ -413,3 +414,21 @@
 
 /* In a form box a section's label starts at the fields' edge, without the room kept for a fold's chevron. */
 .theme-offdesk [data-slot="dialog-content"] [data-slot="sheet-section-head"] > svg.invisible { display: none; }
+
+/* Recent activity starts short, with a line at its foot for the rest. The other themes show it all and no line. */
+.theme-offdesk [data-slot="rows"][data-short] > li:nth-child(n + 11) { display: none; }
+.theme-offdesk [data-show-all] {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+.theme-offdesk [data-show-all]:hover { color: var(--foreground); }
+
+/* A form's foot mixes two button sizes, which leaves them a few pixels apart, so both take the field height. */
+.theme-offdesk [data-slot="dialog-footer"] [data-slot="button"] { height: 32px; }

@@ -117,7 +117,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
             {!c.is_referrer && (
               <ToggleChip pressed={c.connector} disabled={starring} onClick={() => void toggleConnector()}>Key connector</ToggleChip>
             )}
-            <Button variant="default" size="sm" onClick={() => setLogging(true)}>Add</Button>
+            <Button data-page-add="" variant="default" size="sm" onClick={() => setLogging(true)}>Add</Button>
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
             {meta.ai && <a data-slot="button" href="#research" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Research</a>}
             {c.phone && <a data-slot="button" href={`tel:${c.phone}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Call</a>}

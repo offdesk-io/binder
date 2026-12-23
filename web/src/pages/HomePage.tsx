@@ -31,6 +31,9 @@ import { LINK } from '../lib/classes'
 import { useApi } from '../lib/useApi'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 
+/** The rows a short Recent activity shows. theme-offdesk.css counts the same number. */
+const ACTIVITY_SHORT = 10
+
 function what(a: ActivityItem): string {
   if (a.kind === 'status') return statusLine(a.from_status, a.to_status ?? '')
   return `${typeWords(a.type ?? '', a.channel)}: ${a.summary ?? ''}`
@@ -85,6 +88,8 @@ export function HomePage() {
   const trends = useApi(() => api.trends(reportWindowBucket(period), reportWindowStart(period)), [period], { keep: true })
   const choosePeriod = (p: ReportWindow) => { writeReportWindow(p); setPeriod(p) }
   const drawer = useOrgDrawer()
+  // For a theme that shows only the first rows of Recent activity until asked for the rest.
+  const [allActivity, setAllActivity] = useState(false)
 
   /** Ticks a step done where it is listed. A tick logs it and may change the record's next step, so the figures, the
    * attention list and the activity load again; a 409 means the step changed since it was listed, and the reload shows it. */
@@ -139,7 +144,8 @@ export function HomePage() {
             ) : activity.data.length === 0 ? (
               <EmptyNote>Nothing has happened yet.</EmptyNote>
             ) : (
-              <Rows>
+              <>
+              <Rows data-short={activity.data.length > ACTIVITY_SHORT && !allActivity ? '' : undefined}>
                 {activity.data.map((a) => (
                   <li key={`${a.kind}${a.id}`}>
                     <p className="m-0 text-sm">
@@ -152,6 +158,13 @@ export function HomePage() {
                   </li>
                 ))}
               </Rows>
+              {activity.data.length > ACTIVITY_SHORT && (
+                <button type="button" data-show-all="" data-mono="" className="hidden" aria-expanded={allActivity}
+                  onClick={() => setAllActivity(!allActivity)}>
+                  {allActivity ? 'Show less' : 'Show all'}
+                </button>
+              )}
+              </>
             )}
           </PanelContent>
         </Panel>

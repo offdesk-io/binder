@@ -190,9 +190,10 @@
 
 /* "Add organisation": a line of text under a hairline. */
 .theme-offdesk [data-slot="board-column-footer"] { margin-top: 24px; padding: 12px 0 0; border-color: var(--border); }
-/* The foot of a column is the ghost Button. Its fill reaches 8px past the text on each side, so the text stays level
- * with the cards. */
-.theme-offdesk [data-slot="column-add"] { width: calc(100% + 16px); margin-inline: -8px; padding-inline: 7px; }
+/* The foot of a column is the ghost Button. Its fill takes the 4px the board keeps clear of its clipping edge, so the
+ * text stays level with the cards and the fill is never cut. There is no room outside it for a focus ring, so the ring
+ * is drawn inside. */
+.theme-offdesk [data-slot="column-add"] { width: calc(100% + 8px); margin-inline: -4px; padding-inline: 3px; }
 
 /* Focus: a 2px orange outline, in place of the see-through glow. */
 .theme-offdesk :focus-visible {
@@ -203,7 +204,7 @@
 }
 /* Flush against a neighbour or a clipping edge, so the outline is drawn inside. */
 .theme-offdesk :is([role^="menuitem"], [role="option"], [data-org-stage], [data-slot="segmented-control"] > button,
-  [data-slot="tabs-trigger"], nav a):focus-visible {
+  [data-slot="tabs-trigger"], [data-slot="column-add"], nav a):focus-visible {
     outline-offset: -2px;
 }
 /* A panel that takes focus only so keys reach it. */

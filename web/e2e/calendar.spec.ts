@@ -19,7 +19,7 @@ test('the calendar shows a next step and a logged call, and opens the organisati
   await openBusyDays(page)
   const items = page.locator('[data-slot=calendar-row]').filter({ hasText: name })
   await expect(items).toHaveCount(2)
-  await expect(page.getByRole('heading', { name: /Next steps with no date/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Next steps (with|\/) ?no date/ })).toBeVisible()
   await expect(page.getByRole('button', { name: undated })).toBeVisible()
   // The page never scrolls sideways.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
@@ -30,7 +30,7 @@ test('the calendar shows a next step and a logged call, and opens the organisati
   await expect(page).toHaveURL(/show=logged/)
   await expect(items).toHaveCount(1)
   await expect(items).toContainText('Call')
-  await expect(page.getByRole('heading', { name: /Next steps with no date/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: /Next steps (with|\/) ?no date/ })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   await page.screenshot({ path: `test-results/shots/calendar-logged-${info.project.name}.png` })
   await page.getByRole('radio', { name: 'Next steps' }).click()

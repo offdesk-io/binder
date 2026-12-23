@@ -4,7 +4,7 @@ export type Theme = "dark" | "light" | "system" | "1984" | "offdesk" | "offdesk-
 type ResolvedTheme = Exclude<Theme, "system">
 
 // The classes each theme puts on <html>. 1984 and OFFDESK dark sit on the dark theme, so the `dark:` variants keep
-// applying; OFFDESK light sits on the light one.
+// applying; OFFDESK light sits on the light one. "system", the default, is the OFFDESK pair, following the OS.
 const CLASSES: Record<ResolvedTheme, string[]> = {
   light: ["light"],
   dark: ["dark"],
@@ -57,18 +57,28 @@ function isTheme(value: string | null): value is Theme {
   return THEME_VALUES.includes(value as Theme)
 }
 
-// ?theme=1984|light|dark|offdesk|offdesk-dark in the address sets the theme on load (temporary, with the header's switch).
+// ?theme=1984|light|dark|offdesk|offdesk-dark in the address sets the theme on load. Temporary, like ?marker= and the
+// header's dot or rule button: the look is still being chosen.
 function readQuery(): Theme | null {
   const value = new URLSearchParams(window.location.search).get("theme")
   return value !== "system" && isTheme(value) ? value : null
 }
 
-function getSystemTheme(): "dark" | "light" {
-  if (window.matchMedia(COLOR_SCHEME_QUERY).matches) {
-    return "dark"
-  }
+function getSystemTheme(): "offdesk" | "offdesk-dark" {
+  return window.matchMedia(COLOR_SCHEME_QUERY).matches ? "offdesk-dark" : "offdesk"
+}
 
-  return "light"
+/** The theme drawn for a choice. */
+export const resolveTheme = (theme: Theme): ResolvedTheme =>
+  theme === "system" ? getSystemTheme() : theme
+
+// "d" swaps light and dark inside a family; from 1984 it goes to OFFDESK light.
+const SWAPPED: Record<ResolvedTheme, ResolvedTheme> = {
+  offdesk: "offdesk-dark",
+  "offdesk-dark": "offdesk",
+  light: "dark",
+  dark: "light",
+  "1984": "offdesk",
 }
 
 function disableTransitionsTemporarily() {
@@ -116,7 +126,9 @@ function isOverlayOpen() {
 export function ThemeProvider({
   children,
   defaultTheme = "system",
-  storageKey = "binder-theme",
+  // A key of its own: what the old light and dark button stored under "binder-theme" is left unread, so the
+  // OFFDESK default reaches the people who pressed it.
+  storageKey = "binder-appearance",
   disableTransitionOnChange = true,
   ...props
 }: ThemeProviderProps) {
@@ -146,8 +158,7 @@ export function ThemeProvider({
   const applyTheme = React.useCallback(
     (nextTheme: Theme) => {
       const root = document.documentElement
-      const resolvedTheme: ResolvedTheme =
-        nextTheme === "system" ? getSystemTheme() : nextTheme
+      const resolvedTheme = resolveTheme(nextTheme)
       const restoreTransitions = disableTransitionOnChange
         ? disableTransitionsTemporarily()
         : null
@@ -204,19 +215,7 @@ export function ThemeProvider({
       }
 
       setThemeState((currentTheme) => {
-        // Inside OFFDESK, "d" stays inside it.
-        const nextTheme: Theme =
-          currentTheme === "offdesk"
-            ? "offdesk-dark"
-            : currentTheme === "offdesk-dark"
-              ? "offdesk"
-              : currentTheme === "dark" || currentTheme === "1984"
-            ? "light"
-            : currentTheme === "light"
-              ? "dark"
-              : getSystemTheme() === "dark"
-                ? "light"
-                : "dark"
+        const nextTheme = SWAPPED[resolveTheme(currentTheme)]
 
         writeStored(storageKey, nextTheme)
         return nextTheme

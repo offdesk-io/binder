@@ -77,11 +77,11 @@ const note = (id: number, summary = `Note ${id}`): TimelineItem =>
 const notes = (n: number) => Array.from({ length: n }, (_, i) => note(i + 1))
 
 function offdesk(data: TimelineItem[], path = '/') {
-  localStorage.setItem('binder-theme', 'offdesk')
+  localStorage.setItem('binder-appearance', 'offdesk')
   return renderApp(<TimelineSection items={{ ...loaded, data }} contacts={[]} onEdit={() => {}} />, path)
 }
 
-afterEach(() => localStorage.removeItem('binder-theme'))
+afterEach(() => localStorage.removeItem('binder-appearance'))
 
 test('in the OFFDESK themes the timeline shows 8 entries until asked for the rest', async () => {
   const user = userEvent.setup()

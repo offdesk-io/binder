@@ -274,7 +274,7 @@ test.each([
   ['offdesk', ['overview', 'people', 'research', 'timeline']],
   ['offdesk-dark', ['overview', 'people', 'research', 'timeline']],
 ])('on the page, the %s theme puts the sections in its own order', async (theme, order) => {
-  localStorage.setItem('binder-theme', theme)
+  localStorage.setItem('binder-appearance', theme)
   stubFetch({
     'GET /api/orgs/by-slug/acme': () => org(),
     'GET /api/orgs/1/contacts': () => [contact()],
@@ -291,5 +291,5 @@ test.each([
   await screen.findByRole('heading', { name: 'People' })
   const ids = [...container.querySelectorAll('[id]')].map((e) => e.id)
   expect(ids.filter((id) => order.includes(id))).toEqual(order)
-  localStorage.removeItem('binder-theme')
+  localStorage.removeItem('binder-appearance')
 })

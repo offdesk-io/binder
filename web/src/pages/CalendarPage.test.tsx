@@ -13,6 +13,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 3, 12))
 })
 afterEach(() => {
+  localStorage.removeItem('binder-appearance')
   vi.useRealTimers()
 })
 
@@ -142,6 +143,7 @@ test('a past next step the API does not call overdue has no label and is not fad
 })
 
 test('next steps with no date are counted and listed in a column beside the month, as rows', async () => {
+  localStorage.setItem('binder-appearance', 'light') // the other themes' wording of the side list
   routes()
   renderApp(<CalendarPage />, '/calendar')
   const heading = await screen.findByRole('heading', { name: 'Next steps with no date (1)' })
@@ -239,6 +241,7 @@ test('the owner filter narrows the days and the undated list', async () => {
 })
 
 test('the filter box narrows the days and the undated list by organisation or text, and keeps it in the address', async () => {
+  localStorage.setItem('binder-appearance', 'light') // the other themes' wording of the side list
   const user = userEvent.setup()
   routes()
   renderApp(<CalendarPage />, '/calendar')
@@ -316,6 +319,7 @@ function Address() {
 const page = (at: string) => renderApp(<><CalendarPage /><Address /></>, at)
 
 test('All is the default, and Next steps and Logged narrow the month and stay in the address', async () => {
+  localStorage.setItem('binder-appearance', 'light') // the other themes' wording of the side list
   const user = userEvent.setup()
   routes()
   page('/calendar')
@@ -543,7 +547,7 @@ test.each([
   ['light', 'Next steps with no date (1)', ['All', 'Next steps', 'Logged', 'Previous month', 'Today', 'Next month']],
   ['offdesk', 'Next steps / no date (1)', ['Previous month', 'Today', 'Next month', 'All', 'Next steps', 'Logged']],
 ])('the %s theme words the side list and orders the bar its own way', async (theme, title, order) => {
-  localStorage.setItem('binder-theme', theme)
+  localStorage.setItem('binder-appearance', theme)
   stubFetch({
     'GET /api/orgs': () => [],
     [MONTH]: () => ({ ...EMPTY, undated: [{ id: 1, org_slug: 'acme', org_name: 'Acme', type: 'call', title: 'Call Sam', text: null, owner_email: null, updated_at: AT }] }),
@@ -555,5 +559,5 @@ test.each([
   expect(names.filter((n) => order.includes(n))).toEqual(order)
   expect(screen.getAllByRole('heading', { name: 'December 2026' })).toHaveLength(1)
   expect(screen.getByRole('table', { name: 'December 2026' })).toBeInTheDocument()
-  localStorage.removeItem('binder-theme')
+  localStorage.removeItem('binder-appearance')
 })

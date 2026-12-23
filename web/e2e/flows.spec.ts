@@ -390,7 +390,7 @@ test('a new session opened at the Overview goes back to the last page, once', as
   const context = await browser.newContext({ baseURL: 'http://127.0.0.1:8771' })
   const first = await context.newPage()
   await first.goto('/clients?status=active')
-  await expect(first.getByRole('button', { name: 'Status' })).toBeVisible()
+  await expect(first.getByRole('button', { name: 'Status', exact: true })).toBeVisible()
   await first.close()
   const second = await context.newPage()
   await second.goto('/')

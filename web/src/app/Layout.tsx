@@ -4,8 +4,12 @@ import {
 } from '@remixicon/react'
 import { AppHeader } from '@/components/ui/app-header'
 import { Button } from '@/components/ui/button'
-import { useTheme, type Theme } from '@/components/theme-provider'
-import { useEffect, useRef, useState } from 'react'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { resolveTheme, useTheme, type Theme } from '@/components/theme-provider'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { OrgForm } from '../components/OrgForm'
 import { isEmbedded } from '../lib/embedded'
@@ -27,14 +31,13 @@ const NAV: { to: string; label: string; short?: string; end: boolean }[] = [
   { to: '/people', label: 'People', end: false },
 ]
 
-// Temporary: the order the header button goes round the themes on trial.
-const CYCLE: Exclude<Theme, 'system'>[] = ['light', 'dark', '1984', 'offdesk', 'offdesk-dark']
-const THEME_LOOK = {
-  light: { name: 'light', Icon: RiSunLine },
-  dark: { name: 'dark', Icon: RiMoonLine },
-  '1984': { name: '1984', Icon: RiTerminalBoxLine },
-  offdesk: { name: 'OFFDESK', Icon: RiContrast2Line },
-  'offdesk-dark': { name: 'OFFDESK dark', Icon: RiCheckboxBlankCircleFill },
+// The header's Appearance menu. "System" is the OFFDESK pair following the OS; the last three are fallbacks.
+const APPEARANCES: { value: Theme; name: string }[][] = [
+  [{ value: 'system', name: 'System' }, { value: 'offdesk', name: 'OFFDESK light' }, { value: 'offdesk-dark', name: 'OFFDESK dark' }],
+  [{ value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }, { value: '1984', name: '1984' }],
+]
+const APPEARANCE_ICON = {
+  light: RiSunLine, dark: RiMoonLine, '1984': RiTerminalBoxLine, offdesk: RiContrast2Line, 'offdesk-dark': RiCheckboxBlankCircleFill,
 }
 
 /** On a phone the views are a tab bar at the foot of the screen; on a desktop they are the AppHeader's tabs. */
@@ -61,10 +64,9 @@ function Nav() {
 export function Layout() {
   const { me } = useSession()
   const { theme, setTheme } = useTheme()
-  // Temporary switch while 1984 and OFFDESK are on trial: the header button cycles the themes.
-  const shown = theme !== 'system' ? theme : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-  const next = CYCLE[(CYCLE.indexOf(shown) + 1) % CYCLE.length]
-  const NextIcon = THEME_LOOK[next].Icon
+  const shown = resolveTheme(theme)
+  const ShownIcon = APPEARANCE_ICON[shown]
+  // The dot or rule button, temporary while the look is still being chosen.
   const [marker, setMarker] = useMarker()
   const nextMarker = marker === 'dot' ? 'rule' : 'dot'
   const phone = useIsPhone()
@@ -98,14 +100,26 @@ export function Layout() {
               <RiAddLine data-icon="inline-start" />
               New
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Switch to the ${THEME_LOOK[next].name} theme`}
-              onClick={() => setTheme(next)}
-            >
-              <NextIcon />
-            </Button>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Appearance" />}>
+                <ShownIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto min-w-44">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={theme} onValueChange={(v: Theme) => setTheme(v)}>
+                    {APPEARANCES.map((group, i) => (
+                      <Fragment key={i}>
+                        {i > 0 && <DropdownMenuSeparator />}
+                        {group.map((a) => (
+                          <DropdownMenuRadioItem key={a.value} value={a.value} closeOnClick>{a.name}</DropdownMenuRadioItem>
+                        ))}
+                      </Fragment>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             {shown.startsWith('offdesk') && (
               <Button
                 variant="ghost"

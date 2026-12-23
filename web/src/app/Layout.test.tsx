@@ -25,7 +25,14 @@ function app(path = '/') {
   )
 }
 
-test('the top bar shows the nav and who is signed in', () => {
+const openAccount = async (name = 'Account, Ana') => {
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name }))
+  await screen.findByRole('menu')
+  return user
+}
+
+test('the top bar shows the nav and who is signed in', async () => {
   app()
   expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/')
   expect(screen.getByRole('link', { name: 'Leads' })).toHaveAttribute('href', '/leads')
@@ -33,8 +40,26 @@ test('the top bar shows the nav and who is signed in', () => {
   expect(screen.getByRole('link', { name: 'Partners & referrers' })).toHaveAttribute('href', '/partners')
   expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/calendar')
   expect(screen.queryByRole('link', { name: 'List' })).toBeNull()
+  expect(screen.queryByText('Ana')).toBeNull()
+  await openAccount()
   expect(screen.getByText('Ana')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  expect(screen.getAllByRole('menuitemradio')).toHaveLength(6)
+  expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument()
+})
+
+test('Sign out in the account menu posts to /auth/logout', async () => {
+  const sent: string[] = []
+  const submit = (e: Event) => {
+    e.preventDefault()
+    const form = e.target as HTMLFormElement
+    sent.push(`${form.method} ${form.getAttribute('action')}`)
+  }
+  document.addEventListener('submit', submit)
+  app()
+  const user = await openAccount()
+  await user.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+  expect(sent).toEqual(['post /auth/logout'])
+  document.removeEventListener('submit', submit)
 })
 
 test('slash focuses search, and typing opens the results page', async () => {
@@ -173,22 +198,26 @@ test('a pending search keeps the organisation open in the drawer', async () => {
   expect(await screen.findByText('at /search?q=onex&org=acme')).toBeInTheDocument()
 })
 
-test('inside a frame the header keeps the wordmark and leaves out the name and Sign out', () => {
+test('inside a frame the menu holds Appearance only', async () => {
   vi.spyOn(embeddedModule, 'isEmbedded').mockReturnValue(true)
   app()
   expect(screen.getByRole('link', { name: 'Binder, home' })).toBeInTheDocument()
-  expect(screen.queryByText('Ana')).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Leads' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Account/ })).toBeNull()
+  await openAccount('Appearance')
+  expect(screen.getAllByRole('menuitemradio')).toHaveLength(6)
+  expect(screen.queryByText('Ana')).toBeNull()
+  expect(screen.queryByRole('menuitem', { name: 'Sign out' })).toBeNull()
+  expect(document.querySelector('form[action="/auth/logout"]')).toBeNull()
   vi.restoreAllMocks()
 })
 
-test('on its own the header is as before', () => {
+test('on its own the header has the account menu', async () => {
   vi.spyOn(embeddedModule, 'isEmbedded').mockReturnValue(false)
   app()
   expect(screen.getByRole('link', { name: 'Binder, home' })).toBeInTheDocument()
-  expect(screen.getByText('Ana')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  await openAccount()
+  expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument()
   vi.restoreAllMocks()
 })

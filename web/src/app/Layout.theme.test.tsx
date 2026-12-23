@@ -27,7 +27,7 @@ test('the Appearance menu reaches dark and 1984', async () => {
   const classes = () => ['dark', 'theme-1984'].filter((c) => document.documentElement.classList.contains(c))
   const user = userEvent.setup()
   const pick = async (name: string) => {
-    await user.click(screen.getByRole('button', { name: 'Appearance' }))
+    await user.click(screen.getByRole('button', { name: 'Account, Dev' }))
     await user.click(await screen.findByRole('menuitemradio', { name }))
   }
   await pick('Dark')

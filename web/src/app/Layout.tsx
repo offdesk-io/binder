@@ -1,15 +1,9 @@
-import {
-  RiAddLine, RiCheckboxBlankCircleFill, RiContrast2Line, RiMoonLine, RiSunLine,
-  RiTerminalBoxLine,
-} from '@remixicon/react'
+import { RiAddLine } from '@remixicon/react'
+import { AccountMenu } from '@/components/AccountMenu'
 import { AppHeader } from '@/components/ui/app-header'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem,
-  DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { resolveTheme, useTheme, type Theme } from '@/components/theme-provider'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useTheme, type Theme } from '@/components/theme-provider'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { OrgForm } from '../components/OrgForm'
 import { isEmbedded } from '../lib/embedded'
@@ -30,14 +24,11 @@ const NAV: { to: string; label: string; short?: string; end: boolean }[] = [
   { to: '/people', label: 'People', end: false },
 ]
 
-// The header's Appearance menu. "System" is the OFFDESK pair following the OS; the last three are fallbacks.
+// The account menu's appearances. "System" is the OFFDESK pair following the OS; the last three are fallbacks.
 const APPEARANCES: { value: Theme; name: string }[][] = [
   [{ value: 'system', name: 'System' }, { value: 'offdesk', name: 'OFFDESK light' }, { value: 'offdesk-dark', name: 'OFFDESK dark' }],
   [{ value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }, { value: '1984', name: '1984' }],
 ]
-const APPEARANCE_ICON = {
-  light: RiSunLine, dark: RiMoonLine, '1984': RiTerminalBoxLine, offdesk: RiContrast2Line, 'offdesk-dark': RiCheckboxBlankCircleFill,
-}
 
 /** On a phone the views are a tab bar at the foot of the screen; on a desktop they are the AppHeader's tabs. */
 function Nav() {
@@ -63,8 +54,6 @@ function Nav() {
 export function Layout() {
   const { me } = useSession()
   const { theme, setTheme } = useTheme()
-  const shown = resolveTheme(theme)
-  const ShownIcon = APPEARANCE_ICON[shown]
   const phone = useIsPhone()
   // Inside the Offdesk shell, the shell shows the person and Sign out; the wordmark stays in Binder's own bar.
   const embedded = isEmbedded()
@@ -88,35 +77,14 @@ export function Layout() {
           <NavLink to={tab.to} end={tab.end} className={className}>{children}</NavLink>
         )}
         search={<SearchBox />}
-        // nginx answers /auth/logout and ends the Offdesk sign-in.
-        signOut={!embedded}
         actions={
           <>
             <Button size="sm" onClick={() => context.open()}>
               <RiAddLine data-icon="inline-start" />
               New
             </Button>
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Appearance" />}>
-                <ShownIcon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-auto min-w-44">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup value={theme} onValueChange={(v: Theme) => setTheme(v)}>
-                    {APPEARANCES.map((group, i) => (
-                      <Fragment key={i}>
-                        {i > 0 && <DropdownMenuSeparator />}
-                        {group.map((a) => (
-                          <DropdownMenuRadioItem key={a.value} value={a.value} closeOnClick>{a.name}</DropdownMenuRadioItem>
-                        ))}
-                      </Fragment>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {!embedded && !phone && <span className="text-sm whitespace-nowrap text-muted-foreground">{me.name}</span>}
+            <AccountMenu name={embedded ? undefined : me.name} signOut={!embedded}
+              theme={theme} themes={APPEARANCES} onTheme={setTheme} />
           </>
         }
       />

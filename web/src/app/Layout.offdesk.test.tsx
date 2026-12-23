@@ -24,7 +24,7 @@ const show = (theme: string | null) => {
 }
 const pick = async (name: string) => {
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: 'Appearance' }))
+  await user.click(screen.getByRole('button', { name: 'Account, Dev' }))
   await user.click(await screen.findByRole('menuitemradio', { name }))
 }
 
@@ -63,7 +63,7 @@ test.each([[false, 'light'], [true, 'dark']])('with nothing stored under the new
 
 test('the Appearance menu lists System and the OFFDESK pair, then the fallbacks, with the current one marked', async () => {
   show(null)
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Appearance' }))
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Account, Dev' }))
   const items = await screen.findAllByRole('menuitemradio')
   expect(items.map((i) => i.textContent)).toEqual(['System', 'OFFDESK light', 'OFFDESK dark', 'Light', 'Dark', '1984'])
   expect(items.filter((i) => i.getAttribute('aria-checked') === 'true').map((i) => i.textContent)).toEqual(['System'])

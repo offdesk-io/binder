@@ -1,9 +1,8 @@
 import * as React from 'react'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 /* The app's top bar, as the look preview draws it: brand, the views as line
- * tabs, a search slot, actions, and a Sign out form. Below 768px the bar
+ * tabs, a search slot and actions. Below 768px the bar
  * wraps and the search takes a row of its own. The tabs are links drawn by
  * `renderLink`, so a router's link can stand in, and it is given the class to
  * put on the link: the theme's line Tabs trigger, with the page's own tab
@@ -44,7 +43,6 @@ function AppHeader({
   renderLink = plainLink,
   search,
   actions,
-  signOut,
   className,
 }: {
   /** The wordmark, usually a link home. */
@@ -54,11 +52,8 @@ function AppHeader({
   /** Between the tabs and the actions, pushed right. On a phone it takes a row of its own. */
   search?: React.ReactNode
   actions?: React.ReactNode
-  /** Sign out after the actions: a POST form holding a small ghost button. `true` posts to `/auth/logout`. */
-  signOut?: boolean | { action?: string }
   className?: string
 }) {
-  const action = signOut ? (typeof signOut === 'object' && signOut.action) || '/auth/logout' : null
   return (
     <header
       data-slot="app-header"
@@ -77,16 +72,7 @@ function AppHeader({
       )}
       {!tabs?.length && <div className="flex-1 max-md:hidden" />}
       {search && <div className="order-last min-w-0 flex-[1_1_100%] md:order-none md:w-56 md:flex-none">{search}</div>}
-      {(actions || action) && (
-        <div className="ml-auto flex items-center gap-2">
-          {actions}
-          {action && (
-            <form className="m-0 flex" method="post" action={action}>
-              <Button size="sm" variant="ghost" type="submit">Sign out</Button>
-            </form>
-          )}
-        </div>
-      )}
+      {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
     </header>
   )
 }

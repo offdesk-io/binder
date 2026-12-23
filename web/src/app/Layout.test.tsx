@@ -5,7 +5,7 @@ import { Route, Routes, useLocation, useNavigate, useOutletContext } from 'react
 import { expect, test, vi } from 'vitest'
 import * as embeddedModule from '../lib/embedded'
 import { org } from '../test/fixtures'
-import { renderApp, stubFetch } from '../test/render'
+import { renderApp, SESSION, stubFetch } from '../test/render'
 import { Layout } from './Layout'
 import { useNewOrg, type NewOrgContext } from './newOrg'
 
@@ -60,6 +60,14 @@ test('Sign out in the account menu posts to /auth/logout', async () => {
   await user.click(screen.getByRole('menuitem', { name: 'Sign out' }))
   expect(sent).toEqual(['post /auth/logout'])
   document.removeEventListener('submit', submit)
+})
+
+test('a long name is cut to one line, with the whole of it in its title', async () => {
+  const name = 'Ana Maria da Conceição Albuquerque e Vasconcelos de Sampaio'
+  renderApp(<Routes><Route element={<Layout />}><Route path="*" element={<Where />} /></Route></Routes>, '/', { ...SESSION, me: { ...SESSION.me, name } })
+  await openAccount(`Account, ${name}`)
+  expect(screen.getByText(name)).toHaveClass('truncate')
+  expect(screen.getByText(name)).toHaveAttribute('title', name)
 })
 
 test('slash focuses search, and typing opens the results page', async () => {

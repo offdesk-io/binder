@@ -27,11 +27,11 @@ export function AccountMenu<T extends string>({ name, signOut, theme, themes, on
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={name ? `Account, ${name}` : 'Appearance'} />}>
           <RiUser3Line />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-auto min-w-44">
+        <DropdownMenuContent align="end" className="w-auto min-w-44 max-w-[min(18rem,calc(100vw-1rem))]">
           {name && (
             <>
               <DropdownMenuGroup>
-                <DropdownMenuLabel>{name}</DropdownMenuLabel>
+                <DropdownMenuLabel className="truncate" title={name}>{name}</DropdownMenuLabel>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
             </>

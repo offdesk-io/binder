@@ -384,7 +384,8 @@
 .theme-offdesk [data-slot="calendar-table"] { border: 0; }
 .theme-offdesk [data-slot="calendar-table"] thead th { border-right: 0; background-color: var(--card); }
 .theme-offdesk [data-slot="calendar-table"] tbody tr > td:last-child { border-right: 0; }
-.theme-offdesk [data-slot="calendar-table"] tbody tr:last-child > td { border-bottom: 0; }
+/* Unseen but kept: a row 1px shorter than the others gets less of the height the weeks share. */
+.theme-offdesk [data-slot="calendar-table"] tbody tr:last-child > td { border-bottom-color: transparent; }
 /* A day outside the month has no fill of its own. */
 .theme-offdesk [data-slot="calendar-day"][data-outside]:not([data-drop]) { background-color: var(--background); }
 .theme-offdesk [data-slot="calendar-day"] > time {

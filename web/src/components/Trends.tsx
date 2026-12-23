@@ -8,7 +8,7 @@ import type { Loaded } from '../lib/useApi'
 import { Loading } from './Loading'
 import { TrendChart, type TrendSeries } from './TrendChart'
 
-const OPTIONS = REPORT_WINDOWS.map((w) => ({ value: w.id, label: <span title={w.label}>{w.short}</span> }))
+const OPTIONS = REPORT_WINDOWS.map((w) => ({ value: w.id, label: <span title={w.label} data-figure={/\d/.test(w.short) ? '' : undefined}>{w.short}</span> }))
 /** The interaction types take the chart colours after the Total's, in the order of the vocabulary. */
 const TYPE_COLOURS = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 

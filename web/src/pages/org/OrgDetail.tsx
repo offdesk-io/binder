@@ -335,7 +335,8 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   return (
     <FrameContext.Provider value="page">
       <div className={STACK}>
-        <header className="flex flex-col gap-2 border-l-[3px] pl-3" style={{ borderLeftColor: stageColour(org.status).mark } as CSSProperties}>
+        {/* --stage-mark is the same colour for a theme that marks the stage another way. */}
+        <header data-slot="org-header" className="flex flex-col gap-2 border-l-[3px] pl-3" style={{ borderLeftColor: stageColour(org.status).mark, '--stage-mark': stageColour(org.status).mark } as CSSProperties}>
           <div data-slot="page-toolbar" className={TOOLBAR}>
             <div className={`${CLUSTER} min-w-0`}>
               <h1 className={PAGE_TITLE}>{org.name}</h1>
@@ -353,7 +354,7 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           {(notice ?? refreshError) && <Alert variant="destructive"><AlertDescription>{notice ?? `Could not refresh this page: ${refreshError}`}</AlertDescription></Alert>}
         </header>
 
-        <div className={SPLIT}>
+        <div data-slot="org-split" className={SPLIT}>
           <div className={MAIN_COL}>
             {isReferrer && <PersonCard org={org} />}
             {overview}

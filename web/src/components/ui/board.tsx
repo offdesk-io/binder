@@ -555,6 +555,9 @@ interface BoardColumnProps extends Omit<React.ComponentProps<'section'>, 'title'
   bodyProps?: React.HTMLAttributes<HTMLDivElement>
 }
 
+/** The word after a column's count, for a theme that shows it. */
+const countUnit = (count: React.ReactNode) => (typeof count === 'number' ? (count === 1 ? 'item' : 'items') : undefined)
+
 /*! The board's columns, column head, folded rail and card shell are drawn after @ilinxa/kanban-board 0.6.1
  * (github.com/ilinxa/pro-ui), whose licence follows and is also in board.LICENSE beside this file.
  *
@@ -613,7 +616,7 @@ function BoardColumn({
           <Title className={cn('m-0 text-xs font-medium [transform:rotate(180deg)] [writing-mode:vertical-rl]', muted ? 'text-muted-foreground' : 'text-foreground')}>
             {title}
           </Title>
-          {count != null && <span className="text-[10px] text-muted-foreground tabular-nums">{count}</span>}
+          {count != null && <span data-slot="board-count" data-count-unit={countUnit(count)} className="text-[10px] text-muted-foreground tabular-nums">{count}</span>}
         </div>
       </section>
     )
@@ -633,9 +636,9 @@ function BoardColumn({
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Title className={cn('m-0 truncate text-sm font-medium', muted ? 'text-muted-foreground' : 'text-foreground')}>{title}</Title>
           {count != null && (
-            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">{count}</span>
+            <span data-slot="board-count" data-count-unit={countUnit(count)} className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">{count}</span>
           )}
-          {extra != null && <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">{extra}</span>}
+          {extra != null && <span data-slot="board-total" className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">{extra}</span>}
         </div>
         {onFold && (
           <Button data-slot="board-fold" type="button" variant="ghost" size="icon" className="size-6 shrink-0" onClick={onFold}

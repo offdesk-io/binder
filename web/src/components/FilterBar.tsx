@@ -37,7 +37,7 @@ export function FilterBar({ left, find, onFind, noun, findDisabled, owner, onAdd
         </div>
         <Dropdown className="w-40 max-md:flex-1" aria-label="Handled by" value={owner.value} onChange={owner.onChange}
           options={owner.options} disabled={owner.disabled} />
-        <Button className="ml-auto" onClick={onAdd} disabled={addDisabled} title={addTitle}>
+        <Button data-page-add="" className="ml-auto" onClick={onAdd} disabled={addDisabled} title={addTitle}>
           <RiAddLine data-icon="inline-start" />
           Add new
         </Button>

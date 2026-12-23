@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 export type Marker = 'dot' | 'rule'
 
 const KEY = 'binder-marker'
-// Undecided: dot or rule has not been chosen as the default.
+// Dot is the default for now.
 const DEFAULT: Marker = 'dot'
 
 const isMarker = (v: string | null): v is Marker => v === 'dot' || v === 'rule'

@@ -133,7 +133,7 @@
 .theme-offdesk main h1 { font-stretch: 112%; }
 
 /* Small printed labels. `data-mono` puts any other label in the same type. Never for sentences or names. */
-.theme-offdesk :is([data-mono], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
+.theme-offdesk :is([data-mono], [data-day-head], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
   [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span, [data-slot="column-add"],
   [data-slot="calendar-table"] thead th, [data-slot="segmented-control"] > button, [data-slot="tabs-trigger"]) {
     font-family: var(--mono-font);
@@ -142,7 +142,7 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
-.theme-offdesk :is([data-mono], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
+.theme-offdesk :is([data-mono], [data-day-head], [data-slot="item-card-eyebrow"], [data-slot="table-head"],
   [data-slot="sheet-section-title"], [data-slot="board-column-head"] > div > span, [data-slot="column-add"],
   [data-slot="calendar-table"] thead th) {
     color: var(--muted-foreground);
@@ -378,25 +378,64 @@
     border-top: 1px solid var(--border);
 }
 
-/* The calendar's side panel joins the month: its edge lies on the month's own line. */
-.theme-offdesk [data-slot="calendar-body"][data-aside] { gap: 0; }
-.theme-offdesk [data-slot="undated"] {
-    position: relative;
-    padding: 16px;
-    background-color: var(--card);
-    box-shadow: 0 0 0 1px var(--border);
+/* The calendar: hairlines between the days and no box round them. The month and the steps with no date are one panel,
+ * split by one line. */
+.theme-offdesk [data-slot="calendar-table"] { border: 0; }
+.theme-offdesk [data-slot="calendar-table"] thead th { border-right: 0; background-color: var(--card); }
+.theme-offdesk [data-slot="calendar-table"] tbody tr > td:last-child { border-right: 0; }
+.theme-offdesk [data-slot="calendar-table"] tbody tr:last-child > td { border-bottom: 0; }
+/* A day outside the month has no fill of its own. */
+.theme-offdesk [data-slot="calendar-day"][data-outside] { background-color: var(--background); }
+.theme-offdesk [data-slot="calendar-day"] > time {
+    font-family: var(--mono-font);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted-foreground);
 }
-/* Beside the month, it starts level with the grid, under the month's name. */
+/* Today is a rule across the top of its day and an orange number. The rule is a shadow, so nothing moves for it.
+ * A day under a dragged step keeps the calendar's own fill. */
+.theme-offdesk [data-slot="calendar-day"][data-today] { box-shadow: inset 0 2px 0 var(--orange); }
+.theme-offdesk [data-slot="calendar-day"][data-today]:not([data-drop]) { background-color: var(--card); }
+.theme-offdesk [data-slot="calendar-day"][data-today] > time { font-weight: 500; color: var(--orange); }
+
+.theme-offdesk [data-month-label] { margin: 0 0 2px; line-height: 14px; color: var(--muted-foreground); }
+/* The label takes its room from the grid, which fills what is left. */
+@media (min-width: 1200px) {
+    .theme-offdesk [data-slot="calendar-grid"] { display: flex; flex-direction: column; }
+    .theme-offdesk [data-slot="calendar-grid"] > [data-slot="calendar"] { flex: 1 1 0; height: auto; }
+}
+
+/* Previous, Today and next are one control, drawn as the view switch beside it is. Nothing in it is ever chosen. */
+.theme-offdesk [data-slot="month-steps"] {
+    gap: 0;
+    height: 32px;
+    background-color: var(--card);
+    border: 1px solid var(--field-line);
+}
+.theme-offdesk [data-slot="month-steps"] > [data-slot="button"] { height: 100%; border: 0; border-radius: 0; }
+.theme-offdesk [data-slot="month-steps"] > [data-slot="button"] + [data-slot="button"] { border-left: 1px solid var(--field-line); }
+.theme-offdesk [data-slot="month-steps"] > [data-slot="button"]:hover { background-color: var(--hover); }
+.theme-offdesk [data-slot="month-steps"] > [data-slot="button"]:focus-visible { outline-offset: -2px; }
+
+.theme-offdesk [data-slot="calendar-body"][data-aside] { gap: 0; }
+.theme-offdesk [data-slot="undated"] { position: relative; padding: 16px; background-color: var(--card); }
+.theme-offdesk [data-slot="undated"] h2 { margin: 0; }
+.theme-offdesk [data-slot="undated"] > ul { gap: 0; margin-top: -8px; }
+.theme-offdesk [data-slot="undated"] > ul > li { padding-block: 8px; }
+.theme-offdesk [data-slot="undated"] > ul > li + li { border-top: 1px solid var(--border); }
+/* Beside the month, it starts level with the grid, under the month's label and name. */
 @media (min-width: 768px) {
-    .theme-offdesk [data-slot="calendar-body"][data-aside] > [data-slot="undated"] { margin-top: 32px; }
+    .theme-offdesk [data-slot="calendar-body"][data-aside] > [data-slot="undated"] {
+        margin-top: 48px;
+        border-left: 1px solid var(--border);
+    }
 }
 /* On a phone the days are a panel too, with one line between them and the side panel under them. */
 @media (max-width: 767px) {
-    .theme-offdesk [data-slot="calendar-body"][data-aside] > div {
-        padding: 16px;
-        background-color: var(--card);
-        box-shadow: 0 0 0 1px var(--border);
-    }
+    .theme-offdesk [data-slot="calendar-body"] > div { padding: 16px; background-color: var(--card); }
+    .theme-offdesk [data-slot="calendar-body"][data-aside] > [data-slot="undated"] { border-top: 1px solid var(--border); }
+    .theme-offdesk [data-day-head][data-today] { color: var(--orange); }
+    .theme-offdesk [data-month-label] + h2 { margin-top: -14px; }
 }
 
 /* The stage is a dot before its name, in place of a coloured left bar. */

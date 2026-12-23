@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { CalendarFeed, CalendarItem } from '../api/types'
 import { monthDays, shiftMonth } from '../lib/months'
-import { org } from '../test/fixtures'
+import { AT, org } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
 import { CalendarPage } from './CalendarPage'
 
@@ -503,4 +503,19 @@ test('the wheel over the month grid steps the month, once per burst, and leaves 
   expect(fireEvent.wheel(grid, { deltaY: -100 })).toBe(false)
   fireEvent.wheel(grid, { deltaY: -100 })
   expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+})
+
+test.each([
+  ['light', 'Next steps with no date (1)', false],
+  ['offdesk', 'Next steps / no date (1)', true],
+])('the %s theme words the side list and the month its own way', async (theme, title, labelled) => {
+  localStorage.setItem('binder-theme', theme)
+  stubFetch({
+    'GET /api/orgs': () => [],
+    [MONTH]: () => ({ ...EMPTY, undated: [{ id: 1, org_slug: 'acme', org_name: 'Acme', type: 'call', title: 'Call Sam', text: null, owner_email: null, updated_at: AT }] }),
+  })
+  renderApp(<CalendarPage />, '/calendar')
+  expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
+  expect(screen.queryByText('Calendar / 12') !== null).toBe(labelled)
+  localStorage.removeItem('binder-theme')
 })

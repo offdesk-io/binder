@@ -23,6 +23,7 @@ import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useIsWide } from '../lib/useIsWide'
+import { useOffdesk } from '../lib/useOffdesk'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 import { useUrlText } from '../lib/useUrlState'
 
@@ -89,16 +90,23 @@ function Event({ item, today, onOpen, onDone }: { item: CalendarItem; today: str
 
 const DAY_ITEMS = 'm-0 flex list-none flex-col gap-2 p-0'
 
+/** The OFFDESK themes' small label over the month's name, "Calendar / 12". */
+function MonthLabel({ month }: { month: string }) {
+  if (!useOffdesk()) return null
+  return <p data-mono="" data-month-label="" aria-hidden="true">Calendar / {month.slice(5)}</p>
+}
+
 /** The phone's month: seven columns don't fit, so the days with something on them are listed, oldest first. The items
  * arrive in day order. */
 function DayList({ month, items, today, onOpen, onDone }: { month: string; items: CalendarItem[]; today: string; onOpen: Open; onDone: Finish }) {
   const days = Array.from(new Set(items.map((i) => i.date)))
   return (
     <section className="flex flex-col gap-4" aria-labelledby="month">
+      <MonthLabel month={month} />
       <h2 id="month" className="m-0 font-heading text-base font-medium">{monthName(month)}</h2>
       {days.map((d) => (
         <section key={d} className="flex flex-col gap-2" aria-labelledby={`day-${d}`}>
-          <h3 id={`day-${d}`} className={cn('m-0 text-sm font-medium text-muted-foreground', d === today && 'text-foreground')}>{dayName(d)}{d === today && ' · Today'}</h3>
+          <h3 id={`day-${d}`} data-day-head="" data-today={d === today ? '' : undefined} className={cn('m-0 text-sm font-medium text-muted-foreground', d === today && 'text-foreground')}>{dayName(d)}{d === today && ' · Today'}</h3>
           <ul className={DAY_ITEMS}>
             {items.filter((i) => i.date === d).map((i) => <li key={key(i)}><Event item={i} today={today} onOpen={onOpen} onDone={onDone} /></li>)}
           </ul>
@@ -126,6 +134,7 @@ export function CalendarPage() {
   const askedShow = params.get('show')
   const showing: Show = askedShow === 'steps' || askedShow === 'logged' ? askedShow : 'all'
   const phone = useIsPhone()
+  const offdesk = useOffdesk()
 
   /** Sets one setting in the address, or takes it out when it is the usual one. */
   function keep(name: string, value: string, usual: string) {
@@ -272,7 +281,7 @@ export function CalendarPage() {
         <FilterBar
           left={<>
             <SegmentedControl aria-label="Show" value={showing} onChange={(v) => keep('show', v, 'all')} options={SHOW_OPTIONS} />
-            <div className="flex gap-1" role="group" aria-label="Month">
+            <div data-slot="month-steps" className="flex gap-1" role="group" aria-label="Month">
               <Button size="sm" variant="outline" aria-label="Previous month" onClick={() => show(shiftMonth(month, -1))}>←</Button>
               <Button size="sm" variant="outline" onClick={() => show(thisMonth)}>Today</Button>
               <Button size="sm" variant="outline" aria-label="Next month" onClick={() => show(shiftMonth(month, 1))}>→</Button>
@@ -300,6 +309,7 @@ export function CalendarPage() {
                 <DayList month={month} items={items} today={today} onOpen={drawer.open} onDone={markDone} />
               ) : (
                 <div ref={grid} data-slot="calendar-grid" className="min-[1200px]:h-full min-[1200px]:min-h-0" onDragOver={dragOver} onDragLeave={unlight} onDrop={drop}>
+                  <MonthLabel month={month} />
                   <CalendarView
                     items={items}
                     months={[month]}
@@ -324,7 +334,9 @@ export function CalendarPage() {
             </div>
             {feed.data && undated.length > 0 && (
               <section data-slot="undated" className="flex min-w-0 flex-col gap-4 min-[1200px]:max-h-full min-[1200px]:overflow-y-auto" aria-labelledby="undated">
-                <h2 id="undated" className="m-0 font-heading text-base font-medium">Next steps with no date ({undated.length})</h2>
+                <h2 id="undated" data-mono={offdesk ? '' : undefined} className="m-0 font-heading text-base font-medium">
+                  {offdesk ? 'Next steps / no date' : 'Next steps with no date'} ({undated.length})
+                </h2>
                 <ul className={DAY_ITEMS}>
                   {undated.map((u) => (
                     <li key={u.id} draggable={!phone}

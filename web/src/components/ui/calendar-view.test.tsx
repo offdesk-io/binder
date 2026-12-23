@@ -46,6 +46,17 @@ test('a month as a table, Monday first, with the days either side marked and tod
   expect(day('2031-04-15')).toHaveAttribute('aria-current', 'date')
 })
 
+test('the weekday heads are left-aligned on the day numbers\' inset, with no fill', () => {
+  render(<Harness />)
+  const heads = screen.getAllByRole('columnheader')
+  expect(heads).toHaveLength(7)
+  for (const th of heads) {
+    expect(th).toHaveClass('text-left', 'px-1.5', 'max-[600px]:px-0.5')
+    expect(th.className).not.toMatch(/(^| )bg-/)
+  }
+  expect(day('2031-04-10')).toHaveClass('p-1.5', 'max-[600px]:p-0.5')
+})
+
 test('a day lists its untimed items first, then by the clock', () => {
   render(<Harness />)
   expect(within(day('2031-04-10')).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Call Acme', 'Send', '09:00 Write', '12:30 Lunch'])

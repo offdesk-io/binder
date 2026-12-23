@@ -464,7 +464,7 @@ function CalendarView<T>({
                       key={w}
                       scope="col"
                       abbr={w}
-                      className="border-r border-b border-border px-0 py-1 text-center text-sm font-medium text-muted-foreground"
+                      className="border-r border-b border-border px-1.5 py-1 text-left text-sm font-medium text-muted-foreground max-[600px]:px-0.5"
                     >
                       {w.slice(0, 3)}
                     </th>

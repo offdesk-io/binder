@@ -509,7 +509,7 @@ function CalendarView<T>({
                           <time
                             dateTime={day}
                             className={cn(
-                              'block text-sm tabular-nums',
+                              'block text-sm leading-4 tabular-nums',
                               isToday ? 'font-bold text-foreground' : outside ? 'text-muted-foreground/60' : 'text-muted-foreground',
                             )}
                           >
@@ -520,8 +520,10 @@ function CalendarView<T>({
                               id={folds ? listId : undefined}
                               data-slot="calendar-day-items"
                               className={cn(
-                                'm-0 mt-1 flex list-none flex-col gap-1.5 p-0',
-                                fill && 'min-[1200px]:absolute min-[1200px]:inset-[1.5rem_2px_2px] min-[1200px]:m-0 min-[1200px]:overflow-y-auto',
+                                'm-0 mt-1.5 flex list-none flex-col gap-1 p-0',
+                                // The list scrolls, so it spans the cell and pads itself: items start under the day
+                                // number and a focus ring is not cut off.
+                                fill && 'min-[1200px]:absolute min-[1200px]:inset-[1.5rem_0_0] min-[1200px]:m-0 min-[1200px]:overflow-y-auto min-[1200px]:px-1.5 min-[1200px]:pt-1 min-[1200px]:pb-1',
                               )}
                             >
                               {drawn.map((d) => {

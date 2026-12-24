@@ -227,6 +227,27 @@ test('the period picker sits above the panel and moves the three figures over ti
   localStorage.clear()
 })
 
+test('the caption stays with the numbers on screen until the new period\'s land', async () => {
+  const user = userEvent.setup()
+  let land = () => {}
+  stubFetch({
+    ...NO_TRENDS,
+    [`GET /api/trends?since=${reportWindowStart('7')}&by=day`]: () =>
+      new Promise((resolve) => { land = () => resolve(trends({ by: 'day', interactions: { total: [7, 2] } })) }),
+    'GET /api/orgs': () => [],
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => [],
+  })
+  renderApp(<HomePage />)
+  await waitFor(() => expect(tile('Touch points')).toHaveTextContent('4Past 30 days'))
+  await user.click(screen.getByRole('radio', { name: '7d' }))
+  expect(screen.getByRole('radio', { name: '7d' })).toBeChecked()
+  expect(tile('Touch points')).toHaveTextContent('4Past 30 days')
+  land()
+  await waitFor(() => expect(tile('Touch points')).toHaveTextContent('9Past 7 days'))
+  localStorage.clear()
+})
+
 test('a failed trends load leaves today\'s figures, and failed records leave the timeframe\'s', async () => {
   const fail = () => new Response(JSON.stringify({ detail: 'Broken' }), { status: 500 })
   const base = { 'GET /api/attention': () => [], 'GET /api/activity?limit=30': () => [] }

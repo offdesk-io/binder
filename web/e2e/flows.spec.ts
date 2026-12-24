@@ -386,8 +386,8 @@ test('every page and view has an address that loads on its own, and Back and For
   await expect(page).toHaveURL(/\/people\/thanks$/)
 })
 
-test('a new session opened at the Overview goes back to the last page, once', async ({ browser }) => {
-  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:8771' })
+test('a new session opened at the Overview goes back to the last page, once', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL })
   const first = await context.newPage()
   await first.goto('/clients?status=active')
   await expect(first.getByRole('button', { name: 'Status', exact: true })).toBeVisible()

@@ -64,7 +64,7 @@ function ItemCard({
         <div className="flex min-w-0 items-baseline gap-2">
           <Title
             data-slot="item-card-title"
-            className="m-0 min-w-0 text-[13px] leading-tight font-medium [&_a]:text-foreground [&_a:hover]:text-foreground"
+            className="m-0 min-w-0 wrap-anywhere text-[13px] leading-tight font-medium [&_a]:text-foreground [&_a:hover]:text-foreground"
           >
             {title}
           </Title>

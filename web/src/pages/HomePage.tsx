@@ -91,7 +91,8 @@ export function HomePage() {
   const [ticking, setTicking] = useState(false)
   const [tickError, setTickError] = useState<string>()
   const [period, setPeriod] = useState<ReportWindow>(readReportWindow)
-  const trends = useApi(() => api.trends(reportWindowBucket(period), reportWindowStart(period)), [period], { keep: true })
+  // The numbers carry the period they were asked for: the last ones stay on screen, under their own caption, until the next land.
+  const trends = useApi(() => api.trends(reportWindowBucket(period), reportWindowStart(period)).then((d) => ({ ...d, period })), [period], { keep: true })
   const choosePeriod = (p: ReportWindow) => { writeReportWindow(p); setPeriod(p) }
   const drawer = useOrgDrawer()
   const recent = useShowAll(activity.data?.length ?? 0, ACTIVITY_SHORT)
@@ -123,7 +124,8 @@ export function HomePage() {
   const nowBlank = nowError ? '–' : '…'
   const moved = trends.error ? undefined : trends.data
   const movedBlank = trends.error ? '–' : '…'
-  const span = period === 'all' ? 'All time' : REPORT_WINDOWS.find((w) => w.id === period)!.label
+  const shown = moved?.period ?? period
+  const span = shown === 'all' ? 'All time' : REPORT_WINDOWS.find((w) => w.id === shown)!.label
   return (
     <div className="flex flex-col gap-3">
       <div data-slot="filterbar" className="flex flex-wrap items-center gap-2">

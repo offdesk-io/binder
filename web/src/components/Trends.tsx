@@ -10,7 +10,7 @@ import { TrendChart, type TrendSeries } from './TrendChart'
 const TYPE_COLOURS = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 interface Props {
-  trends: Loaded<TrendsData>
+  trends: Pick<Loaded<TrendsData>, 'data' | 'error'>
 }
 
 /** The Overview's three charts, over the period picked at the top of the page. */

@@ -7,8 +7,8 @@ export function ViewSwitch({ value, onChange }: { value: View; onChange: (v: Vie
   return (
     <SegmentedControl aria-label="View" variant="outline" value={value} onChange={onChange}
       options={[
-        { value: 'list', label: <><RiListUnordered aria-hidden="true" />List</> },
         { value: 'board', label: <><RiLayoutColumnLine aria-hidden="true" />Board</> },
+        { value: 'list', label: <><RiListUnordered aria-hidden="true" />List</> },
       ]} />
   )
 }

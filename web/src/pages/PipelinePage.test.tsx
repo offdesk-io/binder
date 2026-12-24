@@ -623,7 +623,7 @@ test('the page shows Leads only, with List and Board as its view switch', async 
   await screen.findByRole('link', { name: 'Acme' })
   expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
   expect(screen.queryByRole('radio', { name: 'People' })).toBeNull()
-  expect(within(screen.getByRole('radiogroup', { name: 'View' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['List', 'Board'])
+  expect(within(screen.getByRole('radiogroup', { name: 'View' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Board', 'List'])
 })
 
 test('Leads always asks for the won clients, and shows them in a Won group at the end of the list', async () => {

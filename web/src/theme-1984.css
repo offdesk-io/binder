@@ -10,7 +10,7 @@
 
 /* Surfaces: black on black, so each is held by a solid line in place of the see-through ring. `:where` keeps the rule
  * lighter than Tenon's focus rule, whose box-shadow is the black gap round a focused card. */
-:where(.theme-1984) :is([data-slot="item-card"], [data-slot="panel"], [data-slot="stat"]) {
+:where(.theme-1984) :is([data-slot="item-card"], [data-slot="panel"]) {
     box-shadow: 0 0 0 1px var(--edge);
 }
 .theme-1984 [data-slot="item-card"].cursor-pointer:hover { box-shadow: 0 0 0 1px var(--edge-strong); }

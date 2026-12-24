@@ -21,7 +21,7 @@
 }
 
 /* Surfaces: a panel with a 1px line edge. */
-.theme-offdesk :is([data-slot="item-card"], [data-slot="panel"], [data-slot="stat"]) {
+.theme-offdesk :is([data-slot="item-card"], [data-slot="panel"]) {
     box-shadow: 0 0 0 1px var(--border);
 }
 

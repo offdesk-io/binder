@@ -3,6 +3,7 @@ import { ToneBadge } from '@/components/ui/tone-badge'
 import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
 import { ItemCard } from '@/components/ui/item-card'
 import { Rows } from '@/components/ui/rows'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Stat } from '@/components/ui/stat'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
@@ -26,7 +27,7 @@ import { REASON_TONE, stageColour, typeColour } from '../lib/colour'
 import { saveErrorText } from '../lib/forms'
 import { ago, money, REASON_TEXT, statusLine, typeWords } from '../lib/format'
 import { ownerName } from '../lib/owners'
-import { readReportWindow, reportWindowBucket, reportWindowStart, writeReportWindow, type ReportWindow } from '../lib/periods'
+import { readReportWindow, REPORT_WINDOWS, reportWindowBucket, reportWindowStart, writeReportWindow, type ReportWindow } from '../lib/periods'
 import { openInPlace } from '../lib/openInPlace'
 import { LINK } from '../lib/classes'
 import { useApi } from '../lib/useApi'
@@ -34,6 +35,10 @@ import { useOrgDrawer } from '../lib/useOrgDrawer'
 
 /** The rows Recent activity shows before "Show all" in the OFFDESK themes. */
 const ACTIVITY_SHORT = 10
+
+const PERIODS = REPORT_WINDOWS.map((w) => ({ value: w.id, label: <span title={w.label} data-figure={/\d/.test(w.short) ? '' : undefined}>{w.short}</span> }))
+
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 
 function what(a: ActivityItem): string {
   if (a.kind === 'status') return statusLine(a.from_status, a.to_status ?? '')
@@ -112,153 +117,161 @@ export function HomePage() {
   const msgs = messages.data ?? []
   const hasMessages = !!messages.error || msgs.length > 0
   const figures = orgs.data && attention.data ? headline(orgs.data, meta.open_lead_statuses, overdue, attention.data.length) : undefined
+  // The timeframe's figures and today's load and fail apart. A tile with no figure shows "…" while loading and "–" after
+  // a failure, so the six keep their places.
+  const nowError = orgs.error ?? attention.error
+  const nowBlank = nowError ? '–' : '…'
+  const moved = trends.error ? undefined : trends.data
+  const movedBlank = trends.error ? '–' : '…'
+  const span = period === 'all' ? 'All time' : REPORT_WINDOWS.find((w) => w.id === period)!.label
   return (
-    <div data-sheet="" data-sheet-stack="" className="flex flex-col gap-4">
-      <h1 className="sr-only">Home</h1>
-      {orgs.error ? (
-        <Alert variant="destructive"><AlertDescription>{orgs.error.message}</AlertDescription></Alert>
-      ) : !figures ? (
-        <Loading />
-      ) : (
-        <section data-sheet-row="" className="grid gap-3 sm:grid-cols-3" data-testid="figures" aria-label="Figures">
-          <Stat eyebrow="Open pipeline" value={money(figures.pipeline)} caption={`${figures.openLeads} open leads`} />
-          <Stat
-            eyebrow="Needs attention"
-            value={String(figures.attention)}
-            caption={`${figures.overdue} with a missed next step`}
-          />
-          <Stat eyebrow="Active clients" value={String(figures.active)} caption={`${figures.paused} paused`} />
+    <div className="flex flex-col gap-3">
+      <div data-slot="filterbar" className="flex flex-wrap items-center gap-2">
+        <div data-slot="filterbar-start" className="flex flex-wrap items-center gap-2 max-md:w-full">
+          <SegmentedControl className="max-w-full flex-wrap" aria-label="Period" options={PERIODS} value={period} onChange={choosePeriod} />
+        </div>
+      </div>
+      <div data-sheet="" data-sheet-stack="" className="flex flex-col gap-4">
+        <h1 className="sr-only">Home</h1>
+        {orgs.error && <Alert variant="destructive"><AlertDescription>{orgs.error.message}</AlertDescription></Alert>}
+        <section data-sheet-row="" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" data-testid="figures" aria-label="Figures">
+          <Stat eyebrow="Touch points" value={moved ? String(sum(moved.interactions.total)) : movedBlank} caption={span} />
+          <Stat eyebrow="Steps forward" value={moved ? String(sum(moved.leads.forward)) : movedBlank} caption={span} />
+          <Stat eyebrow="Leads won" value={moved ? String(sum(moved.leads.won)) : movedBlank} caption={span} />
+          <Stat eyebrow="Open pipeline now" value={figures ? money(figures.pipeline) : nowBlank} caption={figures && `${figures.openLeads} open leads`} />
+          <Stat eyebrow="Needs attention now" value={figures ? String(figures.attention) : nowBlank} caption={figures && `${figures.overdue} with a missed next step`} />
+          <Stat eyebrow="Active clients now" value={figures ? String(figures.active) : nowBlank} caption={figures && `${figures.paused} paused`} />
         </section>
-      )}
-      <Trends trends={trends} period={period} onPeriod={choosePeriod} />
-      <div data-sheet-row="" className={cn('grid items-start gap-3', hasMessages ? 'md:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3')}>
-        <Panel>
-          <PanelHeader>
-            <PanelTitle>Recent activity</PanelTitle>
-          </PanelHeader>
-          <PanelContent>
-            {activity.error ? (
-              <Alert variant="destructive"><AlertDescription>{activity.error.message}</AlertDescription></Alert>
-            ) : !activity.data ? (
-              <Loading />
-            ) : activity.data.length === 0 ? (
-              <EmptyNote>Nothing has happened yet.</EmptyNote>
-            ) : (
-              <>
-              <Rows>
-                {activity.data.slice(0, recent.limit).map((a) => (
-                  <li key={`${a.kind}${a.id}`}>
-                    <p className="m-0 text-sm">
-                      <ColourDot colour={a.kind === 'status' ? stageColour(a.to_status ?? '') : typeColour(a.type ?? '')} />{' '}
-                      <Link to={`/o/${a.org_slug}${a.kind === 'interaction' ? `#i-${a.id}` : ''}`} className={LINK}>{a.org_name}</Link>
-                      <span className="text-muted-foreground" aria-hidden="true"> · </span>
-                      <span>{what(a)}</span>
-                    </p>
-                    <div className="text-xs text-muted-foreground">{ownerName(meta.owners, a.by_email)} · {ago(a.at)}</div>
-                  </li>
-                ))}
-              </Rows>
-              {recent.line}
-              </>
-            )}
-          </PanelContent>
-        </Panel>
-        <Panel>
-          <PanelHeader>
-            <PanelTitle>Needs attention</PanelTitle>
-            <PanelAction>{attention.data?.length != null && <PanelCount>{attention.data?.length}</PanelCount>}</PanelAction>
-          </PanelHeader>
-          <PanelContent>
-            {attention.error ? (
-              <Alert variant="destructive"><AlertDescription>{attention.error.message}</AlertDescription></Alert>
-            ) : !attention.data ? (
-              <Loading />
-            ) : attention.data.length === 0 ? (
-              <EmptyNote variant="boxed">Nothing needs you today.</EmptyNote>
-            ) : (
-              <>
-                {orgItems?.map((a) => (
-                  <OrgCard
-                    key={a.org.id}
-                    org={a.org}
-                    onOpen={(o) => drawer.open(o.slug)}
-                    footer={
-                      <span className="flex flex-wrap items-center gap-1">
-                        {a.reasons.map((r) => <ToneBadge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</ToneBadge>)}
-                      </span>
-                    }
-                  />
-                ))}
-                {personItems?.map((a) => <QuietPerson key={`person${a.contact.id}`} item={a} />)}
-              </>
-            )}
-          </PanelContent>
-        </Panel>
-        <Panel>
-          <PanelHeader>
-            <PanelTitle>Next steps</PanelTitle>
-          </PanelHeader>
-          <PanelContent>
-            {steps.error ? (
-              <Alert variant="destructive"><AlertDescription>{steps.error.message}</AlertDescription></Alert>
-            ) : !steps.data ? (
-              <Loading />
-            ) : steps.data.length === 0 ? (
-              <EmptyNote>No steps planned.</EmptyNote>
-            ) : (
-              <>
-                {tickError && <Alert variant="destructive"><AlertDescription>{tickError}</AlertDescription></Alert>}
+        <Trends trends={trends} />
+        <div data-sheet-row="" className={cn('grid items-start gap-3', hasMessages ? 'md:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3')}>
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>Recent activity</PanelTitle>
+            </PanelHeader>
+            <PanelContent>
+              {activity.error ? (
+                <Alert variant="destructive"><AlertDescription>{activity.error.message}</AlertDescription></Alert>
+              ) : !activity.data ? (
+                <Loading />
+              ) : activity.data.length === 0 ? (
+                <EmptyNote>Nothing has happened yet.</EmptyNote>
+              ) : (
+                <>
                 <Rows>
-                  {steps.data.map((st) => (
-                    <li key={st.id} className="flex items-start gap-2">
-                      <Checkbox className="mt-0.5" checked={false} disabled={ticking || !st.text.trim()}
-                        aria-label={`Mark done: ${st.text || 'step'}`} onCheckedChange={() => void tick(st)} />
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
-                          {st.due ? <DueDate due={st.due} /> : <span className="text-muted-foreground">No date</span>}
-                          {st.start_time && <span className="text-xs">{st.start_time}</span>}
-                          <Link to={`/o/${st.org_slug}`} className={LINK} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
-                        </p>
-                        {st.text && <p className="m-0 text-xs text-muted-foreground">{st.text}</p>}
-                      </div>
+                  {activity.data.slice(0, recent.limit).map((a) => (
+                    <li key={`${a.kind}${a.id}`}>
+                      <p className="m-0 text-sm">
+                        <ColourDot colour={a.kind === 'status' ? stageColour(a.to_status ?? '') : typeColour(a.type ?? '')} />{' '}
+                        <Link to={`/o/${a.org_slug}${a.kind === 'interaction' ? `#i-${a.id}` : ''}`} className={LINK}>{a.org_name}</Link>
+                        <span className="text-muted-foreground" aria-hidden="true"> · </span>
+                        <span>{what(a)}</span>
+                      </p>
+                      <div className="text-xs text-muted-foreground">{ownerName(meta.owners, a.by_email)} · {ago(a.at)}</div>
                     </li>
                   ))}
                 </Rows>
-              </>
-            )}
-          </PanelContent>
-        </Panel>
-        {messages.error ? (
-          <Panel>
-            <PanelHeader>
-              <PanelTitle>Costs one message, already written</PanelTitle>
-            </PanelHeader>
-            <PanelContent>
-              <Alert variant="destructive"><AlertDescription>{messages.error.message}</AlertDescription></Alert>
+                {recent.line}
+                </>
+              )}
             </PanelContent>
           </Panel>
-        ) : hasMessages && (
           <Panel>
             <PanelHeader>
-              <PanelTitle>Costs one message, already written</PanelTitle>
-              <PanelAction><PanelCount>{msgs.length}</PanelCount></PanelAction>
+              <PanelTitle>Needs attention</PanelTitle>
+              <PanelAction>{attention.data?.length != null && <PanelCount>{attention.data?.length}</PanelCount>}</PanelAction>
             </PanelHeader>
             <PanelContent>
-              <Rows aria-label="Suggested messages">
-                {msgs.map((m) => (
-                  <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
-                ))}
-              </Rows>
+              {attention.error ? (
+                <Alert variant="destructive"><AlertDescription>{attention.error.message}</AlertDescription></Alert>
+              ) : !attention.data ? (
+                <Loading />
+              ) : attention.data.length === 0 ? (
+                <EmptyNote variant="boxed">Nothing needs you today.</EmptyNote>
+              ) : (
+                <>
+                  {orgItems?.map((a) => (
+                    <OrgCard
+                      key={a.org.id}
+                      org={a.org}
+                      onOpen={(o) => drawer.open(o.slug)}
+                      footer={
+                        <span className="flex flex-wrap items-center gap-1">
+                          {a.reasons.map((r) => <ToneBadge key={r} variant={REASON_TONE[r]}>{REASON_TEXT[r]}</ToneBadge>)}
+                        </span>
+                      }
+                    />
+                  ))}
+                  {personItems?.map((a) => <QuietPerson key={`person${a.contact.id}`} item={a} />)}
+                </>
+              )}
             </PanelContent>
           </Panel>
-        )}
+          <Panel>
+            <PanelHeader>
+              <PanelTitle>Next steps</PanelTitle>
+            </PanelHeader>
+            <PanelContent>
+              {steps.error ? (
+                <Alert variant="destructive"><AlertDescription>{steps.error.message}</AlertDescription></Alert>
+              ) : !steps.data ? (
+                <Loading />
+              ) : steps.data.length === 0 ? (
+                <EmptyNote>No steps planned.</EmptyNote>
+              ) : (
+                <>
+                  {tickError && <Alert variant="destructive"><AlertDescription>{tickError}</AlertDescription></Alert>}
+                  <Rows>
+                    {steps.data.map((st) => (
+                      <li key={st.id} className="flex items-start gap-2">
+                        <Checkbox className="mt-0.5" checked={false} disabled={ticking || !st.text.trim()}
+                          aria-label={`Mark done: ${st.text || 'step'}`} onCheckedChange={() => void tick(st)} />
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+                            {st.due ? <DueDate due={st.due} /> : <span className="text-muted-foreground">No date</span>}
+                            {st.start_time && <span className="text-xs">{st.start_time}</span>}
+                            <Link to={`/o/${st.org_slug}`} className={LINK} onClick={(e) => openInPlace(e, () => drawer.open(st.org_slug))}>{st.org_name}</Link>
+                          </p>
+                          {st.text && <p className="m-0 text-xs text-muted-foreground">{st.text}</p>}
+                        </div>
+                      </li>
+                    ))}
+                  </Rows>
+                </>
+              )}
+            </PanelContent>
+          </Panel>
+          {messages.error ? (
+            <Panel>
+              <PanelHeader>
+                <PanelTitle>Costs one message, already written</PanelTitle>
+              </PanelHeader>
+              <PanelContent>
+                <Alert variant="destructive"><AlertDescription>{messages.error.message}</AlertDescription></Alert>
+              </PanelContent>
+            </Panel>
+          ) : hasMessages && (
+            <Panel>
+              <PanelHeader>
+                <PanelTitle>Costs one message, already written</PanelTitle>
+                <PanelAction><PanelCount>{msgs.length}</PanelCount></PanelAction>
+              </PanelHeader>
+              <PanelContent>
+                <Rows aria-label="Suggested messages">
+                  {msgs.map((m) => (
+                    <li key={m.id}><SuggestedMessage message={m} showOrg onChanged={() => { messages.reload(); activity.reload(); orgs.reload(); attention.reload() }} /></li>
+                  ))}
+                </Rows>
+              </PanelContent>
+            </Panel>
+          )}
+        </div>
+        <OrgDrawer
+          slug={drawer.slug}
+          onClose={drawer.close}
+          onChanged={() => { attention.reload(); orgs.reload(); activity.reload(); steps.reload(); trends.reload() }}
+          onDeleted={() => { attention.reload(); orgs.reload(); steps.reload(); trends.reload() }}
+        />
       </div>
-      <OrgDrawer
-        slug={drawer.slug}
-        onClose={drawer.close}
-        onChanged={() => { attention.reload(); orgs.reload(); activity.reload(); steps.reload(); trends.reload() }}
-        onDeleted={() => { attention.reload(); orgs.reload(); steps.reload(); trends.reload() }}
-      />
     </div>
   )
 }

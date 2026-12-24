@@ -29,7 +29,7 @@ test('shows what needs attention, with its reasons, and recent activity', async 
   expect(screen.getByText('No contact in 14 days')).toBeInTheDocument()
   expect(screen.queryByText('1 Jan 2000')).toBeNull()
   expect(screen.getByText('Next step overdue')).toHaveAttribute('data-variant', 'urgent')
-  expect(screen.getByText('Open pipeline').closest('[data-slot="stat"]')).not.toBeNull()
+  expect(screen.getByText('Open pipeline now').closest('[data-slot="stat"]')).not.toBeNull()
   expect(await screen.findByText('€1,000')).toBeInTheDocument()
   expect(screen.getByText('1 with a missed next step')).toBeInTheDocument()
   expect(await screen.findByText('Moved from Lead to Contacted')).toBeInTheDocument()
@@ -105,11 +105,11 @@ test('Home has a visually hidden title: the tab says where you are', async () =>
     'GET /api/activity?limit=30': () => [],
   })
   renderApp(<HomePage />)
-  await screen.findByText('Open pipeline')
+  await screen.findByText('Open pipeline now')
   expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
 })
 
-test('the three figures sit in one panel', async () => {
+test('the six figures sit in one panel', async () => {
   stubFetch({
     ...NO_TRENDS,
     'GET /api/orgs': () => [org()],
@@ -118,9 +118,9 @@ test('the three figures sit in one panel', async () => {
   })
   renderApp(<HomePage />)
   const panel = await screen.findByTestId('figures')
-  expect(within(panel).getByText('Open pipeline')).toBeInTheDocument()
-  expect(within(panel).getByText('Needs attention')).toBeInTheDocument()
-  expect(within(panel).getByText('Active clients')).toBeInTheDocument()
+  expect(within(panel).getByText('Open pipeline now')).toBeInTheDocument()
+  expect(within(panel).getByText('Needs attention now')).toBeInTheDocument()
+  expect(within(panel).getByText('Active clients now')).toBeInTheDocument()
 })
 
 test('a card under Needs attention opens the drawer', async () => {
@@ -165,9 +165,8 @@ test('a quiet key person is under Needs attention after the organisations, linki
   const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
   expect(titles).toEqual(['Acme', '★Marta Example', '★Rita Example'])
   // They count towards Needs attention, and not towards a missed next step.
-  const panel = screen.getByTestId('figures')
-  expect(within(panel).getByText('3')).toBeInTheDocument()
-  expect(within(panel).getByText('1 with a missed next step')).toBeInTheDocument()
+  expect(within(tile('Needs attention now')).getByText('3')).toBeInTheDocument()
+  expect(within(tile('Needs attention now')).getByText('1 with a missed next step')).toBeInTheDocument()
 })
 
 test('three charts sit under one period picker, 30 days by default, and the choice is remembered', async () => {
@@ -197,6 +196,48 @@ test('three charts sit under one period picker, 30 days by default, and the choi
   renderApp(<HomePage />)
   expect(await screen.findByRole('radio', { name: 'All' })).toBeChecked()
   localStorage.clear()
+})
+
+/** The figure and caption of the tile under `eyebrow`. */
+const tile = (eyebrow: string) => screen.getByText(eyebrow).closest('[data-slot="stat"]') as HTMLElement
+
+test('the period picker sits above the panel and moves the three figures over time, not today\'s', async () => {
+  const user = userEvent.setup()
+  stubFetch({
+    ...NO_TRENDS,
+    [`GET /api/trends?since=${reportWindowStart('7')}&by=day`]: () => trends({ by: 'day', interactions: { total: [7, 2] }, leads: { forward: [3, 0], won: [2, 0] } }),
+    'GET /api/trends?by=week': () => trends(),
+    'GET /api/orgs': () => [org({ value_estimate: 1000 })],
+    'GET /api/attention': () => [],
+    'GET /api/activity?limit=30': () => [],
+  })
+  renderApp(<HomePage />)
+  expect(screen.getByRole('radiogroup', { name: 'Period' }).closest('[data-slot="filterbar"]')).not.toBeNull()
+  expect(await screen.findByText('€1,000')).toBeInTheDocument()
+  await waitFor(() => expect(tile('Touch points')).toHaveTextContent('4Past 30 days'))
+  expect(tile('Steps forward')).toHaveTextContent('5Past 30 days')
+  expect(tile('Leads won')).toHaveTextContent('1Past 30 days')
+  await user.click(screen.getByRole('radio', { name: '7d' }))
+  await waitFor(() => expect(tile('Touch points')).toHaveTextContent('9Past 7 days'))
+  expect(tile('Steps forward')).toHaveTextContent('3Past 7 days')
+  expect(tile('Leads won')).toHaveTextContent('2Past 7 days')
+  expect(tile('Open pipeline now')).toHaveTextContent('€1,000')
+  await user.click(screen.getByRole('radio', { name: 'All' }))
+  await waitFor(() => expect(tile('Touch points')).toHaveTextContent('4All time'))
+  localStorage.clear()
+})
+
+test('a failed trends load leaves today\'s figures, and failed records leave the timeframe\'s', async () => {
+  const fail = () => new Response(JSON.stringify({ detail: 'Broken' }), { status: 500 })
+  const base = { 'GET /api/attention': () => [], 'GET /api/activity?limit=30': () => [] }
+  const { unmount } = (stubFetch({ ...base, [`GET /api/trends?since=${reportWindowStart('30')}&by=week`]: fail, 'GET /api/orgs': () => [org({ value_estimate: 1000 })] }), renderApp(<HomePage />))
+  expect(await screen.findByText('€1,000')).toBeInTheDocument()
+  await waitFor(() => expect(tile('Touch points')).toHaveTextContent('–'))
+  unmount()
+  stubFetch({ ...base, ...NO_TRENDS, 'GET /api/orgs': fail })
+  renderApp(<HomePage />)
+  await waitFor(() => expect(tile('Touch points')).toHaveTextContent('4Past 30 days'))
+  expect(tile('Open pipeline now')).toHaveTextContent('–')
 })
 
 const step = (o: Partial<UpcomingStep> = {}): UpcomingStep => ({

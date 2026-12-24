@@ -1,30 +1,24 @@
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { Trends as TrendsData } from '../api/types'
 import { useSession } from '../app/session'
 import { label } from '../lib/format'
-import { REPORT_WINDOWS, type ReportWindow } from '../lib/periods'
 import type { Loaded } from '../lib/useApi'
 import { Loading } from './Loading'
 import { TrendChart, type TrendSeries } from './TrendChart'
 
-const OPTIONS = REPORT_WINDOWS.map((w) => ({ value: w.id, label: <span title={w.label} data-figure={/\d/.test(w.short) ? '' : undefined}>{w.short}</span> }))
 /** The interaction types take the chart colours after the Total's, in the order of the vocabulary. */
 const TYPE_COLOURS = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 interface Props {
   trends: Loaded<TrendsData>
-  period: ReportWindow
-  onPeriod: (p: ReportWindow) => void
 }
 
-/** The Overview's three charts under one period picker. */
-export function Trends({ trends, period, onPeriod }: Props) {
+/** The Overview's three charts, over the period picked at the top of the page. */
+export function Trends({ trends }: Props) {
   const { meta } = useSession()
   const d = trends.data
   return (
-    <section data-sheet-stack="" className="flex flex-col gap-3" aria-label="Trends" data-testid="trends">
-      <SegmentedControl className="max-w-full flex-wrap self-start" aria-label="Period" options={OPTIONS} value={period} onChange={onPeriod} />
+    <section aria-label="Trends" data-testid="trends">
       {trends.error ? (
         <Alert variant="destructive"><AlertDescription>{trends.error.message}</AlertDescription></Alert>
       ) : !d ? (

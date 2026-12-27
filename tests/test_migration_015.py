@@ -44,7 +44,8 @@ def test_a_v14_database_keeps_every_row_and_contacts_start_with_no_channel(tmp_p
     after = _snapshot(conn)
     assert [r[:-2] for r in after["contacts"]] == before["contacts"]  # 023 adds preferred_language after it
     assert [r[-2] for r in after["contacts"]] == [None]
-    for t in ("organisations", "interactions", "status_history", "search"):
+    assert [r[:-1] for r in after["organisations"]] == before["organisations"]  # 025 adds board_position
+    for t in ("interactions", "status_history", "search"):
         assert after[t] == before[t]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
 

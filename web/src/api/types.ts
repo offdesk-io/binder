@@ -519,6 +519,15 @@ export type OrgPatch = Partial<OrgFields> & {
   updated_at: string
 }
 
+/** A card put down on the board. `status` is always sent, and `updated_at` is checked only when it changes. `before` is the
+ * id of the card just under it and `after` of the one just above. */
+export interface OrgMove {
+  updated_at: string
+  status: string
+  before: number | null
+  after: number | null
+}
+
 export interface ContactFields {
   name: string
   role: string | null

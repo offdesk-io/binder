@@ -84,6 +84,10 @@ services and never run in CI.
   Every value is bound.
 - **Stale saves.** Every PATCH carries `updated_at`. A stale one raises
   `Conflict(current)`, which returns 409.
+- **Board order.** `board_position` orders a stage's cards. A move that only
+  changes the place writes no `updated_at`, `updated_by` or history. Whatever
+  else changes a record's stage or kind puts it on top (`_top`), and a client has
+  no place, since Won runs by date.
 - **Times.** Store times as UTC ISO with microseconds, as `db.now()` and
   `schemas.iso_datetime` produce, because feeds and sorting compare them as
   strings. Dates are `YYYY-MM-DD`. "Today" uses `BINDER_TZ`

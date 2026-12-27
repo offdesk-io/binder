@@ -1,11 +1,11 @@
 import { request } from './client'
 import type {
   ActivityItem, AttentionItem, CalendarFeed, Contact, FeedLinks, ContactInput, ContactPatch, Interaction, InteractionInput,
-  InteractionPatch, KeyPerson, Kind, Meta, NextStepDone, Org, OrgInput, OrgPatch, Research, SearchHit, Step, StepDone, StepInput,
+  InteractionPatch, KeyPerson, Kind, Meta, NextStepDone, Org, OrgInput, OrgMove, OrgPatch, Research, SearchHit, Step, StepDone, StepInput,
   StepPatch, Suggestion, SuggestionClose, Summary, Thanks, ThanksItem, ThanksPut, TimelineItem, TrendBy, Trends, UpcomingStep, Who, Work,
 } from './types'
 
-export type OrgSort = 'updated' | 'name' | 'last_contact' | 'value' | 'won'
+export type OrgSort = 'updated' | 'name' | 'last_contact' | 'value' | 'won' | 'board'
 
 export interface OrgFilters {
   kind?: Kind | ''
@@ -44,6 +44,8 @@ export const api = {
   orgBySlug: (s: string) => request<Org>('GET', `/api/orgs/by-slug/${slug(s)}`),
   createOrg: (body: OrgInput) => request<Org>('POST', '/api/orgs', body),
   patchOrg: (id: number, body: OrgPatch) => request<Org>('PATCH', `/api/orgs/${id}`, body),
+  /** A card put down on the board: its stage and its place, saved together. */
+  moveOrg: (id: number, body: OrgMove) => request<Org>('POST', `/api/orgs/${id}/move`, body),
   nextStepDone: (id: number, body: NextStepDone) => request<Org>('POST', `/api/orgs/${id}/next-step/done`, body),
   deleteOrg: (id: number) => request<void>('DELETE', `/api/orgs/${id}`),
 

@@ -67,7 +67,8 @@ def test_a_v8_database_keeps_every_row(tmp_path, monkeypatch):
     kept = [c for c in before["org_columns"] if c in after["org_columns"]]
     assert [{c: r[c] for c in kept} for r in now] == [{c: r[c] for c in kept} for r in was]
     assert all(r[c] is None for r in was for c in before["org_columns"] if c not in kept)
-    assert all(r[c] is None for r in now for c in after["org_columns"] if c not in kept)
+    # 025 gives each a place on the board, the only new column that is not empty
+    assert all(r[c] is None for r in now for c in after["org_columns"] if c not in kept + ["board_position"])
     words = lambda rows: [r[:4] + (r[4].split(),) for r in rows]
     assert words(after["search"]) == words(before["search"])
     assert [r[:-1] for r in after.pop("interactions")] == before["interactions"]  # 024 adds channel

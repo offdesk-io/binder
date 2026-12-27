@@ -1,7 +1,6 @@
 import { Alert, AlertDescription } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
-import { useEffect, useRef, useState } from 'react'
-import { ApiError } from '../api/client'
+import { useEffect, useState } from 'react'
 import { api } from '../api/endpoints'
 import type { Org } from '../api/types'
 import { useNewOrg } from '../app/newOrg'
@@ -10,11 +9,11 @@ import { FilterBar } from '../components/FilterBar'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
 import { ViewSwitch } from '../components/ViewSwitch'
-import { saveErrorText } from '../lib/forms'
 import { matchesText } from '../lib/matchesText'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
-import { stages, undoMove, undoWon, wonStage, type Stage } from '../lib/pipeline'
+import { putOrg, stages, wonStage, type Spot, type Stage } from '../lib/pipeline'
 import { useApi } from '../lib/useApi'
+import { useBoardMoves } from '../lib/useBoardMoves'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 import { usePathChoice, useUrlText } from '../lib/useUrlState'
@@ -23,17 +22,16 @@ import { PipelineColumns } from './pipeline/PipelineColumns'
 import { StageGroup } from './pipeline/StageGroup'
 import { COMPANY_HEADS, StageTable } from './pipeline/TableHead'
 
-/** The leads, with every client ever won, which has no time limit. */
+/** The leads in the board's order, with every client ever won, which has no time limit. */
 function load(): Promise<Org[]> {
-  return Promise.all([api.orgs({ kind: 'lead' }), api.orgs({ kind: 'client', won: true })]).then(([leads, won]) => [...leads, ...won])
+  return Promise.all([api.orgs({ kind: 'lead', sort: 'board' }), api.orgs({ kind: 'client', won: true })]).then(([leads, won]) => [...leads, ...won])
 }
 
 /** A saved record replaces its old copy; one that no longer belongs among the leads leaves. A client belongs only for
  * having been won, and the won clients stay newest-won first. */
 function place(prev: Org[] | undefined, org: Org): Org[] {
-  const rest = (prev ?? []).filter((o) => o.id !== org.id)
   const belongs = org.kind === 'lead' || (org.kind === 'client' && !!org.won_at)
-  const out = belongs ? [org, ...rest] : rest
+  const out = belongs ? putOrg(prev, org) : (prev ?? []).filter((o) => o.id !== org.id)
   const byWon = (a: Org, b: Org) => (a.won_at ?? '') < (b.won_at ?? '') ? 1 : (a.won_at ?? '') > (b.won_at ?? '') ? -1 : 0
   return [...out.filter((o) => o.kind !== 'client'), ...out.filter((o) => o.kind === 'client').sort(byWon)]
 }
@@ -46,40 +44,24 @@ export function PipelinePage() {
   const [owner, setOwner] = useOwnerFilter()
   const [find, setFind] = useUrlText()
   const [view, setView] = usePathChoice(LEADS_VIEW)
-  const [moveError, setMoveError] = useState<string>()
-  const moving = useRef(new Set<number>())
+  const moves = useBoardMoves(orgs, place)
   const drawer = useOrgDrawer()
 
   function chooseView(v: View) {
     setView(v)
-    setMoveError(undefined)
+    moves.clearError()
   }
 
   // A failed move's message belongs to the board behind; opening a record moves on from it.
-  useEffect(() => { if (drawer.slug) setMoveError(undefined) }, [drawer.slug])
+  useEffect(() => { if (drawer.slug) moves.clearError() }, [drawer.slug])
 
-  /** A card dropped on another stage: shown there at once, then saved with only the status. A failed save puts it
-   * back; a stale one (409) takes the server's current copy. Dropped on Won, a lead is shown as the client it becomes. */
-  async function moveTo(org: Org, status: string) {
-    if (status === org.status || org.kind === 'client' || moving.current.has(org.id)) return
-    moving.current.add(org.id)
+  /** A card put down on the board. Dropped on Won, a lead is shown as the client it becomes. */
+  function moveTo(org: Org, status: string, spot: Spot) {
+    if (org.kind === 'client') return
     setNotice(undefined)
-    setMoveError(undefined)
-    const won = status === 'won'
-    const shown: Org = won
+    moves.move(org, status, spot, status === 'won'
       ? { ...org, kind: 'client', status: meta.client_statuses[0] ?? 'active', won_at: new Date().toISOString() }
-      : { ...org, status }
-    orgs.setData((prev) => place(prev, shown))
-    try {
-      const saved = await api.patchOrg(org.id, { updated_at: org.updated_at, status })
-      orgs.setData((prev) => place(prev, saved))
-    } catch (e) {
-      setMoveError(saveErrorText(e))
-      const current = e instanceof ApiError && e.status === 409 ? (e.current as Org | undefined) : undefined
-      orgs.setData((prev) => (current ? place(prev, current) : won ? undoWon(prev, org, shown) : undoMove(prev, org, status)))
-    } finally {
-      moving.current.delete(org.id)
-    }
+      : undefined)
   }
 
   /** A record saved in the drawer goes to its stage. A lead that has just become a client moves to Won, or leaves with
@@ -106,7 +88,7 @@ export function PipelinePage() {
   // The lead statuses, Won left out (a won lead is a client), then Won at the end from the won clients. A status not in
   // the list isn't shown.
   const groups: Stage[] = [
-    ...stages(shown.filter((o) => o.kind === 'lead'), meta.lead_statuses.filter((s) => s !== 'won')),
+    ...stages(shown.filter((o) => o.kind === 'lead'), meta.lead_statuses.filter((s) => s !== 'won'), view),
     wonStage(shown.filter((o) => o.kind === 'client')),
   ]
   const columns = phone ? 1 : COMPANY_HEADS.length
@@ -121,7 +103,7 @@ export function PipelinePage() {
         owner={{ value: owner, onChange: setOwner, options: ownerOptions(orgs.data, me.email, owner, meta.owners) }}
         onAdd={() => addOrganisation()} />
       {notice && <Alert variant="success"><AlertDescription>{notice}</AlertDescription></Alert>}
-      {moveError && <Alert variant="destructive"><AlertDescription>{moveError}</AlertDescription></Alert>}
+      {moves.error && <Alert variant="destructive"><AlertDescription>{moves.error}</AlertDescription></Alert>}
       {groups.every((g) => g.orgs.length === 0) ? (
         <EmptyNote>{filtering ? 'Nothing matches these filters.' : 'No leads yet.'}</EmptyNote>
       ) : view === 'board' ? (

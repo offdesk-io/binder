@@ -47,6 +47,7 @@ def test_a_v13_database_keeps_every_row_and_gets_one_step_per_next_step(tmp_path
     assert conn.execute("PRAGMA user_version").fetchone()[0] >= 14
     after = _snapshot(conn)
     assert [r[:-1] for r in after.pop("interactions")] == before.pop("interactions")  # 024 adds channel
+    assert [r[:-1] for r in after.pop("organisations")] == before.pop("organisations")  # 025 adds board_position
     assert after == before
     steps = [tuple(r) for r in conn.execute(
         "SELECT o.slug, s.type, s.text, s.due, s.created_at, s.updated_by FROM steps s "

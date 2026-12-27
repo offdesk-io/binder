@@ -19,6 +19,7 @@ import os
 import pathlib
 import re
 import sqlite3
+import unicodedata
 from typing import Iterator, List, Optional, Tuple
 
 from fastapi import Request
@@ -51,6 +52,21 @@ def _backup(conn: sqlite3.Connection, path: str, version: int) -> None:
     with dest:
         conn.backup(dest)
     dest.close()
+
+
+# The order a browser's localeCompare gives, with accents and case ignored. Migration 025 sorts by it and is deployed
+# with it, so it never changes.
+_BROWSER_ORDER = {c: chr(i + 1) for i, c in enumerate(
+    " _-\u2013\u2014,;:!\u00a1?\u00bf.\u00b7'\u2039\u203a\"\u201e\u00ab\u00bb()[]{}\u00a7\u00b6@*/\\&#%\u2020\u2021\u2022`^"
+    "\u00b0\u00a9\u00ae+\u00b1\u00f7\u00d7<=>\u00ac|\u00a6~\u00a4\u00a2$\u00a3\u00a5\u20ac0123456789abcdefghijklmnopqrstuvwxyz")}
+_SAME_AS = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u00e6": "ae", "\u0153": "oe",
+                          "\u00f8": "o", "\u0111": "d", "\u00f0": "d", "\u0142": "l", "\u0127": "h"})
+
+
+def board_name_key(name: str) -> str:
+    """A text that sorts byte by byte where a browser would put the name. Letters of another alphabet go last."""
+    plain = unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", name).casefold().translate(_SAME_AS))
+    return "".join(_BROWSER_ORDER.get(c, "\u0200" + c) for c in plain if unicodedata.category(c) not in ("Mn", "Cc", "Cf"))
 
 
 _NAME = re.compile(r"^(\d{3})_.+\.sql$")
@@ -86,6 +102,7 @@ def _apply(conn: sqlite3.Connection, number: int, f: pathlib.Path) -> None:
 
 
 def _migrate_locked(conn: sqlite3.Connection, path: Optional[str]) -> None:
+    conn.create_function("board_name_key", 1, board_name_key, deterministic=True)
     files = _migration_files()
     current = _version(conn)
     newest = files[-1][0] if files else 0

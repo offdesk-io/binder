@@ -1,7 +1,6 @@
 import { Alert, AlertDescription, SegmentedControl } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
-import { useEffect, useRef, useState } from 'react'
-import { ApiError } from '../api/client'
+import { useEffect } from 'react'
 import { api } from '../api/endpoints'
 import type { IntroducerKind, Org } from '../api/types'
 import { useNewOrg } from '../app/newOrg'
@@ -10,12 +9,12 @@ import { FilterBar } from '../components/FilterBar'
 import { Loading } from '../components/Loading'
 import { OrgDrawer } from '../components/OrgDrawer'
 import { ViewSwitch } from '../components/ViewSwitch'
-import { saveErrorText } from '../lib/forms'
 import { statusesOf } from '../lib/kinds'
 import { matchesText } from '../lib/matchesText'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
-import { stages, undoMove } from '../lib/pipeline'
+import { putOrg, stages, type Spot } from '../lib/pipeline'
 import { useApi } from '../lib/useApi'
+import { useBoardMoves } from '../lib/useBoardMoves'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
 import { usePathChoice, useUrlState, useUrlText } from '../lib/useUrlState'
@@ -31,34 +30,15 @@ const WORDS: Record<IntroducerKind, { title: string; noun: string; one: string }
 
 /** A saved record replaces its old copy; one that is no longer of the group's kind leaves. */
 function place(prev: Org[] | undefined, org: Org, kind: IntroducerKind): Org[] {
-  const rest = (prev ?? []).filter((o) => o.id !== org.id)
-  return org.kind === kind ? [org, ...rest] : rest
+  return org.kind === kind ? putOrg(prev, org) : (prev ?? []).filter((o) => o.id !== org.id)
 }
 
-/** One group's records, and the move of a card between its stages: shown at once, then saved with only the status. A
- * failed save puts it back; a stale one (409) takes the server's current copy. */
+/** One group's records in the board's order, and the moves of its cards. */
 function useGroup(kind: IntroducerKind) {
-  const orgs = useApi(() => api.orgs({ kind }), [kind])
-  const [moveError, setMoveError] = useState<string>()
-  const moving = useRef(new Set<number>())
+  const orgs = useApi(() => api.orgs({ kind, sort: 'board' }), [kind])
+  const { move, error, clearError } = useBoardMoves(orgs, (prev, org) => place(prev, org, kind))
   const put = (org: Org) => orgs.setData((prev) => place(prev, org, kind))
-  async function move(org: Org, status: string) {
-    if (status === org.status || moving.current.has(org.id)) return
-    moving.current.add(org.id)
-    setMoveError(undefined)
-    put({ ...org, status })
-    try {
-      put(await api.patchOrg(org.id, { updated_at: org.updated_at, status }))
-    } catch (e) {
-      setMoveError(saveErrorText(e))
-      const current = e instanceof ApiError && e.status === 409 ? (e.current as Org | undefined) : undefined
-      if (current) put(current)
-      else orgs.setData((prev) => undoMove(prev, org, status))
-    } finally {
-      moving.current.delete(org.id)
-    }
-  }
-  return { kind, orgs, put, move, moveError, clearError: () => setMoveError(undefined) }
+  return { kind, orgs, put, move: (org: Org, status: string, spot: Spot) => move(org, status, spot), moveError: error, clearError }
 }
 
 /** Partners and referrers, the two kinds that introduce work: one group at a time, over its own stages, as a list or a board. */
@@ -129,7 +109,7 @@ export function PartnersPage() {
       {[g].map((g) => {
         const { title, noun, one } = WORDS[g.kind]
         const shown = byOwner(g.orgs.data ?? [], owner).filter((o) => matchesText(o, find))
-        const byStage = stages(shown, statusesOf(meta, g.kind))
+        const byStage = stages(shown, statusesOf(meta, g.kind), view)
         const heads = g.kind === 'referrer' ? REFERRER_HEADS : COMPANY_HEADS
         return (
           <section key={g.kind} className="flex flex-col gap-3" aria-labelledby={`group-${g.kind}`}>

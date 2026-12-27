@@ -112,10 +112,14 @@
     border-top: 3px solid var(--column-colour, var(--faint)) !important;
 }
 
-/* Body: the cards sit straight in the column. A column being dropped on is filled and outlined. */
+/* Body: the cards sit straight in the column. A column being dropped on is filled, a little past its cards, and the ghost
+ * marks the place. Folded, it has no ghost, so it is outlined. */
 .theme-offdesk [data-slot="board-column"]:not([data-folded]) [data-slot="board-column-body"] { margin: 0; padding: 0; }
 .theme-offdesk [data-slot="board-column"][data-drop="accept"] [data-slot="board-column-body"] {
     background-color: var(--hover);
+    box-shadow: 0 0 0 4px var(--hover);
+}
+.theme-offdesk [data-slot="board-column"][data-folded][data-drop="accept"] [data-slot="board-column-body"] {
     box-shadow: none;
     outline: 2px dashed var(--orange);
     outline-offset: 2px;

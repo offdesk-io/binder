@@ -143,6 +143,27 @@ test('a drag over another column lights it and a drop moves the card there', () 
   expect(within(column('Contacted')).getByRole('link', { name: 'Acme' })).toBeInTheDocument()
 })
 
+test('the whole column takes a drop: its head, its foot, and one with no dragover before it', () => {
+  for (const on of ['[data-slot=board-column-head]', '[data-slot=column-add]']) {
+    const onMove = vi.fn()
+    const page = render(<Harness onMove={onMove} />)
+    fireEvent.dragStart(card('Cobalt'), { dataTransfer: dt() })
+    fireEvent.drop(column('Lead').querySelector(on)!, { dataTransfer: dt() })
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ key: '3', from: 'contacted', to: 'lead', index: 2, via: 'drag' }))
+    page.unmount()
+  }
+})
+
+test('the ghost takes the place of an empty column\'s words', () => {
+  render(<Harness />)
+  fireEvent.dragStart(card('Acme'), { dataTransfer: dt() })
+  fireEvent.dragOver(column('Won'), { dataTransfer: dt() })
+  expect(body('Won').querySelector('[data-slot=drop-ghost]')).toBeInTheDocument()
+  expect(within(column('Won')).queryByText('No clients won yet')).toBeNull()
+  fireEvent.dragEnd(card('Acme'))
+  expect(within(column('Won')).getByText('No clients won yet')).toBeInTheDocument()
+})
+
 test('a drop on its own column, or on one that refuses it, does nothing', () => {
   const onMove = vi.fn()
   render(<Harness onMove={onMove} />)

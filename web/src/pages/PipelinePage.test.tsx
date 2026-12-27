@@ -474,6 +474,72 @@ test('dropping a card on another stage saves only the status and updated_at, and
   expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toEqual({ status: 'contacted', updated_at: AT })
 })
 
+/** What a column shows from the top, the ghost as '*'. In its own column it stands in for the card behind it. */
+const cardsIn = (stage: string) => [...bodyOf(stage).children]
+  .filter((el) => !el.previousElementSibling?.hasAttribute('data-own'))
+  .map((el) => (el.getAttribute('data-slot') === 'drop-ghost' ? '*' : el.querySelector('[data-org-open]')?.textContent))
+
+test('the ghost is where the card lands, whatever its due date, its name and the stage', async () => {
+  const cards = [
+    org({ id: 1, name: 'Acme', slug: 'acme', status: 'lead', next_step_due: '2026-11-20' }),
+    org({ id: 2, name: 'Mill', slug: 'mill', status: 'lead' }),
+    org({ id: 3, name: 'zinc', slug: 'zinc', status: 'lead' }),
+    org({ id: 4, name: 'Early', slug: 'early', status: 'contacted', next_step_due: '2026-11-10' }),
+    org({ id: 5, name: 'Late', slug: 'late', status: 'contacted', next_step_due: '2026-11-30' }),
+    org({ id: 6, name: 'Bolt', slug: 'bolt', status: 'contacted' }),
+    org({ id: 7, name: 'Nova', slug: 'nova', status: 'contacted' }),
+    // The same date and name as Acme: of two that tie, the one just moved is first.
+    org({ id: 8, name: 'Acme', slug: 'acme-2', status: 'parked', next_step_due: '2026-11-20' }),
+  ]
+  const before = org({ id: 9, name: 'Won before', slug: 'won-before', kind: 'client', status: 'active', won_at: '2026-11-01T09:00:00.000000+00:00' })
+  const saved = (o: (typeof cards)[number]) => (body: unknown) => {
+    const { status } = body as { status: string }
+    const at = '2026-12-27T09:00:00.000000+00:00'
+    return { ...o, updated_at: at, ...(status === 'won' ? { kind: 'client', status: 'active', won_at: at } : { status }) }
+  }
+  for (const [name, to, place] of [
+    ['Acme', 'Contacted', 1], ['Mill', 'Contacted', 3], ['zinc', 'Contacted', 4], ['Early', 'Lead', 0], ['Late', 'Lead', 1], ['Bolt', 'Lead', 1],
+    ['Acme', 'Parked', 0], ['Mill', 'In conversation', 0], ['Acme', 'Won', 0],
+  ] as const) {
+    const calls = stubFetch({
+      'GET /api/orgs?kind=lead': () => cards,
+      'GET /api/orgs?kind=client&won=true': () => [before],
+      ...Object.fromEntries(cards.map((o) => [`PATCH /api/orgs/${o.id}`, saved(o)])),
+    })
+    localStorage.setItem('binder.leads.view', 'board')
+    const page = renderApp(<PipelinePage />)
+    const el = (await screen.findAllByRole('link', { name }))[0].closest('[data-board-item]') as HTMLElement
+    const key = el.dataset.boardItem
+    fireEvent.dragStart(el, { dataTransfer: dt() })
+    fireEvent.dragOver(columnOf(to), { dataTransfer: dt() })
+    expect(cardsIn(to).indexOf('*'), `${name} over ${to}`).toBe(place)
+    fireEvent.drop(columnOf(to), { dataTransfer: dt() })
+    const at = () => [...bodyOf(to).children].findIndex((c) => c.getAttribute('data-board-item') === key)
+    expect(at(), `${name} dropped on ${to}`).toBe(place)
+    await waitFor(() => expect(calls.some((c) => c.key === `PATCH /api/orgs/${key}`)).toBe(true))
+    await new Promise((r) => setTimeout(r))
+    expect(at(), `${name} saved in ${to}`).toBe(place)
+    expect(document.querySelector('[data-slot=drop-ghost]')).toBeNull()
+    page.unmount()
+  }
+})
+
+test('over its own stage the ghost stands in the card\'s place, and a won card is refused elsewhere', async () => {
+  const won = org({ id: 9, name: 'Won before', slug: 'won-before', kind: 'client', status: 'active', won_at: AT })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=client&won=true': () => [won] })
+  await openColumns()
+  const item = (name: string) => screen.getByRole('link', { name }).closest('[data-board-item]') as HTMLElement
+  fireEvent.dragStart(item('Zinc'), { dataTransfer: dt() })
+  fireEvent.dragOver(columnOf('Lead'), { dataTransfer: dt() })
+  expect(cardsIn('Lead')).toEqual(['Acme', '*'])
+  fireEvent.dragEnd(item('Zinc'))
+  expect(cardsIn('Lead')).toEqual(['Acme', 'Zinc'])
+  fireEvent.dragStart(item('Won before'), { dataTransfer: dt() })
+  fireEvent.dragOver(columnOf('Lead'), { dataTransfer: dt() })
+  expect(columnOf('Lead')).toHaveAttribute('data-drop', 'deny')
+  expect(cardsIn('Lead')).toEqual(['Acme', 'Zinc'])
+})
+
 test('dropping a card on its own stage sends nothing', async () => {
   const calls = stubFetch(routes)
   await openColumns()

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { org } from '../test/fixtures'
-import { FOLDED_BY_DEFAULT, stages, undoMove, undoWon, wonStage } from './pipeline'
+import { FOLDED_BY_DEFAULT, landsAt, stages, undoMove, undoWon, wonStage } from './pipeline'
 
 test('stages follow the given order, and an empty stage still appears', () => {
   const out = stages([org({ id: 1, status: 'contacted' }), org({ id: 2, status: 'lead' })], ['lead', 'contacted', 'lost'])
@@ -63,4 +63,16 @@ test('undoMove leaves a record someone moved since, or that has left the list', 
   expect(undoMove([moved], was, 'contacted')).toEqual([moved])
   expect(undoMove([], was, 'contacted')).toEqual([])
   expect(undoMove(undefined, was, 'contacted')).toEqual([])
+})
+
+test('a lead lands where the sort will put it, and a won one is first in Won', () => {
+  const [contacted] = stages([
+    org({ id: 1, name: 'Early', status: 'contacted', next_step_due: '2026-11-01' }),
+    org({ id: 2, name: 'Late', status: 'contacted', next_step_due: '2026-11-30' }),
+    org({ id: 3, name: 'bolt', status: 'contacted' }),
+  ], ['contacted'])
+  expect(landsAt(org({ id: 9, name: 'Zed', next_step_due: '2026-11-15' }), contacted)).toBe(1)
+  expect(landsAt(org({ id: 9, name: 'Acme' }), contacted)).toBe(2)
+  expect(landsAt(org({ id: 9, name: 'Zed' }), contacted)).toBe(3)
+  expect(landsAt(org({ id: 9, name: 'Zed' }), wonStage([org({ id: 1 }), org({ id: 2 })]))).toBe(0)
 })

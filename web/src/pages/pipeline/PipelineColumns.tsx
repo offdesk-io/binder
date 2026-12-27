@@ -3,7 +3,7 @@ import type { Org } from '../../api/types'
 import { OrgCard } from '../../components/OrgCard'
 import { stripeColour } from '../../lib/colour'
 import { label, moneyShort } from '../../lib/format'
-import { FOLDED_BY_DEFAULT, type Stage } from '../../lib/pipeline'
+import { FOLDED_BY_DEFAULT, landsAt, type Stage } from '../../lib/pipeline'
 
 interface Props {
   stages: Stage[]
@@ -50,6 +50,7 @@ export function PipelineColumns({ stages, noun, title, columnTitleAs = 'h2', loc
       items={orgs}
       getKey={(i) => String(i.org.id)}
       getColumn={(i) => i.status}
+      landsAt={(i, to) => landsAt(i.org, stages.find((s) => s.status === to)!)}
       canDrop={(_i, to, from) => from === to || from !== locked}
       onOpen={(i) => onOpen(i.org)}
       onMove={(m: BoardMove<(typeof orgs)[number]>) => {

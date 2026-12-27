@@ -3,11 +3,10 @@ import { ToneBadge } from '@/components/ui/tone-badge'
 import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
 import { ItemCard } from '@/components/ui/item-card'
 import { Rows } from '@/components/ui/rows'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { cn } from '@/lib/utils'
-import { Stat } from '@tiagopedras/tenon/react'
+import { SegmentedControl, Stat } from '@tiagopedras/tenon/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -130,7 +129,7 @@ export function HomePage() {
     <div className="flex flex-col gap-3">
       <div data-slot="filterbar" className="flex flex-wrap items-center gap-2">
         <div data-slot="filterbar-start" className="flex flex-wrap items-center gap-2 max-md:w-full">
-          <SegmentedControl className="max-w-full flex-wrap" aria-label="Period" options={PERIODS} value={period} onChange={choosePeriod} />
+          <SegmentedControl aria-label="Period" options={PERIODS} value={period} onChange={choosePeriod} />
         </div>
       </div>
       <div data-sheet="" data-sheet-stack="" className="flex flex-col gap-4">

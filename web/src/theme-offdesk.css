@@ -7,8 +7,7 @@
 /* Small printed labels, in the type Tenon gives a table's head. `data-mono` puts any other label in it. Never for
  * sentences or names. */
 .theme-offdesk :is([data-day-head], [data-slot="item-card-eyebrow"], [data-slot="sheet-section-title"],
-  [data-slot="board-column-head"] > div > span, [data-slot="column-add"], [data-slot="calendar-table"] thead th,
-  [data-slot="segmented-control"] > button) {
+  [data-slot="board-column-head"] > div > span, [data-slot="column-add"], [data-slot="calendar-table"] thead th) {
     font-family: var(--mono-font);
     font-size: 10.5px;
     font-weight: 500;
@@ -56,25 +55,6 @@
     color: var(--foreground);
 }
 .theme-offdesk [data-slot="button"][data-page-add]:hover { background-color: var(--hover); }
-
-/* Segmented controls: the selected option fills its whole cell, the rest have no fill, as in Tenon's tabs. */
-.theme-offdesk [data-slot="segmented-control"] {
-    background-color: var(--card);
-    border: 1px solid var(--field-line);
-    padding: 0;
-}
-.theme-offdesk [data-slot="segmented-control"] > button {
-    height: 100%;
-    border: 0;
-    border-radius: 0;
-    padding-inline: 12px;
-    background-color: transparent;
-    color: var(--foreground);
-}
-.theme-offdesk [data-slot="segmented-control"] > button[data-state="checked"] {
-    background-color: var(--primary);
-    color: var(--primary-foreground);
-}
 
 /* A label holding a figure keeps its case: "7d", "€13k". Tenon has the rule for its own labels; the ones above weigh
  * more, so it is said again here. */
@@ -151,8 +131,7 @@
 .theme-offdesk [data-slot="column-add"] { width: calc(100% + 8px); margin-inline: -4px; padding-inline: 3px; }
 
 /* Focus is Tenon's 2px orange outline. Flush against a neighbour or a clipping edge, it is drawn inside. */
-.theme-offdesk :is([data-org-stage], [data-slot="segmented-control"] > button, [data-slot="column-add"],
-  [data-slot="tab-bar"] a):focus-visible {
+.theme-offdesk :is([data-org-stage], [data-slot="column-add"], [data-slot="tab-bar"] a):focus-visible {
     outline-offset: -2px;
 }
 /* Fields: the outline sits against the line. */

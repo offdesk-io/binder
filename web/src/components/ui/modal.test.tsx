@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { expect, test, vi } from 'vitest'
 import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
 import { Dropdown } from '@/components/ui/dropdown'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { SegmentedControl } from '@tiagopedras/tenon/react'
 
 function Box({ autoFocus = false, onSubmitKey, children }: { autoFocus?: boolean; onSubmitKey?: () => void; children?: React.ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -58,7 +58,7 @@ test('Escape, the close button and the scrim close it, and focus goes back to th
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-test('Tab stays inside, and skips the hidden inputs a segmented control adds in a form', async () => {
+test('Tab stays inside, and a segmented control is one stop', async () => {
   const user = userEvent.setup()
   render(
     <Box>

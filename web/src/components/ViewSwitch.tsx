@@ -1,5 +1,5 @@
 import { RiLayoutColumnLine, RiListUnordered } from '@remixicon/react'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { SegmentedControl } from '@tiagopedras/tenon/react'
 import type { View } from '../lib/views'
 
 /** The List | Board switch at the start of the filter bar, on Leads and Partners. */

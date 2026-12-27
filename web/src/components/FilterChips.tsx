@@ -1,4 +1,4 @@
-import { ToggleChip } from '@/components/ui/toggle-chip'
+import { ToggleChip } from '@tiagopedras/tenon/react'
 
 export interface Chip<V extends string = string> {
   value: V

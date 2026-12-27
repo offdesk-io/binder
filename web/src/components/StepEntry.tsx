@@ -1,7 +1,5 @@
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+import { Button, Checkbox, ToneBadge } from '@tiagopedras/tenon/react'
 import { cn } from '@/lib/utils'
-import { ToneBadge } from '@/components/ui/tone-badge'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { typeColour } from '../lib/colour'

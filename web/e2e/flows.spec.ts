@@ -9,8 +9,10 @@ test('search finds an organisation and opens it', async ({ page, request }) => {
   const org = await newOrg(request, name)
   await page.goto('/')
   // The box must be on the page before `/` can reach it; Home links the new organisation too.
-  await expect(page.getByRole('searchbox', { name: 'Search' })).toBeVisible()
+  // On a phone it is behind its icon, and `/` opens that.
+  await expect(page.locator('[data-slot=app-header-search]')).toBeVisible()
   await page.keyboard.press('/')
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toBeFocused()
   await page.keyboard.type(name.split(' ').pop()!)
   await expect(page).toHaveURL(/\/search\?q=/)
   await page.getByRole('link', { name }).click()
@@ -60,7 +62,7 @@ async function pickStage(drawer: Locator, label: string) {
 test('the pipeline moves a lead to the next stage', async ({ page, request }) => {
   const name = unique('Pipeline Partners')
   const org = await newOrg(request, name)
-  await page.goto('/leads')
+  await page.goto('/leads/list')
   const stage = (label: string) => page.locator('tbody', { has: page.getByRole('button', { name: new RegExp(`^${label}`) }) })
   await expect(stage('Lead').getByRole('link', { name })).toBeVisible()
   await page.getByRole('link', { name }).click()
@@ -173,7 +175,7 @@ test('a device that remembers the old Partners segment gets the leads', async ({
   await newOrg(request, lead)
   await page.addInitScript(() => localStorage.setItem('binder.pipeline.kind', 'partner'))
   await page.goto('/pipeline')
-  await expect(page).toHaveURL(/\/leads\/list$/)
+  await expect(page).toHaveURL(/\/leads\/board$/)
   await expect(page.getByRole('radio', { name: 'Board' })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'People' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: lead })).toBeVisible()
@@ -209,7 +211,7 @@ test('a contact picked by name becomes a new referrer, and stays a contact at th
 test('a lead moved to Won in the drawer shows in the Won group and on Clients', async ({ page, request }) => {
   const name = unique('Wins Soon')
   await newOrg(request, name)
-  await page.goto('/leads')
+  await page.goto('/leads/list')
   await page.getByRole('link', { name }).click()
   const drawer = page.getByRole('dialog', { name })
   await pickStage(drawer, 'Won')
@@ -286,7 +288,7 @@ test('a fresh Clients page is A to Z', async ({ page, request }) => {
 test('a company made in the form takes a handler, a sector by name and a summary', async ({ page }) => {
   const name = unique('Form Co')
   await page.goto('/leads')
-  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('button', { name: 'Add new' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).fill(name)
   await dialog.getByRole('button', { name: 'Handled by' }).click()
@@ -306,7 +308,7 @@ test('a company made in the form takes a handler, a sector by name and a summary
 test('a referrer is made as a person and its page shows a person card and no People section', async ({ page, request }) => {
   const name = unique('Rui Referrer')
   await page.goto('/leads')
-  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('button', { name: 'Add new' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).fill(name)
   await dialog.getByRole('radio', { name: 'Person' }).click()
@@ -336,7 +338,7 @@ test('a referrer is made as a person and its page shows a person card and no Peo
 test('choosing Nobody as Handled by on a new record keeps it with nobody', async ({ page, request }) => {
   const name = unique('Nobody Co')
   await page.goto('/leads')
-  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('button', { name: 'Add new' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).fill(name)
   await dialog.getByRole('button', { name: 'Handled by' }).click()
@@ -365,7 +367,7 @@ test('every page and view has an address that loads on its own, and Back and For
   await expect(page.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
   await page.goto('/partners/referrers')
   await expect(page.getByRole('radio', { name: 'Referrers' })).toBeChecked()
-  await expect(page).toHaveURL(/\/partners\/referrers\?view=list$/)
+  await expect(page).toHaveURL(/\/partners\/referrers\?view=board$/)
   await page.goto('/people/thanks')
   await expect(page.getByRole('radio', { name: 'Thanks' })).toHaveAttribute('aria-checked', 'true')
   await page.goto(`/leads/list?q=${encodeURIComponent(lead.name)}`)
@@ -386,11 +388,11 @@ test('every page and view has an address that loads on its own, and Back and For
   await expect(page).toHaveURL(/\/people\/thanks$/)
 })
 
-test('a new session opened at the Overview goes back to the last page, once', async ({ browser }) => {
-  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:8771' })
+test('a new session opened at the Overview goes back to the last page, once', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL })
   const first = await context.newPage()
   await first.goto('/clients?status=active')
-  await expect(first.getByRole('button', { name: 'Status' })).toBeVisible()
+  await expect(first.getByRole('button', { name: 'Status', exact: true })).toBeVisible()
   await first.close()
   const second = await context.newPage()
   await second.goto('/')

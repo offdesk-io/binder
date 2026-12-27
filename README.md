@@ -59,8 +59,8 @@ a page's filter box, and the page's own filters (`?view=` on Partners,
 `?show=` on the Calendar). A change of page, view or drawer is a new history
 entry; a filter replaces the one it is on, so Back leaves the page rather than
 undoing each keystroke. A path without its view (`/leads`) takes the one last
-used on that device. The old `/pipeline` and `/list` redirect, keeping their
-query. The first time a session opens at `/` with nothing after it, Binder goes
+used on that device, and the board until one has been chosen. The old
+`/pipeline` and `/list` redirect, keeping their query. The first time a session opens at `/` with nothing after it, Binder goes
 back to the last page seen, or stays on the Overview if that record has gone.
 The shared code is `useUrlState`, `useUrlText` and `usePathChoice` in
 `web/src/lib/useUrlState.ts`.

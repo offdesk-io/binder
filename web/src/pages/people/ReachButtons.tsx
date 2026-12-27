@@ -1,4 +1,4 @@
-import { buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@tiagopedras/tenon/react'
 import type { KeyPerson } from '../../api/types'
 import { safeHref } from '../../lib/format'
 

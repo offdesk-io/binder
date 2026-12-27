@@ -26,8 +26,8 @@ interface OrgCardProps extends Omit<ItemCardProps, 'title'> {
   onOpen?: (org: Org) => void
   /** Show the stage tag. A card inside a stage's column leaves it off, since the column says it. */
   showStatus?: boolean
-  /** A click anywhere on the card opens it, as the name's link does. The click is handled once, on the card, and the
-   * link stays a real link for the keyboard and a modified click. */
+  /** A click anywhere on the card opens it, as the name's link does. It opens once, from the card; the link only stops
+   * a plain click from also following it, and stays a real link for a modified click. */
   openOnCard?: boolean
   /** The stage's stripe down the left edge. A board leaves it off, since its column carries the stage's line. */
   stripe?: boolean
@@ -50,7 +50,7 @@ export function OrgCard({ org, onOpen, showStatus = true, openOnCard = false, st
     <ItemCard
       eyebrow={!referrer && org.sector?.trim() ? <SectorLabel sector={org.sector} /> : undefined}
       title={
-        <Link to={`/o/${org.slug}`} data-org-open={org.slug} onClick={openOnCard ? undefined : open}>
+        <Link to={`/o/${org.slug}`} data-org-open={org.slug} onClick={openOnCard ? (e) => openInPlace(e, () => {}) : open}>
           {org.name}
         </Link>
       }

@@ -1,7 +1,6 @@
-import { Spinner } from '@/components/ui/spinner'
-import { Button } from '@/components/ui/button'
-import { FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
-import { Alert, AlertTitle, AlertDescription, AlertActions } from '@/components/ui/alert'
+import {
+  Alert, AlertActions, AlertDescription, AlertTitle, Button, FormFieldGroup, FormFieldLabel, Spinner,
+} from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -106,7 +105,7 @@ export function ResearchSection({ subject, orgId, people, pollMs = POLL_MS }: Pr
         <div className="flex flex-col gap-4">
           {running && (
             <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <Spinner aria-label="Researching" />
+              <Spinner label="Researching" />
               Researching. It takes a few minutes, and you can leave this page.
             </p>
           )}

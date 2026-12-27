@@ -1,4 +1,4 @@
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@tiagopedras/tenon/react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/endpoints'
 import { Loading } from '../components/Loading'

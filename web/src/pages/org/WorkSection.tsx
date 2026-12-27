@@ -1,6 +1,4 @@
-import { Spinner } from '@/components/ui/spinner'
-import { ToneBadge } from '@/components/ui/tone-badge'
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle, Spinner, ToneBadge } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect } from 'react'
 import { api } from '../../api/endpoints'
@@ -94,7 +92,7 @@ export function WorkSection({ orgId, slug, noun = 'organisation', reloadMs = WOR
           )}
           {tasks.length === 0 && !error && !readAt && (
             <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <Spinner aria-label="Reading Bench" />
+              <Spinner label="Reading Bench" />
               Reading Bench…
             </p>
           )}

@@ -1,10 +1,9 @@
 import { SheetSection } from '@/components/ui/sheet-section'
-import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Dropdown } from '@/components/ui/dropdown'
-import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
-import { Button } from '@/components/ui/button'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  Alert, AlertDescription, Button, FormField, FormFieldGroup, FormFieldLabel, Modal, ModalBody, ModalContent,
+  ModalFooter, ModalHeader, SegmentedControl,
+} from '@tiagopedras/tenon/react'
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'

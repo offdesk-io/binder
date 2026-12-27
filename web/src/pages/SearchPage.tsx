@@ -1,7 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Rows } from '@/components/ui/rows'
-import { Panel, PanelContent, PanelHeader, PanelTitle } from '@/components/ui/panel'
+import { Alert, AlertDescription, Panel, PanelContent, PanelHeader, PanelTitle } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { api } from '../api/endpoints'
 import type { SearchHit } from '../api/types'
@@ -52,7 +51,7 @@ export function SearchPage() {
   if (hits.data.length === 0) return <EmptyNote>No matches for “{q}”.</EmptyNote>
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 *:min-w-0">
+    <div data-sheet="" data-sheet-stack="" className="flex min-w-0 flex-col gap-4 *:min-w-0">
       <h1 className="sr-only">Search</h1>
       {GROUPS.map((g) => {
         const list = hits.data!.filter((h) => h.kind === g.kind)

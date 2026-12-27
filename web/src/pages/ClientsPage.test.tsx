@@ -278,7 +278,7 @@ test('New in the header adds a client row, clears what would hide it, and closin
   )
   await screen.findByRole('link', { name: 'Bolt' })
   await user.type(screen.getByRole('searchbox', { name: 'Filter organisations' }), 'bol')
-  await user.click(screen.getByRole('button', { name: 'New' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   await user.type(screen.getByLabelText(/^Name/), 'Mmm')
   await user.click(screen.getByRole('radio', { name: 'Client' }))
   await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -327,7 +327,7 @@ test('a new client lands in A to Z order, not at the top', async () => {
     '/clients',
   )
   await screen.findByRole('link', { name: 'Zed' })
-  await user.click(screen.getByRole('button', { name: 'New' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   await user.type(screen.getByLabelText(/^Name/), 'Mmm')
   await user.click(screen.getByRole('radio', { name: 'Client' }))
   await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -360,7 +360,9 @@ test('a new lead made from here opens in the drawer without a row', async () => 
     '/clients',
   )
   await screen.findByRole('link', { name: 'Bolt' })
-  await user.click(screen.getByRole('button', { name: 'New' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
+  // Add new starts a client here; this one is made a lead.
+  await user.click(screen.getByRole('radio', { name: 'Lead' }))
   await user.type(screen.getByLabelText(/^Name/), 'Mmm')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   await screen.findByRole('dialog', { name: 'Mmm' })

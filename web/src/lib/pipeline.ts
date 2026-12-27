@@ -32,6 +32,14 @@ export function wonStage(clients: Org[]): Stage {
   return { status: 'won', orgs: clients, total: clients.reduce((sum, o) => sum + (o.value_estimate ?? 0), 0) }
 }
 
+/** Where an organisation will sit in a stage it is moved to, counting the others there from 0. The newest win is first in
+ * Won. Anywhere else its due date and name place it, and of two that tie the one just moved is first, as `place` puts it. */
+export function landsAt(org: Org, stage: Stage): number {
+  if (stage.status === 'won') return 0
+  const [after] = stages([{ ...org, status: stage.status }, ...stage.orgs.filter((o) => o.id !== org.id)], [stage.status])
+  return after.orgs.findIndex((o) => o.id === org.id)
+}
+
 /** Take back a move to Won that failed to save: the lead comes back as it was, if the list still holds the copy that
  * was shown as won. */
 export function undoWon(list: Org[] | undefined, was: Org, shown: Org): Org[] {

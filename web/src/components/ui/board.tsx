@@ -1,15 +1,16 @@
 import * as React from 'react'
 import { RiAddLine, RiArrowLeftDoubleLine, RiArrowRightDoubleLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { Button, useCardDrag } from '@tiagopedras/tenon/react'
 
 /* A board of columns, each a stack of cards, that cards are dragged between.
  * It looks like the approved kanban (see the notice above BoardColumn): a column with its
  * stage's colour as a thick line down its left edge, a head with the name, a
- * count and a figure, and a button that folds it to a narrow rail. The drag
- * and keyboard engine is Binder's own, below.
- * The board never reorders inside a column: a drop goes last and the app's
- * sort places it, and a drop back into its own column does nothing.
+ * count and a figure, and a button that folds it to a narrow rail. The pointer
+ * drag and its ghost are Tenon's useCardDrag, and the keyboard is Binder's own.
+ * The board never reorders inside a column: the app's sort places a card, and
+ * `landsAt` says where that will be, so the ghost shows it before the drop. A
+ * drop back into its own column does nothing.
  *
  * The app answers every drop. `canDrop` is asked while the card is still in
  * the air, so a column that will refuse it says so before it lands. `onMove`
@@ -20,10 +21,8 @@ import { Button } from '@/components/ui/button'
  * to and not yet moved in its items, which would otherwise snap back for a
  * render and then jump. A hold lets go once the items show the move.
  *
- * The drag: the fade waits a tick for the browser's picture, the
- * picture is the whole card, the column body claims the drop so nothing above
- * handles it twice, and the drop is the real end of the drag, since a card
- * redrawn in another column may never get its dragend.
+ * A card can be dropped anywhere on a column: its head, its cards, its foot
+ * or, folded, its rail.
  *
  * Space picks a focused card up, Left and Right carry it between columns,
  * Space or Enter puts it down through the same `onMove`, and Escape puts it
@@ -84,6 +83,8 @@ interface BoardProps<T> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'chil
   getKey: (item: T) => string
   getColumn: (item: T) => string
   onMove: (move: BoardMove<T>) => BoardMoveAnswer
+  /** Where the app's sort will put the card in another column, counting its other cards from 0. Without it, last. */
+  landsAt?: (item: T, to: string) => number
   /** Asked while a card is over a column. False draws the deny state and the drop does nothing. */
   canDrop?: (item: T, to: string, from: string) => boolean
   renderCard: (item: T, ctx: BoardCardContext) => React.ReactNode
@@ -124,7 +125,6 @@ function holdStands<T>(key: string, hold: BoardHold, items: T[], getKey: (i: T) 
 
 type Place = { to: string; index: number }
 type Held = Place & { key: string; from: string }
-type Over = { column: string; allowed: boolean }
 
 /** Lay the items into their columns, then put each card the board is holding where it is held. */
 function lay<T>(
@@ -149,19 +149,10 @@ const FOCUSABLE =
 
 const isPromise = (v: unknown): v is Promise<boolean | void> => !!v && typeof (v as Promise<unknown>).then === 'function'
 
-/** Take a dragover or drop for this column and let it go no further. */
-function claim(ev: React.DragEvent) {
-  ev.preventDefault()
-  ev.stopPropagation()
-  if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move'
-}
-
 function Board<T>({
-  columns, items, getKey, getColumn, onMove, canDrop, renderCard, getTitle, onOpen, columnTitleAs = 'h2', foldable = false, foldKey, className, ...rest
+  columns, items, getKey, getColumn, onMove, landsAt, canDrop, renderCard, getTitle, onOpen, columnTitleAs = 'h2', foldable = false, foldKey, className, ...rest
 }: BoardProps<T>) {
   const hintId = React.useId()
-  const [dragging, setDragging] = React.useState<string | null>(null)
-  const [over, setOverState] = React.useState<Over | null>(null)
   const [holdState, setHolds] = React.useState<Map<string, BoardHold>>(() => new Map())
   const [held, setHeld] = React.useState<Held | null>(null)
   const [said, setSaid] = React.useState('')
@@ -170,9 +161,6 @@ function Board<T>({
   const foldFocus = React.useRef<string | null>(null)
   const root = React.useRef<HTMLDivElement>(null)
 
-  // Refs beside the state: the handlers need the drag at once, and `dragging` is held back a tick on purpose.
-  const drag = React.useRef<{ key: string; from: string } | null>(null)
-  const overRef = React.useRef<Over | null>(null)
   const nodes = React.useRef(new Map<string, HTMLElement>())
   // A card moved into another column is a new element there, so focus is put back on it by key after the render
   // that moved it: on the card, or on the nth focusable thing inside it when the focus was heading there.
@@ -201,6 +189,13 @@ function Board<T>({
   }
   /** The column's cards, without `skip`. */
   const others = (col: string, skip: string) => (placed.get(col) ?? []).filter((i) => getKey(i) !== skip)
+  /** Where the card would sit in the column: its own place in its own, and the app's sort says for another. */
+  const landing = (key: string, from: string, to: string) => {
+    const item = byKey.get(key)
+    if (to === from) return Math.max(0, (placed.get(from) ?? []).findIndex((i) => getKey(i) === key))
+    const last = others(to, key).length
+    return item && landsAt ? Math.max(0, Math.min(landsAt(item, to), last)) : last
+  }
   const allowed = (key: string, from: string, to: string) => {
     const item = byKey.get(key)
     return !!item && (!canDrop || to === from || canDrop(item, to, from))
@@ -256,20 +251,6 @@ function Board<T>({
     foldFocus.current = key
   }
 
-  const setOver = (o: Over | null) => {
-    const a = overRef.current
-    if (a === o || (a && o && a.column === o.column && a.allowed === o.allowed)) return
-    overRef.current = o
-    setOverState(o)
-  }
-
-  const end = () => {
-    drag.current = null
-    overRef.current = null
-    setDragging(null)
-    setOverState(null)
-  }
-
   const commit = (key: string, from: string, to: string, index: number, via: BoardMove<T>['via']) => {
     const item = byKey.get(key)
     if (!item) return
@@ -317,48 +298,14 @@ function Board<T>({
 
   /* ---- pointer drag ---- */
 
-  const cardDrag = (key: string, col: string) => ({
-    draggable: true as const,
-    onDragStart: (ev: React.DragEvent<HTMLElement>) => {
-      ev.stopPropagation()
-      // Moveable, carrying data (Firefox cancels a drag that carries none), and pictured as the whole card, held
-      // where the pointer picked it up.
-      const dt = ev.dataTransfer
-      if (dt) {
-        dt.effectAllowed = 'move'
-        dt.setData('text/plain', key)
-        const r = ev.currentTarget.getBoundingClientRect()
-        dt.setDragImage(ev.currentTarget, ev.clientX - r.left, ev.clientY - r.top)
-      }
-      drag.current = { key, from: col }
-      // The browser takes its picture just after dragstart returns, so the fade waits a tick.
-      setTimeout(() => { if (drag.current?.key === key) setDragging(key) }, 0)
+  const drag = useCardDrag({
+    canDrop: (m) => allowed(m.card, m.from, m.to),
+    place: (m) => {
+      const at = landing(m.card, m.from, m.to)
+      return at > 0 ? getKey(others(m.to, m.card)[at - 1]) : ''
     },
-    onDragEnd: end,
-  })
-
-  const bodyDrop = (col: string) => ({
-    onDragOver: (ev: React.DragEvent<HTMLElement>) => {
-      const d = drag.current
-      if (!d) return
-      claim(ev)
-      const ok = allowed(d.key, d.from, col) && col !== d.from
-      if (!ok && ev.dataTransfer) ev.dataTransfer.dropEffect = 'none'
-      setOver({ column: col, allowed: ok })
-    },
-    onDragLeave: (ev: React.DragEvent<HTMLElement>) => {
-      // Moving onto a card inside the body is not leaving it.
-      if (ev.relatedTarget instanceof Node && ev.currentTarget.contains(ev.relatedTarget)) return
-      if (overRef.current?.column === col) setOver(null)
-    },
-    onDrop: (ev: React.DragEvent<HTMLElement>) => {
-      const d = drag.current
-      if (!d) return
-      claim(ev)
-      const o = overRef.current
-      end()
-      if (o && o.column === col && o.allowed) commit(d.key, d.from, col, others(col, d.key).length, 'drag')
-    },
+    onDrop: (m) => { if (m.to !== m.from) commit(m.card, m.from, m.to, landing(m.card, m.from, m.to), 'drag') },
+    cardAttribute: 'data-board-item',
   })
 
   /* ---- keyboard ---- */
@@ -388,10 +335,10 @@ function Board<T>({
         ev.preventDefault()
         const to = keys[keys.indexOf(held.to) + (ev.key === 'ArrowLeft' ? -1 : 1)]
         if (!to) return
-        const index = to === held.from ? (placed.get(held.from) ?? []).findIndex((i) => getKey(i) === key) : others(to, key).length
+        const index = landing(key, held.from, to)
         refocus.current = { key }
-        setHeld({ ...held, to, index: Math.max(0, index) })
-        setSaid(!allowed(key, held.from, to) ? `${labelOf(to)} does not take ${nameOf(key)}.` : position(key, to, Math.max(0, index)))
+        setHeld({ ...held, to, index })
+        setSaid(!allowed(key, held.from, to) ? `${labelOf(to)} does not take ${nameOf(key)}.` : position(key, to, index))
         return
       }
       case 'ArrowUp':
@@ -448,11 +395,41 @@ function Board<T>({
         const list = placed.get(col.key) ?? []
         const k = held?.to === col.key ? held : null
         let drop: 'accept' | 'deny' | undefined
-        if (over?.column === col.key && drag.current) {
-          drop = drag.current.from === col.key ? undefined : over.allowed ? 'accept' : 'deny'
+        if (drag.over?.to === col.key) {
+          drop = drag.over.from === col.key ? undefined : drag.over.refused ? 'deny' : 'accept'
         } else if (k && k.to !== k.from) {
           drop = allowed(k.key, k.from, col.key) ? 'accept' : 'deny'
         }
+        const cards = drag.withGhost(col.key, list.map((item) => {
+          const key = getKey(item)
+          const ctx: BoardCardContext = { column: col.key, dragging: key === drag.dragging, pending: waiting(key), held: held?.key === key }
+          return (
+            <div
+              key={key}
+              ref={(el) => { if (el) nodes.current.set(key, el); else nodes.current.delete(key) }}
+              data-slot="board-item"
+              data-board-item={key}
+              data-dragging={ctx.dragging ? '' : undefined}
+              data-held={ctx.held ? '' : undefined}
+              className={cn(
+                'relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background data-dragging:opacity-40',
+                !ctx.pending && 'cursor-grab active:cursor-grabbing',
+                ctx.pending && 'cursor-progress opacity-55',
+                // Picked up from the keyboard: lifted, and ringed in the text colour rather than the focus ring.
+                ctx.held && 'shadow-lg ring-2 ring-foreground ring-offset-1 ring-offset-background focus-visible:ring-foreground',
+              )}
+              role="listitem"
+              tabIndex={0}
+              aria-describedby={hintId}
+              aria-busy={ctx.pending || undefined}
+              onKeyDown={(ev) => onKey(ev, key, col.key)}
+              onBlur={(ev) => onBlur(ev, key)}
+              {...(ctx.pending ? {} : drag.cardProps(key, col.key))}
+            >
+              {renderCard(item, ctx)}
+            </div>
+          )
+        }))
         return (
           <BoardColumn
             key={col.key}
@@ -468,39 +445,11 @@ function Board<T>({
             folded={foldable && folded.has(col.key) && !k}
             onFold={foldable ? () => fold(col.key) : undefined}
             data-board-column={col.key}
-            bodyProps={{ role: list.length ? 'list' : undefined, ...bodyDrop(col.key) }}
+            bodyProps={{ role: list.length ? 'list' : undefined }}
+            {...drag.columnProps(col.key)}
           >
-            {list.length ? list.map((item) => {
-              const key = getKey(item)
-              const ctx: BoardCardContext = { column: col.key, dragging: key === dragging, pending: waiting(key), held: held?.key === key }
-              return (
-                <div
-                  key={key}
-                  ref={(el) => { if (el) nodes.current.set(key, el); else nodes.current.delete(key) }}
-                  data-slot="board-item"
-                  data-board-item={key}
-                  data-dragging={ctx.dragging ? '' : undefined}
-                  data-held={ctx.held ? '' : undefined}
-                  className={cn(
-                    'relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background data-dragging:opacity-40',
-                    !ctx.pending && 'cursor-grab active:cursor-grabbing',
-                    ctx.pending && 'cursor-progress opacity-55',
-                    // Picked up from the keyboard: lifted, and ringed in the text colour rather than the focus ring.
-                    ctx.held && 'shadow-lg ring-2 ring-foreground ring-offset-1 ring-offset-background focus-visible:ring-foreground',
-                  )}
-                  role="listitem"
-                  tabIndex={0}
-                  aria-describedby={hintId}
-                  aria-busy={ctx.pending || undefined}
-                  onKeyDown={(ev) => onKey(ev, key, col.key)}
-                  onBlur={(ev) => onBlur(ev, key)}
-                  {...(ctx.pending ? {} : cardDrag(key, col.key))}
-                >
-                  {renderCard(item, ctx)}
-                </div>
-              )
-            }) : (
-              <div className="pointer-events-none flex h-12 items-center justify-center rounded-sm border border-dashed border-border/60 text-xs text-muted-foreground">
+            {cards.length ? cards : (
+              <div data-slot="board-empty" className="pointer-events-none flex h-12 items-center justify-center rounded-sm border border-dashed border-border/60 text-xs text-muted-foreground">
                 {col.empty ?? 'Nothing here'}
               </div>
             )}
@@ -555,6 +504,9 @@ interface BoardColumnProps extends Omit<React.ComponentProps<'section'>, 'title'
   bodyProps?: React.HTMLAttributes<HTMLDivElement>
 }
 
+/** The word after a column's count, for a theme that shows it. */
+const countUnit = (count: React.ReactNode) => (typeof count === 'number' ? (count === 1 ? 'item' : 'items') : undefined)
+
 /*! The board's columns, column head, folded rail and card shell are drawn after @ilinxa/kanban-board 0.6.1
  * (github.com/ilinxa/pro-ui), whose licence follows and is also in board.LICENSE beside this file.
  *
@@ -589,7 +541,8 @@ function BoardColumn({
     drop === 'accept' && 'bg-accent/40 ring-1 ring-ring/30',
     drop === 'deny' && 'bg-destructive/10 ring-1 ring-destructive/40',
   )
-  const line = colour ? ({ borderInlineStartColor: colour, ...style } as React.CSSProperties) : style
+  // --column-colour is the same colour for a theme that marks the column another way.
+  const line = colour ? ({ borderInlineStartColor: colour, '--column-colour': colour, ...style } as React.CSSProperties) : style
   if (folded) {
     return (
       <section
@@ -612,7 +565,7 @@ function BoardColumn({
           <Title className={cn('m-0 text-xs font-medium [transform:rotate(180deg)] [writing-mode:vertical-rl]', muted ? 'text-muted-foreground' : 'text-foreground')}>
             {title}
           </Title>
-          {count != null && <span className="text-[10px] text-muted-foreground tabular-nums">{count}</span>}
+          {count != null && <span data-slot="board-count" data-count-unit={countUnit(count)} className="text-[10px] text-muted-foreground tabular-nums">{count}</span>}
         </div>
       </section>
     )
@@ -632,9 +585,9 @@ function BoardColumn({
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Title className={cn('m-0 truncate text-sm font-medium', muted ? 'text-muted-foreground' : 'text-foreground')}>{title}</Title>
           {count != null && (
-            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">{count}</span>
+            <span data-slot="board-count" data-count-unit={countUnit(count)} className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">{count}</span>
           )}
-          {extra != null && <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">{extra}</span>}
+          {extra != null && <span data-slot="board-total" className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">{extra}</span>}
         </div>
         {onFold && (
           <Button data-slot="board-fold" type="button" variant="ghost" size="icon" className="size-6 shrink-0" onClick={onFold}

@@ -50,7 +50,7 @@ test('the old List address redirects to Clients', async () => {
 })
 
 test('the old Pipeline address redirects to Leads, carrying its query, on the remembered view', async () => {
-  localStorage.setItem('binder.pipeline.view', 'columns')
+  localStorage.setItem('binder.leads.view', 'board')
   stubFetch(routes)
   app('/pipeline?owner=ana%40example.com')
   expect(await screen.findByText('at /leads/board?owner=ana%40example.com')).toBeInTheDocument()
@@ -72,21 +72,21 @@ test('Back and Forward walk through the view and the drawer', async () => {
   const user = userEvent.setup()
   stubFetch(routes)
   app('/leads')
-  expect(await screen.findByText('at /leads/list')).toBeInTheDocument()
+  expect(await screen.findByText('at /leads/board')).toBeInTheDocument()
   await user.click(await screen.findByRole('link', { name: 'Acme' }))
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
-  expect(screen.getByText('at /leads/list?org=acme')).toBeInTheDocument()
-  // The browser's Back, pressed while the drawer covers the page.
-  act(() => screen.getByRole('button', { name: 'back', hidden: true }).click())
-  expect(screen.getByText('at /leads/list')).toBeInTheDocument()
-  await user.click(screen.getByRole('radio', { name: 'Board' }))
+  expect(screen.getByText('at /leads/board?org=acme')).toBeInTheDocument()
+  // The browser's Back, pressed while the drawer covers the page. It hides the helper button itself, so it has no name.
+  act(() => screen.getByText('back', { selector: 'button' }).click())
   expect(screen.getByText('at /leads/board')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'back' }))
+  await user.click(screen.getByRole('radio', { name: 'List' }))
   expect(screen.getByText('at /leads/list')).toBeInTheDocument()
-  expect(screen.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true')
-  await user.click(screen.getByRole('button', { name: 'forward' }))
+  await user.click(screen.getByRole('button', { name: 'back' }))
   expect(screen.getByText('at /leads/board')).toBeInTheDocument()
   expect(screen.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
+  await user.click(screen.getByRole('button', { name: 'forward' }))
+  expect(screen.getByText('at /leads/list')).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true')
 })
 
 test('People and Thanks each have their own address', async () => {
@@ -131,6 +131,28 @@ test('a remembered record that is still there opens', async () => {
   localStorage.setItem('binder.lastPage', '/leads/list?org=acme')
   app('/')
   expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
+})
+
+test.each([
+  ['/leads/list', '/leads/board'],
+  ['/leads/list?owner=none', '/leads/board?owner=none'],
+  ['/partners/partners?view=list', '/partners/partners?view=board'],
+])('a last page that names the list only as the old default comes back as the board: %s', async (last, shown) => {
+  stubFetch(routes)
+  localStorage.setItem('binder.lastPage', last)
+  app('/')
+  expect(await screen.findByText(`at ${shown}`)).toBeInTheDocument()
+})
+
+test.each([
+  ['binder.leads.view', '/leads/list'],
+  ['binder.partners.layout', '/partners/partners?view=list'],
+])('a last page on a list chosen since comes back as the list (%s)', async (key, last) => {
+  stubFetch(routes)
+  localStorage.setItem(key, 'list')
+  localStorage.setItem('binder.lastPage', last)
+  app('/')
+  expect(await screen.findByText(`at ${last}`)).toBeInTheDocument()
 })
 
 test('an Overview link with a query of its own is not redirected', async () => {

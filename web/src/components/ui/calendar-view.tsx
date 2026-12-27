@@ -19,8 +19,13 @@ import { cn } from '@/lib/utils'
  * a click on a button or checkbox inside it still reaches that control.
  * Space picks a focused item up, the arrows carry it a day or a week, Space
  * or Enter puts it down through the same `onMoveItem`, and Escape puts it
- * back, each step said in a live region. Only the days of the months shown
- * take a drop.
+ * back, each step said in a live region.
+ *
+ * With one month shown, every day drawn is a day: those of the months either
+ * side that fill its first and last weeks draw their items, take a drop and
+ * are marked when today, so the app gives items for the whole grid. With
+ * several months shown such a day is drawn bare, since it has its own cell in
+ * its own month and an item must not show, or take a drop, twice.
  *
  * A day cell carries data-day, and data-outside for a day of the months
  * either side. One lit as a drop target carries data-drop, which a page that
@@ -58,6 +63,8 @@ interface CalendarViewProps<T> extends Omit<React.HTMLAttributes<HTMLDivElement>
   getTitle?: (item: T) => string
   /** The months to draw, as `YYYY-MM`. Unset: every month from the first item's to the last's, or this month. */
   months?: string[]
+  /** The id of a heading elsewhere that names the one month shown. The month then draws no heading of its own. */
+  labelledBy?: string
   /** Today as `YYYY-MM-DD`. Defaults to the clock. */
   today?: string
   /** The most items a day draws. A day with more draws that many and a button that opens its whole list in place and
@@ -142,7 +149,7 @@ function stepDay(days: string[], from: string, key: string): string | null {
 const holdStands = (hold: CalendarHold, day: string | null | undefined) => !hold.settled || day === hold.was
 
 function CalendarView<T>({
-  items, getKey, getDate, getTime, renderItem, getTitle, months, today, maxPerDay, onMoveItem, fill, className, ...rest
+  items, getKey, getDate, getTime, renderItem, getTitle, months, labelledBy, today, maxPerDay, onMoveItem, fill, className, ...rest
 }: CalendarViewProps<T>) {
   const base = React.useId()
   const hintId = `${base}-hint`
@@ -202,10 +209,12 @@ function CalendarView<T>({
   // The range is read from the app's own dates, so a held item carried to the edge never adds or takes away a month.
   const dates = [...new Set(realDay.values())].sort()
   const shown = months ?? (dates.length ? monthRange(dates[0].slice(0, 7), dates[dates.length - 1].slice(0, 7)) : [now.slice(0, 7)])
-  /** The days that take a drop: those of the months shown, in order. */
+  // One month: its neighbours' days in the grid are live too.
+  const whole = shown.length === 1
+  /** The days that take a drop, in order. */
   const targets = movable ? shown.flatMap((ym) => {
     const [y, m] = ym.split('-').map(Number)
-    return monthWeeks(y, m - 1).flat().filter((day) => day.slice(0, 7) === ym)
+    return monthWeeks(y, m - 1).flat().filter((day) => whole || day.slice(0, 7) === ym)
   }) : []
 
   const nameOf = (key: string) => {
@@ -327,7 +336,7 @@ function CalendarView<T>({
     if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move'
   }
 
-  // A day of the months shown. Its own day claims the drag too, so nothing above acts on it, but says no.
+  // A day that takes a drop. The item's own day claims the drag too, so nothing above acts on it, but says no.
   const dayDrop = (day: string) => ({
     onDragOver: (ev: React.DragEvent<HTMLElement>) => {
       const d = drag.current
@@ -421,7 +430,7 @@ function CalendarView<T>({
     <div data-slot="calendar" className={cn('flex min-w-0 flex-col gap-8', big, className)} {...rest}>
       {shown.map((ym) => {
         const [y, m] = ym.split('-').map(Number)
-        const titleId = `${base}-${ym}`
+        const titleId = labelledBy ?? `${base}-${ym}`
         return (
           <section
             key={ym}
@@ -430,12 +439,14 @@ function CalendarView<T>({
             aria-labelledby={titleId}
             className={cn('min-w-0', fill && 'min-[1200px]:flex min-[1200px]:flex-col', big)}
           >
-            <h2
-              id={titleId}
-              className="m-0 mb-2 font-heading text-base font-medium text-foreground"
-            >
-              {MONTHS[m - 1]} {y}
-            </h2>
+            {!labelledBy && (
+              <h2
+                id={titleId}
+                className="m-0 mb-2 font-heading text-base font-medium text-foreground"
+              >
+                {MONTHS[m - 1]} {y}
+              </h2>
+            )}
             {/* Fixed layout, so seven equal columns whatever is in them. The rules are each cell's right and bottom
                 edge, with the table's own top and left, which keeps every line 1px where cells meet. */}
             <table
@@ -453,7 +464,7 @@ function CalendarView<T>({
                       key={w}
                       scope="col"
                       abbr={w}
-                      className="border-r border-b border-border px-0 py-1 text-center text-sm font-medium text-muted-foreground"
+                      className="border-r border-b border-border px-1.5 py-1 text-left text-sm font-medium text-muted-foreground max-[600px]:px-0.5"
                     >
                       {w.slice(0, 3)}
                     </th>
@@ -465,8 +476,10 @@ function CalendarView<T>({
                   <tr key={week[0]} className={cn(fill && 'min-[1200px]:h-px')}>
                     {week.map((day) => {
                       const outside = day.slice(0, 7) !== ym
-                      const isToday = day === now && !outside
-                      const list = outside ? [] : byDay.get(day) ?? []
+                      // A neighbour's day among several months: its items and drop are in its own month.
+                      const bare = outside && !whole
+                      const isToday = day === now && !bare
+                      const list = bare ? [] : byDay.get(day) ?? []
                       const folds = list.length > limit
                       const open = folds && openDays.has(day)
                       const listId = `${base}-${day}`
@@ -474,7 +487,7 @@ function CalendarView<T>({
                       const drawn = folds && !open
                         ? list.filter((d, i) => i < limit || held?.key === getKey(d.item) || waiting(getKey(d.item)))
                         : list
-                      const target = movable && !outside && (over === day || (held?.to === day && held.from !== day))
+                      const target = movable && !bare && (over === day || (held?.to === day && held.from !== day))
                       return (
                         <td
                           key={day}
@@ -491,13 +504,13 @@ function CalendarView<T>({
                             'data-drop:bg-accent data-drop:outline-2 data-drop:-outline-offset-2 data-drop:outline-ring data-drop:outline-dashed',
                             fill && 'min-[1200px]:relative min-[1200px]:h-auto min-[1200px]:overflow-hidden',
                           )}
-                          {...(movable && !outside ? dayDrop(day) : {})}
+                          {...(movable && !bare ? dayDrop(day) : {})}
                         >
                           <time
                             dateTime={day}
                             className={cn(
-                              'block text-sm tabular-nums',
-                              outside ? 'text-muted-foreground/60' : isToday ? 'font-bold text-foreground' : 'text-muted-foreground',
+                              'block text-sm leading-4 tabular-nums',
+                              isToday ? 'font-bold text-foreground' : outside ? 'text-muted-foreground/60' : 'text-muted-foreground',
                             )}
                           >
                             {Number(day.slice(8))}
@@ -507,8 +520,10 @@ function CalendarView<T>({
                               id={folds ? listId : undefined}
                               data-slot="calendar-day-items"
                               className={cn(
-                                'm-0 mt-1 flex list-none flex-col gap-1.5 p-0',
-                                fill && 'min-[1200px]:absolute min-[1200px]:inset-[1.5rem_2px_2px] min-[1200px]:m-0 min-[1200px]:overflow-y-auto',
+                                'm-0 mt-1.5 flex list-none flex-col gap-1 p-0',
+                                // The list scrolls, so it spans the cell and pads itself: items start under the day
+                                // number and a focus ring is not cut off.
+                                fill && 'min-[1200px]:absolute min-[1200px]:inset-[1.5rem_0_0] min-[1200px]:m-0 min-[1200px]:overflow-y-auto min-[1200px]:px-1.5 min-[1200px]:pt-1 min-[1200px]:pb-1',
                               )}
                             >
                               {drawn.map((d) => {

@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { ItemCard } from '@/components/ui/item-card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -64,7 +64,7 @@ export function PeopleView({ find, owner = '', orgs, orgsError }: { find: string
   }
   if (phone) {
     return (
-      <div className="flex flex-col gap-3">
+      <div data-sheet="" data-sheet-stack="" className="flex flex-col gap-3">
         {rows.map((p) => (
           <ItemCard
             key={p.id}

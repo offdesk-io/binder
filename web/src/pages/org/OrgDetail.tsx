@@ -2,9 +2,7 @@ import { Facts } from '@/components/ui/facts'
 import { SheetField, SheetFieldRow, SheetFields } from '@/components/ui/sheet-fields'
 import { useSheetTools } from '@/components/ui/sheet-panel'
 import { StepSlider } from '@/components/ui/step-slider'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { ToneBadge } from '@/components/ui/tone-badge'
-import { Alert, AlertDescription, AlertActions } from '@/components/ui/alert'
+import { Alert, AlertActions, AlertDescription, Button, buttonVariants, ToneBadge } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -26,6 +24,7 @@ import { saveErrorText } from '../../lib/forms'
 import { CAPTION, CLUSTER, MAIN_COL, PAGE_TITLE, SIDE_COL, SPLIT, STACK, TOOLBAR } from '../../lib/classes'
 import { useApi } from '../../lib/useApi'
 import { useIsPhone } from '../../lib/useIsPhone'
+import { useOffdesk } from '../../lib/useOffdesk'
 import { IntroducedSection } from './IntroducedSection'
 import { PeopleSection } from './PeopleSection'
 import { PersonCard } from './PersonCard'
@@ -85,6 +84,7 @@ interface Props {
 /** One organisation: its header and sections, drawn for its own page or for the drawer. */
 export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChanged, onDeleted }: Props) {
   const phone = useIsPhone()
+  const offdesk = useOffdesk()
   const toolsSlot = useSheetTools()
   const navigate = useNavigate()
   const { meta } = useSession()
@@ -257,6 +257,11 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
     </>
   )
 
+  // The OFFDESK themes put People in the main column and Timeline beside it. The markup moves, so Tab and a screen
+  // reader follow what is seen.
+  const people = !isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />
+  const history = <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={(log) => setForm({ kind: 'past', log })} onAdd={() => setForm({ kind: 'past' })} />
+
   if (frame === 'drawer') {
     // The tools go up into the drawer's head so they stay put while the body scrolls. They are still this
     // component's own elements (a portal keeps their state, handlers and context here); outside a Sheet there is
@@ -335,14 +340,15 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
   return (
     <FrameContext.Provider value="page">
       <div className={STACK}>
-        <header className="flex flex-col gap-2 border-l-[3px] pl-3" style={{ borderLeftColor: stageColour(org.status).mark } as CSSProperties}>
+        {/* --stage-mark is the same colour for a theme that marks the stage another way. */}
+        <header data-slot="org-header" className="flex flex-col gap-2 border-l-[3px] pl-3" style={{ borderLeftColor: stageColour(org.status).mark, '--stage-mark': stageColour(org.status).mark } as CSSProperties}>
           <div data-slot="page-toolbar" className={TOOLBAR}>
             <div className={`${CLUSTER} min-w-0`}>
               <h1 className={PAGE_TITLE}>{org.name}</h1>
               <StatusPicker org={org} aria="Status" onChange={(s) => void changeStatus(s)} disabled={busy} />
             </div>
             <div className={`${CLUSTER} gap-1`}>
-              {!phone && <Button size="sm" variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
+              {!phone && <Button data-page-add="" size="sm" variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
               {meta.ai && <a data-slot="button" href="#research" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Research</a>}
               {!phone && primary?.phone && <a data-slot="button" href={`tel:${primary.phone}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Call {primary.name}</a>}
@@ -353,24 +359,24 @@ export function OrgDetail({ frame, org, setOrg, reloadOrg, refreshError, onChang
           {(notice ?? refreshError) && <Alert variant="destructive"><AlertDescription>{notice ?? `Could not refresh this page: ${refreshError}`}</AlertDescription></Alert>}
         </header>
 
-        <div className={SPLIT}>
-          <div className={MAIN_COL}>
+        <div data-sheet="" data-sheet-row="" data-sheet-loose="" className={SPLIT}>
+          <div data-sheet-stack="" className={MAIN_COL}>
             {isReferrer && <PersonCard org={org} />}
             {overview}
             <IntroducedSection org={org} />
             {nextSteps}
-            <TimelineSection items={timeline} contacts={contacts.data ?? []} onEdit={(log) => setForm({ kind: 'past', log })} onAdd={() => setForm({ kind: 'past' })} />
+            {offdesk ? people : history}
             <ResearchSection subject={researched} orgId={org.id} people={contacts} />
           </div>
-          <div className={SIDE_COL}>
-            {!isReferrer && <PeopleSection orgId={org.id} contacts={contacts} onChanged={timeline.reload} />}
+          <div data-sheet-stack="" className={SIDE_COL}>
+            {offdesk ? history : people}
             {meta.bench && <WorkSection orgId={org.id} slug={org.slug} noun={noun} />}
           </div>
         </div>
 
         {phone && (
           <div data-slot="page-bar" className="fixed inset-x-0 bottom-14 z-10 flex gap-2 border-t bg-background px-4 py-2 [&>*]:flex-1">
-            <Button variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>
+            <Button data-page-add="" variant="default" onClick={() => setForm({ kind: 'past' })}>Add</Button>
             {primary?.phone && <a data-slot="button" href={`tel:${primary.phone}`} className={buttonVariants({ variant: 'outline' })}>Call</a>}
           </div>
         )}

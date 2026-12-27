@@ -1,0 +1,278 @@
+/* The OFFDESK depth appearance: lines, not boxes. These are the rules for Binder's own parts; the variables, the fonts
+ * and the rules for shadcn's parts are Tenon's, which index.css imports and main.tsx loads first. Stage colours stay
+ * Binder's. Nothing here is layered, so it beats Tailwind's utilities.
+ * --card-accent, --column-colour and --stage-mark are set on their element by Binder's components, so they are not
+ * tokens. */
+
+/* Small printed labels, in the type Tenon gives a table's head. `data-mono` puts any other label in it. Never for
+ * sentences or names. */
+.theme-offdesk :is([data-day-head], [data-slot="item-card-eyebrow"], [data-slot="sheet-section-title"],
+  [data-slot="board-column-head"] > div > span, [data-slot="column-add"], [data-slot="calendar-table"] thead th) {
+    font-family: var(--mono-font);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+.theme-offdesk :is([data-day-head], [data-slot="item-card-eyebrow"], [data-slot="sheet-section-title"],
+  [data-slot="board-column-head"] > div > span, [data-slot="calendar-table"] thead th) {
+    color: var(--muted-foreground);
+}
+
+/* Surfaces: a card with a 1px line edge. */
+.theme-offdesk [data-slot="item-card"] {
+    box-shadow: 0 0 0 1px var(--border);
+}
+
+/* Cards. A card inside a panel takes these type sizes and keeps the panel's padding. */
+.theme-offdesk [data-slot="item-card"] { padding: 12px; }
+.theme-offdesk [data-slot="item-card"].cursor-pointer:hover { box-shadow: 0 0 0 1px var(--muted-foreground); }
+.theme-offdesk [data-slot="item-card-title"] { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.theme-offdesk [data-slot="item-card-summary"] { font-size: 12.5px; line-height: 1.45; }
+.theme-offdesk :is([data-slot="item-card-meta"], [data-slot="item-card-footer"]) { font-size: 13px; }
+.theme-offdesk [data-slot="item-card-footer"] { margin-top: 0; }
+/* A card's eyebrow is a size under the other small labels. */
+.theme-offdesk [data-slot="item-card"] [data-slot="item-card-eyebrow"] { font-size: 10px; }
+.theme-offdesk [data-slot="item-card"] [data-slot="badge"] { font-size: 11px; font-weight: 500; }
+.theme-offdesk [data-slot="item-card"] [data-slot="avatar"] {
+    background-color: var(--background);
+    border: 1px solid var(--border);
+}
+
+/* Fields: panel fill, a 1px line darker than a panel's, square. */
+.theme-offdesk :is([data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button) {
+    background-color: var(--card);
+    border: 1px solid var(--field-line);
+    border-radius: 0;
+}
+.theme-offdesk [data-slot="step-slider-pick"] select[aria-invalid="true"] { border-color: var(--destructive); }
+
+/* A page's own "Add" is a line with no fill. */
+.theme-offdesk [data-slot="button"][data-page-add] {
+    background-color: transparent;
+    border-color: var(--border);
+    color: var(--foreground);
+}
+.theme-offdesk [data-slot="button"][data-page-add]:hover { background-color: var(--hover); }
+
+/* A label holding a figure keeps its case: "7d", "€13k". Tenon has the rule for its own labels; the ones above weigh
+ * more, so it is said again here. */
+.theme-offdesk :is([data-figure], [data-slot="board-column-head"] [data-slot="board-total"]) { text-transform: none; }
+.theme-offdesk [data-slot="board-count"][data-count-unit]::after { content: " " attr(data-count-unit); }
+/* The folded rail is narrow, so its count runs up it like its title. */
+.theme-offdesk [data-slot="board-column"][data-folded] [data-slot="board-count"] {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+/* The board: no column boxes. A rule on each column along the top, a hairline below the set and one between columns. The
+ * side padding keeps a card's edge and focus outline from being cut by the sideways scroll. */
+.theme-offdesk [data-slot="board"] {
+    gap: 0;
+    padding: 0 4px;
+    scroll-padding-inline: 4px;
+    border-width: 0 0 1px;
+    border-style: solid;
+    border-color: var(--border);
+}
+.theme-offdesk [data-slot="board-column"] {
+    background-color: transparent;
+    border: 0;
+    border-inline-start: 1px solid var(--border) !important;
+    padding: 16px 12px;
+}
+.theme-offdesk [data-slot="board-column"]:first-of-type {
+    border-inline-start: 0 !important;
+    padding-inline-start: 0;
+}
+.theme-offdesk [data-slot="board-column"]:last-of-type { padding-inline-end: 0; }
+.theme-offdesk [data-slot="board-column"][data-folded] { width: 56px; padding-inline: 8px; }
+.theme-offdesk [data-slot="board-column"][data-folded]:first-of-type { padding-inline-start: 0; }
+
+/* Head: the title, then a mono row with the count and the total. */
+/* The fold button sits in the title's corner, so the row under it runs the column's full width. */
+.theme-offdesk [data-slot="board-column-head"] { position: relative; padding: 0 0 16px; }
+.theme-offdesk [data-slot="board-column-head"] > [data-slot="board-fold"] { position: absolute; top: 0; right: 0; }
+.theme-offdesk [data-slot="board-column-head"] > div { flex-wrap: wrap; justify-content: space-between; row-gap: 4px; }
+.theme-offdesk [data-slot="board-column-head"] h2,
+.theme-offdesk [data-slot="board-column-head"] h3 { flex-basis: 100%; font-size: 15px; line-height: 24px; }
+.theme-offdesk [data-slot="board-column-head"] > div > span {
+    background: none;
+    padding: 0;
+    line-height: 1.3;
+}
+.theme-offdesk [data-slot="board-column"][data-folded] [data-slot="board-column-body"] > span {
+    font-family: var(--mono-font);
+}
+
+/* Status: a rule on top of the column, in the stage's colour. */
+.theme-offdesk [data-slot="board-column"] {
+    border-top: 3px solid var(--column-colour, var(--faint)) !important;
+}
+
+/* Body: the cards sit straight in the column. A column being dropped on is filled, a little past its cards, and the ghost
+ * marks the place. Folded, it has no ghost, so it is outlined. */
+.theme-offdesk [data-slot="board-column"]:not([data-folded]) [data-slot="board-column-body"] { margin: 0; padding: 0; }
+.theme-offdesk [data-slot="board-column"][data-drop="accept"] [data-slot="board-column-body"] {
+    background-color: var(--hover);
+    box-shadow: 0 0 0 4px var(--hover);
+}
+.theme-offdesk [data-slot="board-column"][data-folded][data-drop="accept"] [data-slot="board-column-body"] {
+    box-shadow: none;
+    outline: 2px dashed var(--orange);
+    outline-offset: 2px;
+}
+.theme-offdesk [data-slot="board-empty"] { border: 0; justify-content: flex-start; }
+
+/* "Add organisation": a line of text under a hairline. */
+.theme-offdesk [data-slot="board-column-footer"] { margin-top: 24px; padding: 12px 0 0; border-color: var(--border); }
+/* The foot of a column is the ghost Button. Its fill takes the 4px the board keeps clear of its clipping edge, so the
+ * text stays level with the cards and the fill is never cut. There is no room outside it for a focus ring, so the ring
+ * is drawn inside. */
+.theme-offdesk [data-slot="column-add"] { width: calc(100% + 8px); margin-inline: -4px; padding-inline: 3px; }
+
+/* Focus is Tenon's 2px orange outline. Flush against a neighbour or a clipping edge, it is drawn inside. */
+.theme-offdesk :is([data-org-stage], [data-slot="column-add"], [data-slot="tab-bar"] a):focus-visible {
+    outline-offset: -2px;
+}
+/* Fields: the outline sits against the line. */
+.theme-offdesk :is([data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button):focus-visible {
+    outline-offset: 0;
+}
+/* A card picked up from the keyboard. */
+.theme-offdesk [data-slot="board-item"][data-held] { outline: 2px solid var(--foreground); outline-offset: 2px; }
+
+/* One continuous panel in place of cards on the ground. `data-sheet` is the panel, `data-sheet-row` sets cells side by
+ * side (or stacked, when they wrap) with a hairline between them, and `data-sheet-stack` puts one under another with a
+ * hairline between them. Nothing inside has an edge, shadow or ground of its own. */
+.theme-offdesk [data-sheet] { background-color: var(--card); box-shadow: 0 0 0 1px var(--border); }
+.theme-offdesk [data-sheet] :is([data-slot="panel"], [data-slot="stat"]) { box-shadow: none; }
+.theme-offdesk [data-sheet-row] { gap: 1px; align-items: stretch; background-color: var(--border); }
+.theme-offdesk [data-sheet-row] > * { background-color: var(--card); }
+/* A column with nothing in it gives its room to the others. */
+.theme-offdesk [data-sheet-row] > :empty { display: none; }
+.theme-offdesk [data-sheet-row]:has(> :empty) > * { grid-column: 1 / -1; }
+.theme-offdesk [data-sheet-stack] { gap: 0; }
+.theme-offdesk [data-sheet-stack] > :not(h1) ~ :not(h1) { border-top: 1px solid var(--border); }
+.theme-offdesk [data-sheet] [data-slot="empty-note"] { border: 0; padding-inline: 4px; }
+
+/* The organisation page's two columns are panels of their own, each as tall as what is in it. Their edges fall on the
+ * same pixel in the gap between them, so the line there is single. */
+.theme-offdesk [data-sheet][data-sheet-loose] { align-items: start; background-color: transparent; box-shadow: none; }
+.theme-offdesk [data-sheet-loose] > * { box-shadow: 0 0 0 1px var(--border); }
+
+/* A card inside the panel is a row of it, or a cell. */
+.theme-offdesk [data-sheet] [data-slot="item-card"],
+.theme-offdesk [data-sheet] [data-slot="item-card"]:hover { box-shadow: none; }
+.theme-offdesk [data-sheet] [data-slot="item-card"] { background-color: transparent; padding: 16px; }
+.theme-offdesk [data-sheet] [data-slot="item-card"].cursor-pointer:hover { box-shadow: none; background-color: var(--hover); }
+.theme-offdesk [data-sheet] [data-slot="panel-content"] > [data-slot="item-card"] { margin-inline: -16px; padding-block: 12px; }
+.theme-offdesk [data-sheet] [data-slot="panel-content"] > [data-slot="item-card"] ~ [data-slot="item-card"] {
+    border-top: 1px solid var(--border);
+}
+
+/* The calendar: hairlines between the days and no box round them. The month and the steps with no date are one panel,
+ * split by one line. */
+.theme-offdesk [data-slot="calendar-table"] { border: 0; }
+.theme-offdesk [data-slot="calendar-table"] thead th { border-right: 0; }
+.theme-offdesk [data-slot="calendar-table"] tbody tr > td:last-child { border-right: 0; }
+/* Unseen but kept: a row 1px shorter than the others gets less of the height the weeks share. */
+.theme-offdesk [data-slot="calendar-table"] tbody tr:last-child > td { border-bottom-color: transparent; }
+/* A day outside the month has no fill of its own. */
+.theme-offdesk [data-slot="calendar-day"][data-outside]:not([data-drop]) { background-color: var(--background); }
+.theme-offdesk [data-slot="calendar-day"] > time {
+    font-family: var(--mono-font);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted-foreground);
+}
+/* Today is an orange rule across the top of its day, its number heavier. The rule is a shadow, so nothing moves for
+ * it. A day under a dragged step keeps the calendar's own fill. */
+.theme-offdesk [data-slot="calendar-day"][data-today] { box-shadow: inset 0 2px 0 var(--orange); }
+.theme-offdesk [data-slot="calendar-day"][data-today]:not([data-drop], [data-outside]) { background-color: var(--card); }
+.theme-offdesk [data-slot="calendar-day"][data-today] > time { font-weight: 600; color: var(--foreground); }
+
+/* The calendar's bar is one row over one hairline: the month's steps and name, then everything that narrows what is
+ * shown. The name keeps the room of the longest, so nothing after it moves from month to month. */
+.theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar"] { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.theme-offdesk [data-month-name] { margin: 0; min-width: 9rem; font-size: 1rem; line-height: 24px; white-space: nowrap; }
+@media (min-width: 768px) {
+    /* The right side is one group, so it wraps whole. The filter box gives up its width first. */
+    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] {
+        display: flex;
+        flex: 1 1 0;
+        min-width: min-content;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] > [data-slot="search-field"] { flex: 1 1 0; min-width: 8rem; }
+    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] > [data-slot="filterbar-action"] { margin-left: 0; }
+}
+
+/* Previous, Today and next are one control, drawn as the view switch beside it is. Nothing in it is ever chosen. */
+.theme-offdesk [data-slot="month-steps"] {
+    gap: 0;
+    height: 32px;
+    background-color: var(--card);
+    border: 1px solid var(--field-line);
+}
+.theme-offdesk [data-slot="month-steps"] > [data-slot="button"] { height: 100%; border: 0; border-radius: 0; }
+.theme-offdesk [data-slot="month-steps"] > [data-slot="button"] + [data-slot="button"] { border-left: 1px solid var(--field-line); }
+.theme-offdesk [data-slot="month-steps"] > [data-slot="button"]:hover { background-color: var(--hover); }
+.theme-offdesk [data-slot="month-steps"] > [data-slot="button"]:focus-visible { outline-offset: -2px; }
+
+.theme-offdesk [data-slot="calendar-body"][data-aside] { gap: 0; }
+.theme-offdesk [data-slot="undated"] { position: relative; padding: 16px; background-color: var(--card); }
+.theme-offdesk [data-slot="undated"] h2 { margin: 0; }
+.theme-offdesk [data-slot="undated"] > ul { gap: 0; margin-top: -8px; }
+.theme-offdesk [data-slot="undated"] > ul > li { padding-block: 8px; }
+.theme-offdesk [data-slot="undated"] > ul > li + li { border-top: 1px solid var(--border); }
+/* One line between the month and the steps beside it. */
+@media (min-width: 768px) {
+    .theme-offdesk [data-slot="calendar-body"][data-aside] > [data-slot="undated"] { align-self: stretch; border-left: 1px solid var(--border); }
+}
+/* On a phone the days are a panel too, with one line between them and the side panel under them. */
+@media (max-width: 767px) {
+    .theme-offdesk [data-slot="calendar-body"] > div { padding: 16px; background-color: var(--card); }
+    .theme-offdesk [data-slot="calendar-body"][data-aside] > [data-slot="undated"] { border-top: 1px solid var(--border); }
+    .theme-offdesk [data-day-head][data-today] { position: relative; font-weight: 600; color: var(--foreground); }
+    .theme-offdesk [data-day-head][data-today]::before { content: ""; position: absolute; inset: -8px 0 auto; height: 2px; background-color: var(--orange); }
+}
+
+/* The stage is a dot before its name, in place of a coloured left bar. */
+.theme-offdesk [data-slot="org-header"] { border-left: 0; padding-left: 0; }
+.theme-offdesk [data-slot="org-header"] [data-slot="dropdown"] > button::before {
+    content: "";
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: var(--stage-mark);
+}
+.theme-offdesk [data-slot="item-card"][style*="--card-accent"]::before { display: none; }
+.theme-offdesk [data-slot="item-card"][style*="--card-accent"] [data-slot="item-card-tags"] [data-variant] { color: var(--foreground); }
+.theme-offdesk [data-slot="item-card"][style*="--card-accent"] [data-slot="item-card-tags"] [data-variant] > span[aria-hidden] {
+    width: 9px;
+    height: 9px;
+    background-color: var(--card-accent);
+}
+
+/* In a form box a section's label starts at the fields' edge, without the room kept for a fold's chevron. */
+.theme-offdesk [data-slot="dialog-content"] [data-slot="sheet-section-head"] > svg.invisible { display: none; }
+
+/* The line at the foot of a list cut short, for the rest of it. */
+.theme-offdesk [data-show-all] {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+.theme-offdesk [data-show-all]:hover { color: var(--foreground); }

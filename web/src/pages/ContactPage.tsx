@@ -1,10 +1,9 @@
-import { ToggleChip } from '@/components/ui/toggle-chip'
-import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { ToneBadge } from '@/components/ui/tone-badge'
+import {
+  Alert, AlertDescription, AlertTitle, Button, buttonVariants, Panel, PanelAction, PanelContent, PanelCount,
+  PanelHeader, PanelTitle, ToggleChip, ToneBadge,
+} from '@tiagopedras/tenon/react'
 import { Facts } from '@/components/ui/facts'
 import { Rows } from '@/components/ui/rows'
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -117,7 +116,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
             {!c.is_referrer && (
               <ToggleChip pressed={c.connector} disabled={starring} onClick={() => void toggleConnector()}>Key connector</ToggleChip>
             )}
-            <Button variant="default" size="sm" onClick={() => setLogging(true)}>Add</Button>
+            <Button data-page-add="" variant="default" size="sm" onClick={() => setLogging(true)}>Add</Button>
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
             {meta.ai && <a data-slot="button" href="#research" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Research</a>}
             {c.phone && <a data-slot="button" href={`tel:${c.phone}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Call</a>}
@@ -131,8 +130,8 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
         {notice && <Alert variant="destructive"><AlertDescription>{notice}</AlertDescription></Alert>}
       </header>
 
-      <div className={SPLIT}>
-        <div className={MAIN_COL}>
+      <div data-sheet="" data-sheet-row="" className={SPLIT}>
+        <div data-sheet-stack="" className={MAIN_COL}>
           {suggestions.error ? (
             <Alert variant="destructive"><AlertDescription>{suggestions.error.message}</AlertDescription></Alert>
           ) : messages && messages.length > 0 && (
@@ -204,7 +203,7 @@ function ContactView({ c, setContact }: { c: Contact; setContact: (c: Contact) =
           </Panel>
           <ResearchSection subject={{ kind: 'contact', id: c.id }} orgId={c.org_id} people={people} />
         </div>
-        <div className={SIDE_COL}>
+        <div data-sheet-stack="" className={SIDE_COL}>
           <Panel>
             <PanelHeader>
               <PanelTitle>Details</PanelTitle>

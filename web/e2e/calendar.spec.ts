@@ -19,7 +19,7 @@ test('the calendar shows a next step and a logged call, and opens the organisati
   await openBusyDays(page)
   const items = page.locator('[data-slot=calendar-row]').filter({ hasText: name })
   await expect(items).toHaveCount(2)
-  await expect(page.getByRole('heading', { name: /Next steps with no date/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Next steps (with|\/) ?no date/ })).toBeVisible()
   await expect(page.getByRole('button', { name: undated })).toBeVisible()
   // The page never scrolls sideways.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
@@ -30,7 +30,7 @@ test('the calendar shows a next step and a logged call, and opens the organisati
   await expect(page).toHaveURL(/show=logged/)
   await expect(items).toHaveCount(1)
   await expect(items).toContainText('Call')
-  await expect(page.getByRole('heading', { name: /Next steps with no date/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: /Next steps (with|\/) ?no date/ })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   await page.screenshot({ path: `test-results/shots/calendar-logged-${info.project.name}.png` })
   await page.getByRole('radio', { name: 'Next steps' }).click()
@@ -177,4 +177,17 @@ test('at 1440 by 900 the month fits the window without the page scrolling, and a
   // And a shorter, narrower window, where the bars above the grid take more of it.
   await page.setViewportSize({ width: 1200, height: 700 })
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
+})
+
+test('a next step dragged onto a day of the next month keeps that date after a reload', async ({ page, request }, info) => {
+  test.skip(info.project.name === 'phone', 'the phone lists days and cannot drag')
+  // 2032-01's grid runs from 29 December to 1 February, a month no other test uses.
+  const name = unique('Gray Studio')
+  const org = await newOrg(request, name, { next_step: 'Over the edge', next_step_due: '2032-01-29' })
+  await page.goto('/calendar?month=2032-01')
+  const card = page.locator('[data-slot=calendar-row]').filter({ hasText: name })
+  await card.dragTo(page.locator('td[data-day="2032-02-01"]'))
+  await expect.poll(async () => (await (await request.get(`/api/orgs/${org.id}`)).json()).next_step_due).toBe('2032-02-01')
+  await page.reload()
+  await expect(page.locator('td[data-day="2032-02-01"] [data-slot=calendar-row]').filter({ hasText: name })).toHaveCount(1)
 })

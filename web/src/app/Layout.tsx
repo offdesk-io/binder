@@ -1,7 +1,5 @@
-import { RiAddLine, RiMoonLine, RiSunLine } from '@remixicon/react'
-import { AppHeader } from '@/components/ui/app-header'
-import { Button } from '@/components/ui/button'
-import { useTheme } from '@/components/theme-provider'
+import { AccountMenu, AppHeader } from '@tiagopedras/tenon/react'
+import { useTheme, type Theme } from '@/components/theme-provider'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { OrgForm } from '../components/OrgForm'
@@ -23,10 +21,16 @@ const NAV: { to: string; label: string; short?: string; end: boolean }[] = [
   { to: '/people', label: 'People', end: false },
 ]
 
+// The account menu's appearances. "System" is the OFFDESK pair following the OS; the last three are fallbacks.
+const APPEARANCES: { value: Theme; name: string }[][] = [
+  [{ value: 'system', name: 'System' }, { value: 'offdesk', name: 'OFFDESK light' }, { value: 'offdesk-dark', name: 'OFFDESK dark' }],
+  [{ value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }, { value: '1984', name: '1984' }],
+]
+
 /** On a phone the views are a tab bar at the foot of the screen; on a desktop they are the AppHeader's tabs. */
 function Nav() {
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 min-h-14 border-t bg-background pb-[env(safe-area-inset-bottom)]">
+    <nav data-slot="tab-bar" aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 min-h-14 border-t bg-background pb-[env(safe-area-inset-bottom)]">
       <ul className="m-0 grid list-none grid-cols-6 gap-0.5 px-1 py-1.5">
         {NAV.map((n) => (
           <li key={n.to}>
@@ -46,7 +50,7 @@ function Nav() {
 
 export function Layout() {
   const { me } = useSession()
-  const { setTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
   const phone = useIsPhone()
   // Inside the Offdesk shell, the shell shows the person and Sign out; the wordmark stays in Binder's own bar.
   const embedded = isEmbedded()
@@ -71,27 +75,12 @@ export function Layout() {
         )}
         search={<SearchBox />}
         // nginx answers /auth/logout and ends the Offdesk sign-in.
-        signOut={!embedded}
         actions={
-          <>
-            <Button size="sm" onClick={() => context.open()}>
-              <RiAddLine data-icon="inline-start" />
-              New
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Switch between light and dark"
-              onClick={() => setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark')}
-            >
-              <RiSunLine className="hidden dark:block" />
-              <RiMoonLine className="dark:hidden" />
-            </Button>
-            {!embedded && !phone && <span className="text-sm whitespace-nowrap text-muted-foreground">{me.name}</span>}
-          </>
+          <AccountMenu name={embedded ? undefined : me.name} signOut={embedded ? undefined : '/auth/logout'}
+            theme={theme} themes={APPEARANCES} onTheme={setTheme} />
         }
       />
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-24 p-4 pb-24 md:scroll-mt-16 md:pb-12 max-md:has-[[data-slot=page-bar]]:pb-40">
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-[calc(4rem+env(safe-area-inset-top,0px))] p-4 pb-24 md:pb-12 max-md:has-[[data-slot=page-bar]]:pb-40">
         <Outlet context={context} />
       </main>
       {phone && <Nav />}

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { RiSearchLine } from '@remixicon/react'
-import { Input } from '@/components/ui/input'
+import { HeaderSearch, type HeaderSearchHandle } from '@tiagopedras/tenon/react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 /** The global search. `/` anywhere outside a field focuses it; typing opens
- * /search?q=… after a short pause; Escape leaves it. */
+ * /search?q=… after a short pause; Escape leaves it. On a phone it is an icon
+ * until it is tapped, and Escape or its X clears it. */
 export function SearchBox() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -15,7 +15,7 @@ export function SearchBox() {
   // The address as it is when the pause ends, so a change made meanwhile (the drawer's ?org=) is not undone.
   const current = useRef(params)
   current.current = params
-  const input = useRef<HTMLInputElement>(null)
+  const input = useRef<HeaderSearchHandle>(null)
   // The last query this box put in the URL or took from it, so the URL and the
   // text can tell their own changes from the other side's.
   const lastQ = useRef(urlQ)
@@ -72,20 +72,6 @@ export function SearchBox() {
   }, [text, pathname])
 
   return (
-    <div className="relative min-w-0">
-      <RiSearchLine aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        ref={input}
-        className="pl-8"
-        type="search"
-        aria-label="Search"
-        placeholder="Search   /"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') input.current?.blur()
-        }}
-      />
-    </div>
+    <HeaderSearch ref={input} aria-label="Search" placeholder="Search   /" value={text} onChange={setText} />
   )
 }

@@ -3,7 +3,7 @@ import type { Org } from '../../api/types'
 import { OrgCard } from '../../components/OrgCard'
 import { stripeColour } from '../../lib/colour'
 import { label, moneyShort } from '../../lib/format'
-import { FOLDED_BY_DEFAULT, type Stage } from '../../lib/pipeline'
+import { FOLDED_BY_DEFAULT, landsAt, type Stage } from '../../lib/pipeline'
 
 interface Props {
   stages: Stage[]
@@ -43,13 +43,14 @@ export function PipelineColumns({ stages, noun, title, columnTitleAs = 'h2', loc
         colour: stripeColour(s.status),
         muted: FOLDED_BY_DEFAULT.has(s.status),
         footer: onAdd && s.status !== locked
-          ? <ColumnAdd aria-label={`Add to ${label(s.status)}`} onClick={() => onAdd(s.status)}>Add {adds}</ColumnAdd>
+          ? <ColumnAdd aria-label={`Add ${adds} to ${label(s.status)}`} onClick={() => onAdd(s.status)}>Add {adds}</ColumnAdd>
           : undefined,
         empty: s.status === locked ? 'No clients won yet' : `No ${noun}`,
       }))}
       items={orgs}
       getKey={(i) => String(i.org.id)}
       getColumn={(i) => i.status}
+      landsAt={(i, to) => landsAt(i.org, stages.find((s) => s.status === to)!)}
       canDrop={(_i, to, from) => from === to || from !== locked}
       onOpen={(i) => onOpen(i.org)}
       onMove={(m: BoardMove<(typeof orgs)[number]>) => {

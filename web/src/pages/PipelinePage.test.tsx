@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Layout } from '../app/Layout'
 import { AT, org } from '../test/fixtures'
 import { renderApp, stubFetch } from '../test/render'
@@ -29,9 +29,11 @@ const routes = {
   'GET /api/orgs/1/work': () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
 }
 
+// The board is the default, so most tests here, which are about the list, start with the list chosen.
+beforeEach(() => localStorage.setItem('binder.leads.view', 'list'))
 afterEach(() => localStorage.clear())
 
-/** The Pipeline inside the app shell, as the header's New needs. */
+/** The Pipeline inside the app shell, as Add new needs. */
 function inLayout(path = '/leads/list') {
   return renderApp(
     <Routes>
@@ -315,12 +317,12 @@ test('Add new saves a lead, opens it in the drawer and shows its row under Lead'
   expect(within(stage(/^Lead/)).getByRole('link', { name: 'Cobalt', hidden: true })).toBeInTheDocument()
 })
 
-test('New in the header shows the new lead under Lead, and closing the drawer focuses its row', async () => {
+test('Add new shows the new lead under Lead, and closing the drawer focuses its row', async () => {
   const user = userEvent.setup()
   stubFetch({ ...routes, ...cobaltRoutes })
   inLayout()
   await screen.findByRole('link', { name: 'Acme' })
-  await user.click(screen.getByRole('button', { name: 'New' }))
+  await user.click(screen.getByRole('button', { name: 'Add new' }))
   await user.type(screen.getByLabelText(/^Name/), 'Cobalt')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   const drawer = await screen.findByRole('dialog', { name: 'Cobalt' })
@@ -379,7 +381,7 @@ test('an empty Pipeline says there are no leads, whatever the owner filter does 
 const dt = () => ({ setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: '', dropEffect: '' })
 
 async function openColumns() {
-  localStorage.setItem('binder.pipeline.view', 'columns')
+  localStorage.setItem('binder.leads.view', 'board')
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
 }
@@ -395,21 +397,31 @@ function drag(card: string, to: string) {
   fireEvent.drop(bodyOf(to), { dataTransfer: dt() })
 }
 
-test('the toggle starts on List, switches to Board, and the choice is remembered', async () => {
+test('the toggle starts on Board, switches to List, and the choice is remembered', async () => {
+  localStorage.clear()
   const user = userEvent.setup()
   stubFetch(routes)
   const first = renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true')
-  expect(screen.getByRole('table', { name: 'Leads by stage' })).toBeInTheDocument()
-  await user.click(screen.getByRole('radio', { name: 'Board' }))
+  expect(screen.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
   expect(screen.queryByRole('table')).toBeNull()
-  expect(localStorage.getItem('binder.pipeline.view')).toBe('board')
+  await user.click(screen.getByRole('radio', { name: 'List' }))
+  expect(screen.getByRole('table', { name: 'Leads by stage' })).toBeInTheDocument()
+  expect(localStorage.getItem('binder.leads.view')).toBe('list')
   first.unmount()
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Acme' })
+  expect(screen.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('table', { name: 'Leads by stage' })).toBeInTheDocument()
+})
+
+test('a view kept by the version that opened on the list is left unread', async () => {
+  localStorage.clear()
+  localStorage.setItem('binder.pipeline.view', 'list')
+  stubFetch(routes)
+  renderApp(<PipelinePage />)
+  await screen.findByRole('link', { name: 'Acme' })
   expect(screen.getByRole('radio', { name: 'Board' })).toHaveAttribute('aria-checked', 'true')
-  expect(screen.queryByRole('table')).toBeNull()
 })
 
 test('the page works when storage is off', async () => {
@@ -460,6 +472,72 @@ test('dropping a card on another stage saves only the status and updated_at, and
   expect(within(columnOf('Lead')).queryByRole('link', { name: 'Acme' })).toBeNull()
   await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1))
   expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toEqual({ status: 'contacted', updated_at: AT })
+})
+
+/** What a column shows from the top, the ghost as '*'. In its own column it stands in for the card behind it. */
+const cardsIn = (stage: string) => [...bodyOf(stage).children]
+  .filter((el) => !el.previousElementSibling?.hasAttribute('data-own'))
+  .map((el) => (el.getAttribute('data-slot') === 'drop-ghost' ? '*' : el.querySelector('[data-org-open]')?.textContent))
+
+test('the ghost is where the card lands, whatever its due date, its name and the stage', async () => {
+  const cards = [
+    org({ id: 1, name: 'Acme', slug: 'acme', status: 'lead', next_step_due: '2026-11-20' }),
+    org({ id: 2, name: 'Mill', slug: 'mill', status: 'lead' }),
+    org({ id: 3, name: 'zinc', slug: 'zinc', status: 'lead' }),
+    org({ id: 4, name: 'Early', slug: 'early', status: 'contacted', next_step_due: '2026-11-10' }),
+    org({ id: 5, name: 'Late', slug: 'late', status: 'contacted', next_step_due: '2026-11-30' }),
+    org({ id: 6, name: 'Bolt', slug: 'bolt', status: 'contacted' }),
+    org({ id: 7, name: 'Nova', slug: 'nova', status: 'contacted' }),
+    // The same date and name as Acme: of two that tie, the one just moved is first.
+    org({ id: 8, name: 'Acme', slug: 'acme-2', status: 'parked', next_step_due: '2026-11-20' }),
+  ]
+  const before = org({ id: 9, name: 'Won before', slug: 'won-before', kind: 'client', status: 'active', won_at: '2026-11-01T09:00:00.000000+00:00' })
+  const saved = (o: (typeof cards)[number]) => (body: unknown) => {
+    const { status } = body as { status: string }
+    const at = '2026-12-27T09:00:00.000000+00:00'
+    return { ...o, updated_at: at, ...(status === 'won' ? { kind: 'client', status: 'active', won_at: at } : { status }) }
+  }
+  for (const [name, to, place] of [
+    ['Acme', 'Contacted', 1], ['Mill', 'Contacted', 3], ['zinc', 'Contacted', 4], ['Early', 'Lead', 0], ['Late', 'Lead', 1], ['Bolt', 'Lead', 1],
+    ['Acme', 'Parked', 0], ['Mill', 'In conversation', 0], ['Acme', 'Won', 0],
+  ] as const) {
+    const calls = stubFetch({
+      'GET /api/orgs?kind=lead': () => cards,
+      'GET /api/orgs?kind=client&won=true': () => [before],
+      ...Object.fromEntries(cards.map((o) => [`PATCH /api/orgs/${o.id}`, saved(o)])),
+    })
+    localStorage.setItem('binder.leads.view', 'board')
+    const page = renderApp(<PipelinePage />)
+    const el = (await screen.findAllByRole('link', { name }))[0].closest('[data-board-item]') as HTMLElement
+    const key = el.dataset.boardItem
+    fireEvent.dragStart(el, { dataTransfer: dt() })
+    fireEvent.dragOver(columnOf(to), { dataTransfer: dt() })
+    expect(cardsIn(to).indexOf('*'), `${name} over ${to}`).toBe(place)
+    fireEvent.drop(columnOf(to), { dataTransfer: dt() })
+    const at = () => [...bodyOf(to).children].findIndex((c) => c.getAttribute('data-board-item') === key)
+    expect(at(), `${name} dropped on ${to}`).toBe(place)
+    await waitFor(() => expect(calls.some((c) => c.key === `PATCH /api/orgs/${key}`)).toBe(true))
+    await new Promise((r) => setTimeout(r))
+    expect(at(), `${name} saved in ${to}`).toBe(place)
+    expect(document.querySelector('[data-slot=drop-ghost]')).toBeNull()
+    page.unmount()
+  }
+})
+
+test('over its own stage the ghost stands in the card\'s place, and a won card is refused elsewhere', async () => {
+  const won = org({ id: 9, name: 'Won before', slug: 'won-before', kind: 'client', status: 'active', won_at: AT })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=client&won=true': () => [won] })
+  await openColumns()
+  const item = (name: string) => screen.getByRole('link', { name }).closest('[data-board-item]') as HTMLElement
+  fireEvent.dragStart(item('Zinc'), { dataTransfer: dt() })
+  fireEvent.dragOver(columnOf('Lead'), { dataTransfer: dt() })
+  expect(cardsIn('Lead')).toEqual(['Acme', '*'])
+  fireEvent.dragEnd(item('Zinc'))
+  expect(cardsIn('Lead')).toEqual(['Acme', 'Zinc'])
+  fireEvent.dragStart(item('Won before'), { dataTransfer: dt() })
+  fireEvent.dragOver(columnOf('Lead'), { dataTransfer: dt() })
+  expect(columnOf('Lead')).toHaveAttribute('data-drop', 'deny')
+  expect(cardsIn('Lead')).toEqual(['Acme', 'Zinc'])
 })
 
 test('dropping a card on its own stage sends nothing', async () => {
@@ -578,11 +656,11 @@ test('a column\'s add button opens the form with that status and the page\'s kin
     ...cobaltRoutes,
     'POST /api/orgs': () => ({ ...cobalt, status: 'contacted' }),
   })
-  localStorage.setItem('binder.pipeline.view', 'columns')
+  localStorage.setItem('binder.leads.view', 'board')
   inLayout('/leads')
   await screen.findByRole('link', { name: 'Acme' })
-  expect(screen.queryByRole('button', { name: 'Add to Won' })).toBeNull()
-  await user.click(screen.getByRole('button', { name: 'Add to Contacted' }))
+  expect(screen.queryByRole('button', { name: 'Add organisation to Won' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Add organisation to Contacted' }))
   const dialog = await screen.findByRole('dialog')
   await user.type(within(dialog).getByLabelText(/^Name/), 'Cobalt')
   await user.click(within(dialog).getByRole('button', { name: 'Save' }))
@@ -611,7 +689,7 @@ test('the page shows Leads only, with List and Board as its view switch', async 
   await screen.findByRole('link', { name: 'Acme' })
   expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
   expect(screen.queryByRole('radio', { name: 'People' })).toBeNull()
-  expect(within(screen.getByRole('radiogroup', { name: 'View' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['List', 'Board'])
+  expect(within(screen.getByRole('radiogroup', { name: 'View' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Board', 'List'])
 })
 
 test('Leads always asks for the won clients, and shows them in a Won group at the end of the list', async () => {
@@ -715,3 +793,55 @@ test('a won client edited in the drawer keeps its place in the newest-won-first 
   const names = within(stage(/^Won/)).getAllByRole('link', { hidden: true }).map((l) => l.textContent)
   expect(names).toEqual(['Newer', 'Older'])
 })
+
+// The Add at the foot of a board's column
+
+async function openBoard() {
+  localStorage.setItem('binder.leads.view', 'board')
+  const calls = stubFetch(routes)
+  inLayout('/leads')
+  await screen.findByRole('link', { name: 'Acme' })
+  return calls
+}
+
+test('every column but Won has its Add, an empty one too, named from its visible text and never hidden until hover', async () => {
+  await openBoard()
+  const adds = Array.from(document.querySelectorAll<HTMLElement>('[data-slot=column-add]'))
+  const columns = document.querySelectorAll('[data-slot=board-column]')
+  expect(adds).toHaveLength(columns.length - 1)
+  expect(columnOf('Won').querySelector('[data-slot=column-add]')).toBeNull()
+  // Nobody has been sent a proposal.
+  expect(within(columnOf('Proposal sent')).queryByRole('link')).toBeNull()
+  expect(within(columnOf('Proposal sent')).getByRole('button', { name: 'Add organisation to Proposal sent' })).toBeInTheDocument()
+  for (const add of adds) {
+    expect(add.getAttribute('aria-label')!.startsWith(add.textContent!)).toBe(true)
+    expect(add.className).not.toMatch(/(^|[ :])(opacity-0|invisible|hidden)( |$)/)
+  }
+})
+
+test('a folded column has no Add', async () => {
+  const user = userEvent.setup()
+  await openBoard()
+  await user.click(screen.getByRole('button', { name: 'Collapse column Contacted' }))
+  expect(screen.queryByRole('button', { name: 'Add organisation to Contacted' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Expand column Contacted' }))
+  expect(screen.getByRole('button', { name: 'Add organisation to Contacted' })).toBeInTheDocument()
+})
+
+test.each([['a click', null], ['Enter', '{Enter}'], ['Space', ' ']])(
+  'the column Add opens the form on %s, and closing it unsaved puts focus back', async (_how, key) => {
+    const user = userEvent.setup()
+    const calls = await openBoard()
+    const add = screen.getByRole('button', { name: 'Add organisation to Contacted' })
+    if (key === null) await user.click(add)
+    else {
+      add.focus()
+      await user.keyboard(key)
+    }
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByLabelText(/^Name/)).toHaveFocus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(add).toHaveFocus())
+    expect(calls.filter((c) => c.key.startsWith('POST') || c.key.startsWith('PATCH'))).toEqual([])
+  })

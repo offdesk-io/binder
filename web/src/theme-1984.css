@@ -1,0 +1,32 @@
+/* The 1984 theme's rules for Binder's own parts. The variables, the font and the rules for shadcn's parts are Tenon's,
+ * which index.css imports and main.tsx loads first, so what is here wins a tie. Nothing here is layered, so it beats
+ * Tailwind's utilities. */
+.theme-1984 {
+    --line-1: #ffffff;
+    --stage-proposal_sent: #e2b480;
+    /* An alias declared on :root resolves there, so it is declared again. */
+    --stage-terms_sent: var(--stage-proposal_sent);
+}
+
+/* Surfaces: black on black, so each is held by a solid line in place of the see-through ring. `:where` keeps the rule
+ * lighter than Tenon's focus rule, whose box-shadow is the black gap round a focused card. */
+:where(.theme-1984) [data-slot="item-card"] {
+    box-shadow: 0 0 0 1px var(--edge);
+}
+.theme-1984 [data-slot="item-card"].cursor-pointer:hover { box-shadow: 0 0 0 1px var(--edge-strong); }
+.theme-1984 [data-slot="board-column-footer"] { border-color: var(--edge); }
+
+/* Fields: black, with a solid line. */
+.theme-1984 :is([data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button) {
+    background-color: #000000;
+    border-color: var(--edge);
+}
+.theme-1984 [data-slot="step-slider-pick"] select[aria-invalid="true"] { border-color: var(--destructive); }
+/* In focus the border turns white and the outline sits against it, with no gap. */
+.theme-1984 :is([data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button):focus-visible {
+    border-color: #ffffff;
+    outline-offset: 0;
+    box-shadow: none;
+}
+/* A stage row spans its scrolling list, which would cut an outside outline off. */
+.theme-1984 [data-org-stage]:focus-visible { outline-offset: -2px; box-shadow: none; }

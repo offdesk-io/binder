@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription } from '@tiagopedras/tenon/react'
 import { Rows } from '@/components/ui/rows'
 import type { Suggestion } from '../../api/types'
 import { SuggestedMessage } from '../../components/SuggestedMessage'

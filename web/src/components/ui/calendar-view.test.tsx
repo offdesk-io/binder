@@ -46,6 +46,17 @@ test('a month as a table, Monday first, with the days either side marked and tod
   expect(day('2031-04-15')).toHaveAttribute('aria-current', 'date')
 })
 
+test('the weekday heads are left-aligned on the day numbers\' inset, with no fill', () => {
+  render(<Harness />)
+  const heads = screen.getAllByRole('columnheader')
+  expect(heads).toHaveLength(7)
+  for (const th of heads) {
+    expect(th).toHaveClass('text-left', 'px-1.5', 'max-[600px]:px-0.5')
+    expect(th.className).not.toMatch(/(^| )bg-/)
+  }
+  expect(day('2031-04-10')).toHaveClass('p-1.5', 'max-[600px]:p-0.5')
+})
+
 test('a day lists its untimed items first, then by the clock', () => {
   render(<Harness />)
   expect(within(day('2031-04-10')).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Call Acme', 'Send', '09:00 Write', '12:30 Lunch'])
@@ -115,4 +126,41 @@ test('a promise holds the item on its new day, faded, and a rejection puts it ba
   await act(async () => { fail() })
   expect(within(day('2031-04-10')).getByText('Lunch', { exact: false })).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('b went back to Thursday 10 April 2031.')
+})
+
+test('with one month, a day outside it draws its items, takes a drop and passes one on by keyboard', async () => {
+  const user = userEvent.setup()
+  const onMove = vi.fn()
+  render(<Harness onMove={onMove} />)
+  // By pointer, onto the Monday of March that starts April's first week, and back.
+  const data = dt()
+  fireEvent.dragStart(item('Lunch'), { dataTransfer: data })
+  fireEvent.dragOver(day('2031-03-31'), { dataTransfer: data })
+  expect(day('2031-03-31')).toHaveAttribute('data-drop')
+  fireEvent.drop(day('2031-03-31'), { dataTransfer: data })
+  expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Lunch' }), '2031-03-31')
+  expect(within(day('2031-03-31')).getByText(/Lunch/)).toBeInTheDocument()
+  // By keyboard, from there across the month's edge and back over it.
+  item('Lunch').focus()
+  await user.keyboard(' {ArrowRight}{ArrowLeft} ')
+  expect(onMove).toHaveBeenCalledTimes(1)
+  item('Lunch').focus()
+  await user.keyboard(' {ArrowRight} ')
+  expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Lunch' }), '2031-04-01')
+  item('Lunch').focus()
+  await user.keyboard(' {ArrowLeft} ')
+  expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Lunch' }), '2031-03-31')
+})
+
+test('with several months, a day outside its month stays bare, so nothing shows twice', () => {
+  render(<CalendarView items={[{ id: 'a', title: 'Edge', date: '2031-04-01' }]} months={['2031-03', '2031-04']}
+    getKey={(i) => i.id} getDate={(i) => i.date} onMoveItem={() => {}} renderItem={(i) => <span>{i.title}</span>} />)
+  expect(screen.getAllByText('Edge')).toHaveLength(1)
+  const [inMarch, inApril] = [...document.querySelectorAll('td[data-day="2031-04-01"]')]
+  expect(inMarch).toHaveAttribute('data-outside')
+  expect(inMarch.textContent).toBe('1')
+  const data = dt()
+  fireEvent.dragStart(within(inApril as HTMLElement).getByText('Edge').closest('li')!, { dataTransfer: data })
+  fireEvent.dragOver(inMarch, { dataTransfer: data })
+  expect(inMarch).not.toHaveAttribute('data-drop')
 })

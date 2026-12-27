@@ -1,6 +1,4 @@
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, Checkbox, Input } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { useRef, useState } from 'react'
 import { Rows } from '@/components/ui/rows'

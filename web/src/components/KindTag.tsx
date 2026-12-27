@@ -1,4 +1,4 @@
-import { ToneBadge } from '@/components/ui/tone-badge'
+import { ToneBadge } from '@tiagopedras/tenon/react'
 import type { Kind } from '../api/types'
 import { KIND_LABEL, KIND_TONE } from '../lib/kinds'
 

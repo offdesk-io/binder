@@ -5,7 +5,7 @@ import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import { Loading } from '../components/Loading'
 import { pageToRestore } from '../lib/remembered'
-import { LEADS_VIEW, PARTNERS_KIND, PEOPLE_VIEW } from '../lib/views'
+import { LEADS_VIEW, PARTNERS_KIND, PEOPLE_VIEW, withoutOldList } from '../lib/views'
 import { Layout } from './Layout'
 import { CalendarPage } from '../pages/CalendarPage'
 import { HomePage } from '../pages/HomePage'
@@ -49,7 +49,10 @@ async function stillThere(path: string): Promise<boolean> {
  * unless the record it showed is gone. */
 function Home() {
   const { search, key } = useLocation()
-  const [target] = useState(() => (!search && key === 'default' ? pageToRestore() : undefined))
+  const [target] = useState(() => {
+    const last = !search && key === 'default' ? pageToRestore() : undefined
+    return last && withoutOldList(last)
+  })
   const [go, setGo] = useState<boolean>()
   useEffect(() => {
     if (!target) return

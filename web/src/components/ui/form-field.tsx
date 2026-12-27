@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { RiArrowDownSLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
-import { Input } from '@/components/ui/input'
+import { Input } from '@tiagopedras/tenon/react'
 import { Textarea } from '@/components/ui/textarea'
 
 /* A labelled control in the theme's Field look: a label, the control, and a

@@ -206,8 +206,8 @@
         justify-content: flex-end;
         gap: 8px;
     }
-    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] > div:has(> input) { flex: 1 1 0; min-width: 8rem; }
-    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] > [data-page-add] { margin-left: 0; }
+    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] > [data-slot="search-field"] { flex: 1 1 0; min-width: 8rem; }
+    .theme-offdesk [data-slot="calendar-page"] [data-slot="filterbar-end"] > [data-slot="filterbar-action"] { margin-left: 0; }
 }
 
 /* Previous, Today and next are one control, drawn as the view switch beside it is. Nothing in it is ever chosen. */

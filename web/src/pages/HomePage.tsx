@@ -6,7 +6,7 @@ import { Rows } from '@/components/ui/rows'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { cn } from '@/lib/utils'
-import { SegmentedControl, Stat } from '@tiagopedras/tenon/react'
+import { FilterBar, SegmentedControl, Stat } from '@tiagopedras/tenon/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
@@ -127,11 +127,7 @@ export function HomePage() {
   const span = shown === 'all' ? 'All time' : REPORT_WINDOWS.find((w) => w.id === shown)!.label
   return (
     <div className="flex flex-col gap-3">
-      <div data-slot="filterbar" className="flex flex-wrap items-center gap-2">
-        <div data-slot="filterbar-start" className="flex flex-wrap items-center gap-2 max-md:w-full">
-          <SegmentedControl aria-label="Period" options={PERIODS} value={period} onChange={choosePeriod} />
-        </div>
-      </div>
+      <FilterBar start={<SegmentedControl aria-label="Period" options={PERIODS} value={period} onChange={choosePeriod} />} />
       <div data-sheet="" data-sheet-stack="" className="flex flex-col gap-4">
         <h1 className="sr-only">Home</h1>
         {orgs.error && <Alert variant="destructive"><AlertDescription>{orgs.error.message}</AlertDescription></Alert>}

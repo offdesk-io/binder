@@ -50,7 +50,7 @@ function Trend({ title, by, buckets, series, under }: TrendProps) {
           maxLabels={phone ? 6 : 5}
           renderTip={(hits) => hits.map((h) => (
             <div key={h.series.name} className="flex items-center gap-1.5">
-              <span className="size-2 flex-none rounded-full" style={{ backgroundColor: h.series.colour }} />
+              <span className="size-2 flex-none rounded-full" style={{ backgroundColor: h.series.color }} />
               {text(h)}
             </div>
           ))}
@@ -86,9 +86,9 @@ export function Trends({ trends }: Props) {
           <Trend
             title="Messages and touch points" by={d.by} buckets={d.buckets} under={d.interactions.total}
             series={[
-              { name: 'Total', colour: line(1), values: d.interactions.total },
+              { name: 'Total', color: line(1), values: d.interactions.total },
               ...meta.interaction_types.map((t, i): TrendSeries => ({
-                name: label(t), colour: line(TYPE_COLOURS[i % TYPE_COLOURS.length]), values: d.interactions[t] ?? d.buckets.map(() => 0),
+                name: label(t), color: line(TYPE_COLOURS[i % TYPE_COLOURS.length]), values: d.interactions[t] ?? d.buckets.map(() => 0),
               })),
             ]}
           />
@@ -96,15 +96,15 @@ export function Trends({ trends }: Props) {
             title="Referrers and partners" by={d.by} buckets={d.buckets}
             under={d.buckets.map((_, i) => d.introducers.referrer[i] + d.introducers.partner[i])}
             series={[
-              { name: 'Referrers forward', colour: line(1), values: d.introducers.referrer },
-              { name: 'Partners forward', colour: line(2), values: d.introducers.partner },
+              { name: 'Referrers forward', color: line(1), values: d.introducers.referrer },
+              { name: 'Partners forward', color: line(2), values: d.introducers.partner },
             ]}
           />
           <Trend
             title="Leads into clients" by={d.by} buckets={d.buckets} under={d.leads.forward}
             series={[
-              { name: 'Won', colour: line(1), values: d.leads.won },
-              { name: 'Any step forward', colour: line(2), values: d.leads.forward },
+              { name: 'Won', color: line(1), values: d.leads.won },
+              { name: 'Any step forward', color: line(2), values: d.leads.forward },
             ]}
           />
         </div>

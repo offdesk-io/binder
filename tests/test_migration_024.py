@@ -46,5 +46,7 @@ def test_a_v23_database_keeps_every_row_with_no_channel(tmp_path, monkeypatch):
         after = _rows(conn, t)
         if t in ("steps", "interactions"):
             assert [r.pop("channel") for r in after] == [None] * len(before[t])
+        if t == "organisations":
+            assert [r.pop("board_position") for r in after] == [1]  # 025 adds it
         assert after == before[t]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []

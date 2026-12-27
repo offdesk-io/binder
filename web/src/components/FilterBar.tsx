@@ -1,6 +1,6 @@
 import { Dropdown, type DropdownOption } from '@/components/ui/dropdown'
 import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 import { RiAddLine, RiSearchLine } from '@remixicon/react'
 import type { ReactNode } from 'react'
 import type { OwnerValue } from '../lib/ownerFilter'

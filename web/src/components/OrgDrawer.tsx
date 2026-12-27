@@ -1,5 +1,5 @@
 import { SheetPanel } from '@/components/ui/sheet-panel'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { api } from '../api/endpoints'
 import type { Org } from '../api/types'

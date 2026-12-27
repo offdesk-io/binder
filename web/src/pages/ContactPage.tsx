@@ -1,6 +1,6 @@
 import { ToggleChip } from '@/components/ui/toggle-chip'
 import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@tiagopedras/tenon/react'
 import { ToneBadge } from '@/components/ui/tone-badge'
 import { Facts } from '@/components/ui/facts'
 import { Rows } from '@/components/ui/rows'

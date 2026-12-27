@@ -3,7 +3,7 @@ import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/comp
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Dropdown } from '@/components/ui/dropdown'
 import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'

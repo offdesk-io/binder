@@ -1,5 +1,5 @@
 import { FormField } from '@/components/ui/form-field'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 import { useState } from 'react'
 import { api } from '../api/endpoints'
 import { useApi } from '../lib/useApi'

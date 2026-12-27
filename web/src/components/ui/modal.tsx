@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { RiCloseLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
 /* Binder's form box, on the shadcn Dialog: a head with the title and a close

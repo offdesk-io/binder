@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { RiCloseLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 import { lastTabbable } from '@/components/ui/modal'
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { clampWidth, endResize, gripHandlers, storedWidth } from '@/components/ui/sheet-resize'

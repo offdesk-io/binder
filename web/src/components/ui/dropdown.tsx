@@ -2,14 +2,9 @@ import * as React from 'react'
 import { RiArrowDownSLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup,
+  DropdownMenuRadioItem, DropdownMenuTrigger,
+} from '@tiagopedras/tenon/react'
 
 /* A pick from a list, on the Dropdown Menu: a button showing the current
  * choice with a chevron that turns when open, and a menu of radio items under

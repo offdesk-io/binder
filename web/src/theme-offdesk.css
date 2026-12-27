@@ -88,10 +88,6 @@
     letter-spacing: 0.1em;
 }
 
-/* The header's current view is in the text colour and marked in orange. */
-.theme-offdesk [data-slot="app-header"] nav a[aria-current="page"] { color: var(--foreground); }
-.theme-offdesk [data-slot="app-header"] nav a::after { bottom: -4px; background-color: var(--orange); }
-
 /* The board: no column boxes. A rule on each column along the top, a hairline below the set and one between columns. The
  * side padding keeps a card's edge and focus outline from being cut by the sideways scroll. */
 .theme-offdesk [data-slot="board"] {
@@ -156,7 +152,7 @@
 
 /* Focus is Tenon's 2px orange outline. Flush against a neighbour or a clipping edge, it is drawn inside. */
 .theme-offdesk :is([data-org-stage], [data-slot="segmented-control"] > button, [data-slot="column-add"],
-  nav a):focus-visible {
+  [data-slot="tab-bar"] a):focus-visible {
     outline-offset: -2px;
 }
 /* Fields: the outline sits against the line. */

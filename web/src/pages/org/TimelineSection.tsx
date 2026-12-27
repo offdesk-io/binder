@@ -1,5 +1,5 @@
 import { RiAddLine } from '@remixicon/react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 import { ToneBadge } from '@/components/ui/tone-badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'

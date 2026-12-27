@@ -1,5 +1,4 @@
-import { AccountMenu } from '@/components/AccountMenu'
-import { AppHeader } from '@/components/ui/app-header'
+import { AccountMenu, AppHeader } from '@tiagopedras/tenon/react'
 import { useTheme, type Theme } from '@/components/theme-provider'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -31,7 +30,7 @@ const APPEARANCES: { value: Theme; name: string }[][] = [
 /** On a phone the views are a tab bar at the foot of the screen; on a desktop they are the AppHeader's tabs. */
 function Nav() {
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 min-h-14 border-t bg-background pb-[env(safe-area-inset-bottom)]">
+    <nav data-slot="tab-bar" aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 min-h-14 border-t bg-background pb-[env(safe-area-inset-bottom)]">
       <ul className="m-0 grid list-none grid-cols-6 gap-0.5 px-1 py-1.5">
         {NAV.map((n) => (
           <li key={n.to}>
@@ -75,8 +74,9 @@ export function Layout() {
           <NavLink to={tab.to} end={tab.end} className={className}>{children}</NavLink>
         )}
         search={<SearchBox />}
+        // nginx answers /auth/logout and ends the Offdesk sign-in.
         actions={
-          <AccountMenu name={embedded ? undefined : me.name} signOut={!embedded}
+          <AccountMenu name={embedded ? undefined : me.name} signOut={embedded ? undefined : '/auth/logout'}
             theme={theme} themes={APPEARANCES} onTheme={setTheme} />
         }
       />

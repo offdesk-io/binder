@@ -2,7 +2,7 @@ import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/comp
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
 import { ToggleChip } from '@/components/ui/toggle-chip'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { ApiError } from '../api/client'

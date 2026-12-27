@@ -1,5 +1,5 @@
 import { Spinner } from '@/components/ui/spinner'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 import { FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
 import { Alert, AlertTitle, AlertDescription, AlertActions } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'

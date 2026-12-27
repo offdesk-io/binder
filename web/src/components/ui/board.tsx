@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { RiAddLine, RiArrowLeftDoubleLine, RiArrowRightDoubleLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { Button } from '@tiagopedras/tenon/react'
 
 /* A board of columns, each a stack of cards, that cards are dragged between.
  * It looks like the approved kanban (see the notice above BoardColumn): a column with its

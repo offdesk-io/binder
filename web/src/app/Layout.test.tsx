@@ -95,6 +95,25 @@ test('the box shows the query when the page opens on search', () => {
   expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('bolt')
 })
 
+test('on a phone the search is an icon that opens, and its X clears it and closes it', async () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }))
+  const user = userEvent.setup()
+  app('/leads')
+  const box = screen.getByRole('searchbox', { name: 'Search' })
+  const icon = screen.getByRole('button', { name: 'Search' })
+  expect(icon).toHaveAttribute('aria-expanded', 'false')
+  await user.click(icon)
+  expect(box).toHaveFocus()
+  await user.keyboard('acme')
+  expect(await screen.findByText('at /search?q=acme')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Close search' }))
+  expect(icon).toHaveFocus()
+  expect(icon).toHaveAttribute('aria-expanded', 'false')
+  expect(box).toHaveValue('')
+  expect(await screen.findByText('at /search')).toBeInTheDocument()
+  vi.unstubAllGlobals()
+})
+
 test('a pending search is dropped when the page changes first', async () => {
   const user = userEvent.setup()
   app()

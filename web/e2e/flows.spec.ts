@@ -9,8 +9,10 @@ test('search finds an organisation and opens it', async ({ page, request }) => {
   const org = await newOrg(request, name)
   await page.goto('/')
   // The box must be on the page before `/` can reach it; Home links the new organisation too.
-  await expect(page.getByRole('searchbox', { name: 'Search' })).toBeVisible()
+  // On a phone it is behind its icon, and `/` opens that.
+  await expect(page.locator('[data-slot=app-header-search]')).toBeVisible()
   await page.keyboard.press('/')
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toBeFocused()
   await page.keyboard.type(name.split(' ').pop()!)
   await expect(page).toHaveURL(/\/search\?q=/)
   await page.getByRole('link', { name }).click()

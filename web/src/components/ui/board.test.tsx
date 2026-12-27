@@ -1,8 +1,9 @@
-import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Board, ColumnAdd, type BoardMove } from '@/components/ui/board'
+import { layOut, send, TOP } from '@/test/board'
 
 afterEach(() => { vi.restoreAllMocks() })
 
@@ -262,25 +263,8 @@ function ByHand({ order = 'hand', sorted, onMove, wait }: { order?: 'hand' | 'so
   )
 }
 
-/** jsdom lays nothing out, so each card and ghost is 40px high with 10 between, in a body from 100 to 500. */
-const TOP = 100
-function layOut() {
-  const box = (top: number, height: number) => ({ x: 0, y: top, left: 0, right: 300, width: 300, top, height, bottom: top + height, toJSON() {} })
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    if (this.matches('[data-slot=board-column-body]')) return box(TOP, 400)
-    if (!this.matches('[data-slot=board-item], [data-slot=drop-ghost]')) return box(0, 700)
-    // The dragged card is hidden behind a ghost in its own place.
-    const drawn = [...this.parentElement!.children].filter((el) => !el.previousElementSibling?.hasAttribute('data-own'))
-    return box(TOP + drawn.indexOf(this) * 50, 40)
-  })
-}
 const names = (col: string) => [...body(col).children].filter((el) => !el.previousElementSibling?.hasAttribute('data-own'))
   .map((el) => (el.getAttribute('data-slot') === 'drop-ghost' ? '*' : el.textContent)).join('')
-const send = (what: 'dragOver' | 'drop', on: Element, y: number) => {
-  const e = createEvent[what](on, { dataTransfer: dt() })
-  Object.defineProperty(e, 'clientY', { value: y })
-  fireEvent(on, e)
-}
 /** On the lower half of a card, so under it. */
 const under = (col: string, n: number) => [body(col).children[n]!, TOP + n * 50 + 35] as const
 

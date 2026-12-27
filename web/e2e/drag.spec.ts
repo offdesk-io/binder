@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { newOrg, unique } from './helpers'
 
-// Dragging with the pointer on the Leads board. A phone has no pointer drag.
+// Dragging with the pointer on the Leads and the Partners & referrers boards. A phone has no pointer drag.
 test.beforeEach(({}, info) => { test.skip(info.project.name === 'phone', 'the phone cannot drag') })
 
 const column = (page: Page, stage: string) => page.locator(`[data-board-column="${stage}"]`)
@@ -21,20 +21,29 @@ async function lift(page: Page, name: string) {
   return box
 }
 
+/** Carries the lifted card over the upper or the lower half of another. The ghost pushes that one down as it comes in, so
+ * its place is looked up again. */
+async function over(page: Page, name: string, half: 'upper' | 'lower') {
+  for (let i = 0; i < 3; i++) {
+    const box = (await card(page, name).boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * (half === 'upper' ? 0.2 : 0.8), { steps: 5 })
+    await expect(ghost(page)).toHaveCount(1)
+  }
+}
+
 test('a card dragged to another stage lands where the ghost was, and stays there', async ({ page, request }) => {
   const word = unique('Ghost').split(' ')[1]
   const name = `Mid ${word}`
   const org = await newOrg(request, name)
+  // The last one made is on top.
   await newOrg(request, `Aaa ${word}`, { status: 'contacted' })
-  await newOrg(request, `Zzz ${word}`, { status: 'contacted' })
-  await newOrg(request, `Yyy ${word}`, { status: 'contacted', next_step: 'Call', next_step_due: '2032-01-05' })
+  await newOrg(request, `Zzz ${word}`, { status: 'contacted', next_step: 'Call', next_step_due: '2032-01-05' })
+  await newOrg(request, `Yyy ${word}`, { status: 'contacted' })
   await page.goto(`/leads?q=${word}`)
   const box = await lift(page, name)
-  const over = (await column(page, 'contacted').boundingBox())!
-  await page.mouse.move(over.x + 100, over.y + 120, { steps: 8 })
-  await expect(ghost(page)).toHaveCount(1)
+  await over(page, `Zzz ${word}`, 'lower')
   expect(Math.abs((await ghost(page).boundingBox())!.height - box.height)).toBeLessThan(1)
-  // After the one with a date and the A, before the Z.
+  // Under the second card, over whose lower half it is held.
   expect(await place(page, 'contacted', '[data-slot=drop-ghost]')).toBe(2)
   await page.mouse.up()
   const item = `[data-board-item="${org.id}"]`
@@ -76,8 +85,8 @@ test('quick moves with their saves still on the way each stay in their own stage
   const stages = ['contacted', 'in_conversation', 'proposal_sent', 'contacted']
   const orgs: Awaited<ReturnType<typeof newOrg>>[] = []
   for (const n of ['One', 'Two', 'Three', 'Four']) orgs.push(await newOrg(request, `${n} ${word}`))
-  await page.route('**/api/orgs/*', async (route) => {
-    if (route.request().method() === 'PATCH') await new Promise((r) => setTimeout(r, 700))
+  await page.route('**/api/orgs/*/move', async (route) => {
+    await new Promise((r) => setTimeout(r, 500))
     await route.continue()
   })
   await page.goto(`/leads?q=${word}`)
@@ -102,3 +111,43 @@ test('quick moves with their saves still on the way each stay in their own stage
   await page.reload()
   await shown()
 })
+
+for (const [board, kind, first, next] of [
+  ['/leads', 'lead', 'lead', 'contacted'],
+  ['/partners/partners', 'partner', 'identified', 'in_talks'],
+  ['/partners/referrers', 'referrer', 'identified', 'in_talks'],
+] as const) {
+  test(`${board}: a card stays where it was put, in its own stage and between two cards of another, after a reload`, async ({ page, request }) => {
+    const word = unique('Order').split(' ')[1]
+    for (const n of ['Cee', 'Bee', 'Ay']) await newOrg(request, `${n} ${word}`, { kind, status: first })
+    for (const n of ['Why', 'Ex']) await newOrg(request, `${n} ${word}`, { kind, status: next })
+    const names = (stage: string) => column(page, stage).locator('[data-board-item] [data-org-open]').allTextContents()
+      .then((all) => all.filter((t) => t.includes(word!)).map((t) => t.split(' ')[0]))
+    const drop = async (name: string, on: string, half: 'upper' | 'lower') => {
+      const saved = page.waitForResponse((r) => r.url().endsWith('/move'))
+      await lift(page, `${name} ${word}`)
+      await over(page, `${on} ${word}`, half)
+      await page.mouse.up()
+      expect((await saved).ok()).toBeTruthy()
+    }
+    await page.goto(`${board}?q=${word}`)
+    await expect(card(page, `Ay ${word}`)).toBeVisible()
+    expect([await names(first), await names(next)]).toEqual([['Ay', 'Bee', 'Cee'], ['Ex', 'Why']])
+
+    await drop('Ay', 'Cee', 'lower')
+    expect(await names(first)).toEqual(['Bee', 'Cee', 'Ay'])
+    await drop('Ay', 'Cee', 'upper')
+    expect(await names(first)).toEqual(['Bee', 'Ay', 'Cee'])
+    await drop('Cee', 'Why', 'upper')
+    const after = [['Bee', 'Ay'], ['Ex', 'Cee', 'Why']]
+    expect([await names(first), await names(next)]).toEqual(after)
+
+    await page.reload()
+    await expect(card(page, `Ay ${word}`)).toBeVisible()
+    expect([await names(first), await names(next)]).toEqual(after)
+    // And with no filter, among every other card.
+    await page.goto(board)
+    await expect(card(page, `Ay ${word}`)).toBeVisible()
+    expect([await names(first), await names(next)]).toEqual(after)
+  })
+}

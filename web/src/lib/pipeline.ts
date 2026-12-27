@@ -1,5 +1,5 @@
-import { api } from '../api/endpoints'
 import type { Org } from '../api/types'
+import type { View } from './views'
 
 export interface Stage {
   status: string
@@ -12,14 +12,16 @@ export interface Stage {
 function byDueThenName(a: Org, b: Org): number {
   if (a.next_step_due && b.next_step_due && a.next_step_due !== b.next_step_due) return a.next_step_due < b.next_step_due ? -1 : 1
   if (!!a.next_step_due !== !!b.next_step_due) return a.next_step_due ? -1 : 1
-  return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+  return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || (a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0)
 }
 
-/** Open leads by stage, in the given order; each stage's rows by next-step due date (overdue first), then undated by
- * name. An organisation whose status is not in the list is left out. */
-export function stages(orgs: Org[], statuses: string[]): Stage[] {
+/** Open leads by stage, in the given order. In the List each stage's rows run by next-step due date (overdue first), then
+ * undated by name, then last changed. On the Board they keep the order they come in, which is the one people gave them.
+ * An organisation whose status is not in the list is left out. */
+export function stages(orgs: Org[], statuses: string[], view: View): Stage[] {
   return statuses.map((status) => {
-    const mine = orgs.filter((o) => o.status === status).sort(byDueThenName)
+    const mine = orgs.filter((o) => o.status === status)
+    if (view === 'list') mine.sort(byDueThenName)
     return { status, orgs: mine, total: mine.reduce((sum, o) => sum + (o.value_estimate ?? 0), 0) }
   })
 }
@@ -33,58 +35,52 @@ export function wonStage(clients: Org[]): Stage {
   return { status: 'won', orgs: clients, total: clients.reduce((sum, o) => sum + (o.value_estimate ?? 0), 0) }
 }
 
-/** Where an organisation will sit in a stage it is moved to, counting the others there from 0. The newest win is first in
- * Won. Anywhere else its due date and name place it, and of two that tie the one just moved is first, as `place` puts it. */
-export function landsAt(org: Org, stage: Stage): number {
-  if (stage.status === 'won') return 0
-  const [after] = stages([{ ...org, status: stage.status }, ...stage.orgs.filter((o) => o.id !== org.id)], [stage.status])
-  return after.orgs.findIndex((o) => o.id === org.id)
+const sameStage = (a: Org, b: Org) => a.kind === b.kind && a.status === b.status
+
+/** A saved record replaces its old copy: in the same place, or on top when it is new to its stage, as the server has it. */
+export function putOrg(list: Org[] | undefined, org: Org): Org[] {
+  const all = list ?? []
+  if (all.some((o) => o.id === org.id && sameStage(o, org))) return all.map((o) => (o.id === org.id ? org : o))
+  return [org, ...all.filter((o) => o.id !== org.id)]
 }
 
-/** Take back a move to Won that failed to save: the lead comes back as it was, if the list still holds the copy that
- * was shown as won. */
-export function undoWon(list: Org[] | undefined, was: Org, shown: Org): Org[] {
-  const rest = list ?? []
-  const now = rest.find((o) => o.id === was.id)
-  if (!now || now.kind !== 'client' || now.won_at !== shown.won_at) return rest
-  return rest.map((o) => (o.id === was.id ? was : o))
+/** The cards one was put down between, by id: the one just under it, and the one just above. */
+export interface Spot { before: number | null; after: number | null }
+
+/** Puts a card already in the list just above `before`, or just under `after` when that one is not in its stage. With
+ * neither there it stays. The server does the same (repo/orgs.py, _put_beside). */
+export function putBeside(list: Org[], id: number, { before, after }: Spot): Org[] {
+  const org = list.find((o) => o.id === id)
+  if (!org) return list
+  const rest = list.filter((o) => o.id !== id)
+  const at = (other: number | null) => rest.findIndex((o) => o.id === other && sameStage(o, org))
+  const [above, under] = [at(before), at(after)]
+  if (above < 0 && under < 0) return list
+  const index = above >= 0 ? above : under + 1
+  return [...rest.slice(0, index), org, ...rest.slice(index)]
 }
 
-/** Take back a move that failed to save: the copy now in the list keeps whatever else changed meanwhile (a drawer
- * save, say), and only the status goes back, and only if nobody has moved it since. A record no longer in the list
- * stays out. */
-export function undoMove(list: Org[] | undefined, was: Org, movedTo: string): Org[] {
-  const rest = list ?? []
-  const now = rest.find((o) => o.id === was.id)
-  if (!now || now.status !== movedTo) return rest
-  return rest.map((o) => (o.id === was.id ? { ...now, status: was.status } : o))
+/** The ids of the cards under one in its stage, from the nearest. */
+export function cardsUnder(list: Org[], org: Org): number[] {
+  const stage = list.filter((o) => sameStage(o, org)).map((o) => o.id)
+  return stage.slice(stage.indexOf(org.id) + 1)
 }
 
-/** A card's move to another stage, and the record as it is shown there. */
-export interface Move { status: string; shown: Org }
+/** Puts a card back above the first of those that were under it and still are in its stage, or last with none left. */
+export function putBack(list: Org[], id: number, under: number[]): Org[] {
+  const org = list.find((o) => o.id === id)
+  if (!org) return list
+  const before = under.find((u) => list.some((o) => o.id === u && sameStage(o, org)))
+  return before === undefined ? [...list.filter((o) => o.id !== id), org] : putBeside(list, id, { before, after: null })
+}
 
-/** The last move of each card whose save is on its way, by its id. */
-export type Moves = Map<number, Move>
-
-/** Saves a card's move with only the status, then the last one it made meanwhile, on top of the copy the server gave
- * back. A move made while another is being saved answers nothing, since the first call saves it. On a failure, `was` is
- * the record as last saved and `move` the one on screen. */
-export async function saveMoves(moves: Moves, org: Org, move: Move): Promise<{ saved: Org } | { error: unknown; was: Org; move: Move } | undefined> {
-  const first = !moves.has(org.id)
-  moves.set(org.id, move)
-  if (!first) return
-  let was = org
-  try {
-    for (;;) {
-      const now = moves.get(org.id)!
-      const saved = await api.patchOrg(org.id, { updated_at: was.updated_at, status: now.status })
-      const last = moves.get(org.id)!
-      if (last === now || last.status === saved.status) return { saved }
-      was = saved
-    }
-  } catch (error) {
-    return { error, was, move: moves.get(org.id)! }
-  } finally {
-    moves.delete(org.id)
-  }
+/** Take back a move that failed to save, if the list still holds the copy that was shown. That copy keeps whatever else
+ * changed meanwhile (a drawer save, say): only the stage and the place go back. A lead shown as won comes back as it was. A
+ * record someone moved since, or no longer in the list, is left alone. */
+export function undoMove(list: Org[] | undefined, was: Org, shown: Org, under: number[]): Org[] {
+  const all = list ?? []
+  const now = all.find((o) => o.id === was.id)
+  if (!now || !sameStage(now, shown) || now.won_at !== shown.won_at) return all
+  const back = sameStage({ ...now, status: was.status }, was) ? { ...now, status: was.status } : was
+  return putBack(all.map((o) => (o.id === was.id ? back : o)), was.id, under)
 }

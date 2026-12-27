@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Layout } from '../app/Layout'
 import { AT, org } from '../test/fixtures'
+import { layOut, send } from '../test/board'
 import { renderApp, stubFetch } from '../test/render'
 import { PipelinePage } from './PipelinePage'
 
@@ -20,7 +21,7 @@ const z = org({ id: 4, name: 'Zinc', slug: 'zinc', status: 'lead', value_estimat
 const gone = org({ id: 5, name: 'Gone', slug: 'gone', status: 'lost' })
 
 const routes = {
-  'GET /api/orgs?kind=lead': () => [a, b, z, gone],
+  'GET /api/orgs?kind=lead&sort=board': () => [a, b, z, gone],
   'GET /api/orgs?kind=client&won=true': () => [],
   'GET /api/orgs/by-slug/acme': () => a,
   'GET /api/orgs/1/contacts': () => [],
@@ -31,7 +32,7 @@ const routes = {
 
 // The board is the default, so most tests here, which are about the list, start with the list chosen.
 beforeEach(() => localStorage.setItem('binder.leads.view', 'list'))
-afterEach(() => localStorage.clear())
+afterEach(() => { localStorage.clear(); vi.restoreAllMocks() })
 
 /** The Pipeline inside the app shell, as Add new needs. */
 function inLayout(path = '/leads/list') {
@@ -105,7 +106,7 @@ test('a heading folds and unfolds its stage, and the choice is remembered', asyn
 
 test('a remembered open overrides a stage that starts folded', async () => {
   localStorage.setItem('binder.pipeline.fold.parked', 'open')
-  stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [org({ id: 6, name: 'Paused Co', slug: 'paused', status: 'parked' })] })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=lead&sort=board': () => [org({ id: 6, name: 'Paused Co', slug: 'paused', status: 'parked' })] })
   renderApp(<PipelinePage />)
   expect(await screen.findByRole('link', { name: 'Paused Co' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^Parked/ })).toHaveAttribute('aria-expanded', 'true')
@@ -144,7 +145,7 @@ test('rows within a stage run by due date, overdue first, then undated by name',
     org({ id: 14, name: 'Alpha', slug: 'alpha' }),
     org({ id: 15, name: 'Earlier name', slug: 'earlier-name', next_step_due: '2099-01-01' }),
   ]
-  stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => rows })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=lead&sort=board': () => rows })
   renderApp(<PipelinePage />)
   await screen.findByRole('link', { name: 'Alpha' })
   const names = within(stage(/^Lead/)).getAllByRole('link').map((l) => l.textContent)
@@ -157,7 +158,7 @@ test('a row shows sector, the summary\'s first line, value, owner and last conta
     id: 1, name: 'Acme', slug: 'acme', sector: 'retail_ecommerce', summary: 'Sells kilns\n\nMet at a fair', next_step: 'Send the proposal', next_step_due: '2099-01-01',
     value_estimate: 12000, owner_email: 'rui@example.com', last_contact: null,
   })
-  stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [full] })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=lead&sort=board': () => [full] })
   renderApp(<PipelinePage />)
   const row = (await screen.findByRole('link', { name: 'Acme' })).closest('tr')!
   const cells = within(row).getAllByRole('cell').map(textBesideAvatar)
@@ -239,7 +240,7 @@ test('a client opened by its link and edited in the drawer shows no notice', asy
   const calls = stubFetch({
     ...routes,
     // A client is not on the Pipeline.
-    'GET /api/orgs?kind=lead': () => [b],
+    'GET /api/orgs?kind=lead&sort=board': () => [b],
     'GET /api/orgs/by-slug/acme': () => client,
     'PATCH /api/orgs/1': () => org({ ...client, location: 'Leeds', updated_at: '2026-11-11T12:00:00.000000+00:00' }),
   })
@@ -256,7 +257,7 @@ test('a client opened by its link and edited in the drawer shows no notice', asy
 test('on a phone, rows are two-line items under the same stages, with no stage switcher', async () => {
   phone()
   const full = org({ ...a, sector: 'Retail', summary: 'Sells kilns', next_step: 'Send the proposal', owner_email: 'rui@example.com' })
-  stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [full, b] })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=lead&sort=board': () => [full, b] })
   renderApp(<PipelinePage />)
   const row = (await screen.findByRole('link', { name: 'Acme' })).closest('tr')!
   const cells = within(row).getAllByRole('cell')
@@ -282,7 +283,7 @@ test('on a phone, a row also opens in the drawer', async () => {
 test('the owner dropdown narrows the rows', async () => {
   const user = userEvent.setup()
   const c = org({ id: 3, name: 'Cobalt', slug: 'cobalt', status: 'lead', owner_email: 'rui@example.com' })
-  stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [a, b, c] })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=lead&sort=board': () => [a, b, c] })
   renderApp(<PipelinePage />)
   await user.click(await screen.findByRole('button', { name: 'Handled by' }))
   await user.click(screen.getByRole('menuitemradio', { name: 'Me' }))
@@ -371,7 +372,7 @@ test('the fold buttons stay enabled while filtering, say so, and do nothing', as
 })
 
 test('an empty Pipeline says there are no leads, whatever the owner filter does not hide', async () => {
-  stubFetch({ ...routes, 'GET /api/orgs?kind=lead': () => [] })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=lead&sort=board': () => [] })
   renderApp(<PipelinePage />)
   expect(await screen.findByText('No leads yet.')).toBeInTheDocument()
 })
@@ -464,14 +465,14 @@ test('the filters and the drawer work in Columns', async () => {
   expect(await screen.findByRole('dialog', { name: 'Bolt' })).toBeInTheDocument()
 })
 
-test('dropping a card on another stage saves only the status and updated_at, and moves the card', async () => {
-  const calls = stubFetch({ ...routes, 'PATCH /api/orgs/1': () => ({ ...a, status: 'contacted', updated_at: '2026-11-11T09:00:00.000000+00:00' }) })
+test('dropping a card on another stage saves its stage and its place, and moves the card', async () => {
+  const calls = stubFetch({ ...routes, 'POST /api/orgs/1/move': () => ({ ...a, status: 'contacted', updated_at: '2026-11-11T09:00:00.000000+00:00' }) })
   await openColumns()
   drag('Acme', 'Contacted')
   await waitFor(() => expect(within(columnOf('Contacted')).getByRole('link', { name: 'Acme' })).toBeInTheDocument())
   expect(within(columnOf('Lead')).queryByRole('link', { name: 'Acme' })).toBeNull()
-  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1))
-  expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toEqual({ status: 'contacted', updated_at: AT })
+  await waitFor(() => expect(calls.filter((c) => c.key === 'POST /api/orgs/1/move')).toHaveLength(1))
+  expect(calls.find((c) => c.key === 'POST /api/orgs/1/move')!.body).toEqual({ status: 'contacted', updated_at: AT, before: 2, after: null })
 })
 
 /** What a column shows from the top, the ghost as '*'. In its own column it stands in for the card behind it. */
@@ -479,73 +480,137 @@ const cardsIn = (stage: string) => [...bodyOf(stage).children]
   .filter((el) => !el.previousElementSibling?.hasAttribute('data-own'))
   .map((el) => (el.getAttribute('data-slot') === 'drop-ghost' ? '*' : el.querySelector('[data-org-open]')?.textContent))
 
-test('the ghost is where the card lands, whatever its due date, its name and the stage', async () => {
-  const cards = [
-    org({ id: 1, name: 'Acme', slug: 'acme', status: 'lead', next_step_due: '2026-11-20' }),
-    org({ id: 2, name: 'Mill', slug: 'mill', status: 'lead' }),
-    org({ id: 3, name: 'zinc', slug: 'zinc', status: 'lead' }),
-    org({ id: 4, name: 'Early', slug: 'early', status: 'contacted', next_step_due: '2026-11-10' }),
-    org({ id: 5, name: 'Late', slug: 'late', status: 'contacted', next_step_due: '2026-11-30' }),
-    org({ id: 6, name: 'Bolt', slug: 'bolt', status: 'contacted' }),
-    org({ id: 7, name: 'Nova', slug: 'nova', status: 'contacted' }),
-    // The same date and name as Acme: of two that tie, the one just moved is first.
-    org({ id: 8, name: 'Acme', slug: 'acme-2', status: 'parked', next_step_due: '2026-11-20' }),
-  ]
-  const before = org({ id: 9, name: 'Won before', slug: 'won-before', kind: 'client', status: 'active', won_at: '2026-11-01T09:00:00.000000+00:00' })
-  const saved = (o: (typeof cards)[number]) => (body: unknown) => {
+const failing = () => new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 })
+
+const handed = [
+  org({ id: 1, name: 'Acme', slug: 'acme', status: 'lead' }),
+  org({ id: 2, name: 'Mill', slug: 'mill', status: 'lead', next_step_due: '2026-11-20' }),
+  org({ id: 3, name: 'Fern', slug: 'fern', status: 'lead' }),
+  org({ id: 4, name: 'Late', slug: 'late', status: 'contacted', next_step_due: '2026-11-30' }),
+  org({ id: 5, name: 'Early', slug: 'early', status: 'contacted', next_step_due: '2026-11-10' }),
+]
+const wonBefore = org({ id: 9, name: 'Won before', slug: 'won-before', kind: 'client', status: 'active', won_at: '2026-11-01T09:00:00.000000+00:00' })
+/** A board whose cards came in the order people gave them, with a height to drop at: the nth card is from 100 + 50n. */
+async function openHanded(more: Parameters<typeof stubFetch>[0] = {}, path = '/leads') {
+  layOut()
+  const saved = (o: (typeof handed)[number]) => (body: unknown) => {
     const { status } = body as { status: string }
     const at = '2026-12-27T09:00:00.000000+00:00'
+    if (status === o.status) return o
     return { ...o, updated_at: at, ...(status === 'won' ? { kind: 'client', status: 'active', won_at: at } : { status }) }
   }
-  for (const [name, to, place] of [
-    ['Acme', 'Contacted', 1], ['Mill', 'Contacted', 3], ['zinc', 'Contacted', 4], ['Early', 'Lead', 0], ['Late', 'Lead', 1], ['Bolt', 'Lead', 1],
-    ['Acme', 'Parked', 0], ['Mill', 'In conversation', 0], ['Acme', 'Won', 0],
+  const calls = stubFetch({
+    'GET /api/orgs?kind=lead&sort=board': () => handed,
+    'GET /api/orgs?kind=client&won=true': () => [wonBefore],
+    ...Object.fromEntries(handed.map((o) => [`POST /api/orgs/${o.id}/move`, saved(o)])),
+    ...more,
+  })
+  localStorage.setItem('binder.leads.view', 'board')
+  const page = renderApp(<PipelinePage />, path)
+  await screen.findByRole('link', { name: 'Acme' })
+  return { calls, page, moves: () => calls.filter((c) => c.key.endsWith('/move')) }
+}
+const item = (name: string) => screen.getByRole('link', { name }).closest('[data-board-item]') as HTMLElement
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r)) })
+function dropAt(name: string, to: string, y: number) {
+  fireEvent.dragStart(item(name), { dataTransfer: dt() })
+  send('drop', bodyOf(to), y)
+}
+
+test('the Board shows the cards in the order given, and the List keeps its own', async () => {
+  const { page } = await openHanded()
+  expect(cardsIn('Lead')).toEqual(['Acme', 'Mill', 'Fern'])
+  expect(cardsIn('Contacted')).toEqual(['Late', 'Early'])
+  await userEvent.setup().click(screen.getByRole('radio', { name: 'List' }))
+  expect([...page.container.querySelectorAll('a[data-org-open]')].map((el) => el.textContent))
+    .toEqual(['Mill', 'Acme', 'Fern', 'Early', 'Late', 'Won before'])
+})
+
+test('a card lands where the ghost was, in another stage and in its own, and its place is saved', async () => {
+  for (const [name, to, y, ghost, landed, sent] of [
+    ['Acme', 'Contacted', 105, ['*', 'Late', 'Early'], ['Acme', 'Late', 'Early'], { status: 'contacted', before: 4, after: null }],
+    ['Acme', 'Contacted', 135, ['Late', '*', 'Early'], ['Late', 'Acme', 'Early'], { status: 'contacted', before: 5, after: 4 }],
+    ['Acme', 'Contacted', 450, ['Late', 'Early', '*'], ['Late', 'Early', 'Acme'], { status: 'contacted', before: null, after: 5 }],
+    ['Acme', 'In conversation', 450, ['*'], ['Acme'], { status: 'in_conversation', before: null, after: null }],
+    ['Fern', 'Lead', 105, ['*', 'Acme', 'Mill', 'Fern'], ['Fern', 'Acme', 'Mill'], { status: 'lead', before: 1, after: null }],
+    ['Acme', 'Lead', 450, ['Acme', 'Mill', 'Fern', '*'], ['Mill', 'Fern', 'Acme'], { status: 'lead', before: null, after: 3 }],
+    // Won runs newest first, at whatever height the card is dropped.
+    ['Acme', 'Won', 450, ['*', 'Won before'], ['Acme', 'Won before'], { status: 'won', before: null, after: null }],
   ] as const) {
-    const calls = stubFetch({
-      'GET /api/orgs?kind=lead': () => cards,
-      'GET /api/orgs?kind=client&won=true': () => [before],
-      ...Object.fromEntries(cards.map((o) => [`PATCH /api/orgs/${o.id}`, saved(o)])),
-    })
-    localStorage.setItem('binder.leads.view', 'board')
-    const page = renderApp(<PipelinePage />)
-    const el = (await screen.findAllByRole('link', { name }))[0].closest('[data-board-item]') as HTMLElement
-    const key = el.dataset.boardItem
-    fireEvent.dragStart(el, { dataTransfer: dt() })
-    fireEvent.dragOver(columnOf(to), { dataTransfer: dt() })
-    expect(cardsIn(to).indexOf('*'), `${name} over ${to}`).toBe(place)
-    fireEvent.drop(columnOf(to), { dataTransfer: dt() })
-    const at = () => [...bodyOf(to).children].findIndex((c) => c.getAttribute('data-board-item') === key)
-    expect(at(), `${name} dropped on ${to}`).toBe(place)
-    await waitFor(() => expect(calls.some((c) => c.key === `PATCH /api/orgs/${key}`)).toBe(true))
-    await new Promise((r) => setTimeout(r))
-    expect(at(), `${name} saved in ${to}`).toBe(place)
-    expect(document.querySelector('[data-slot=drop-ghost]')).toBeNull()
+    const { page, moves } = await openHanded()
+    fireEvent.dragStart(item(name), { dataTransfer: dt() })
+    send('dragOver', bodyOf(to), y)
+    expect(cardsIn(to), `${name} over ${to} at ${y}`).toEqual(ghost)
+    send('drop', bodyOf(to), y)
+    expect(cardsIn(to), `${name} dropped on ${to} at ${y}`).toEqual(landed)
+    await settle()
+    expect(cardsIn(to), `${name} saved in ${to} at ${y}`).toEqual(landed)
+    expect(moves()).toEqual([{ key: `POST /api/orgs/${handed.find((o) => o.name === name)!.id}/move`, body: { updated_at: AT, ...sent } }])
     page.unmount()
   }
 })
 
-test('over its own stage the ghost stands in the card\'s place, and a won card is refused elsewhere', async () => {
-  const won = org({ id: 9, name: 'Won before', slug: 'won-before', kind: 'client', status: 'active', won_at: AT })
-  stubFetch({ ...routes, 'GET /api/orgs?kind=client&won=true': () => [won] })
-  await openColumns()
-  const item = (name: string) => screen.getByRole('link', { name }).closest('[data-board-item]') as HTMLElement
-  fireEvent.dragStart(item('Zinc'), { dataTransfer: dt() })
-  fireEvent.dragOver(columnOf('Lead'), { dataTransfer: dt() })
-  expect(cardsIn('Lead')).toEqual(['Acme', '*'])
-  fireEvent.dragEnd(item('Zinc'))
-  expect(cardsIn('Lead')).toEqual(['Acme', 'Zinc'])
+test('dropped in its own place a card sends nothing, and a won card is refused elsewhere and keeps its place in Won', async () => {
+  const { moves } = await openHanded()
+  dropAt('Mill', 'Lead', 160)
   fireEvent.dragStart(item('Won before'), { dataTransfer: dt() })
-  fireEvent.dragOver(columnOf('Lead'), { dataTransfer: dt() })
+  send('dragOver', bodyOf('Lead'), 105)
   expect(columnOf('Lead')).toHaveAttribute('data-drop', 'deny')
-  expect(cardsIn('Lead')).toEqual(['Acme', 'Zinc'])
+  send('drop', bodyOf('Lead'), 105)
+  dropAt('Won before', 'Won', 450)
+  expect(cardsIn('Lead')).toEqual(['Acme', 'Mill', 'Fern'])
+  expect(cardsIn('Won')).toEqual(['Won before'])
+  expect(moves()).toEqual([])
 })
 
-test('dropping a card on its own stage sends nothing', async () => {
-  const calls = stubFetch(routes)
-  await openColumns()
-  drag('Acme', 'Lead')
-  expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
-  expect(within(columnOf('Lead')).getByRole('link', { name: 'Acme' })).toBeInTheDocument()
+test('with a filter on, a card lands beside the one shown, and the hidden ones keep their order', async () => {
+  const user = userEvent.setup()
+  const { moves } = await openHanded()
+  await user.type(screen.getByRole('searchbox'), 'e')
+  await waitFor(() => expect(cardsIn('Lead')).toEqual(['Acme', 'Fern']))
+  dropAt('Acme', 'Lead', 450)
+  expect(cardsIn('Lead')).toEqual(['Fern', 'Acme'])
+  await user.clear(screen.getByRole('searchbox'))
+  await waitFor(() => expect(cardsIn('Lead')).toEqual(['Mill', 'Fern', 'Acme']))
+  expect(moves().map((c) => c.body)).toEqual([{ updated_at: AT, status: 'lead', before: null, after: 3 }])
+})
+
+test('a move that fails puts the card back in its place, in another stage and in its own', async () => {
+  for (const [to, y] of [['Contacted', 135], ['Lead', 450]] as const) {
+    const { page } = await openHanded({ 'POST /api/orgs/2/move': failing })
+    dropAt('Mill', to, y)
+    expect(cardsIn('Lead')).not.toEqual(['Acme', 'Mill', 'Fern'])
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server on fire')
+    expect(cardsIn('Lead')).toEqual(['Acme', 'Mill', 'Fern'])
+    expect(cardsIn('Contacted')).toEqual(['Late', 'Early'])
+    page.unmount()
+  }
+})
+
+test('a 409 on a card whose stage is still the same puts the current copy back in its place', async () => {
+  const current = { ...handed[1]!, name: 'Mill House', updated_at: 'later' }
+  await openHanded({ 'POST /api/orgs/2/move': () => new Response(JSON.stringify({ detail: 'Changed', current }), { status: 409 }) })
+  dropAt('Mill', 'Contacted', 105)
+  await screen.findByRole('alert')
+  expect(cardsIn('Lead')).toEqual(['Acme', 'Mill House', 'Fern'])
+})
+
+test('moves are saved one at a time, in the order they were made', async () => {
+  const waiting: (() => void)[] = []
+  const slow = (o: (typeof handed)[number]) => (body: unknown) =>
+    new Promise((done) => { waiting.push(() => done({ ...o, status: (body as { status: string }).status, updated_at: 'later' })) })
+  const { moves } = await openHanded({ 'POST /api/orgs/1/move': slow(handed[0]!), 'POST /api/orgs/2/move': slow(handed[1]!) })
+  dropAt('Acme', 'Contacted', 450)
+  dropAt('Mill', 'Contacted', 450) // under Acme, which the server has not moved yet
+  expect(cardsIn('Contacted')).toEqual(['Late', 'Early', 'Acme', 'Mill'])
+  await settle()
+  expect(moves()).toHaveLength(1)
+  waiting.shift()!()
+  await waitFor(() => expect(moves()).toHaveLength(2))
+  expect(moves()[1]!.body).toEqual({ updated_at: AT, status: 'contacted', before: null, after: 1 })
+  waiting.shift()!()
+  await settle()
+  expect(cardsIn('Contacted')).toEqual(['Late', 'Early', 'Acme', 'Mill'])
 })
 
 const inColumn = (stage: string, name: string) => within(columnOf(stage)).queryByRole('link', { name }) !== null
@@ -572,24 +637,24 @@ function slowSaves(start: ReturnType<typeof org>, no?: string) {
 
 test('a card moved again before its save is back is saved in the last stage, not the first', async () => {
   const { save, next, saved } = slowSaves(a)
-  const calls = stubFetch({ ...routes, 'PATCH /api/orgs/1': save })
+  const calls = stubFetch({ ...routes, 'POST /api/orgs/1/move': save })
   await openColumns()
   drag('Acme', 'Contacted')
   drag('Acme', 'Proposal sent')
   drag('Acme', 'In conversation')
   expect(inColumn('In conversation', 'Acme')).toBe(true)
-  await next()
-  expect(inColumn('In conversation', 'Acme')).toBe(true)
-  await next()
-  expect(inColumn('In conversation', 'Acme')).toBe(true)
+  for (let i = 0; i < 3; i++) {
+    await next()
+    expect(inColumn('In conversation', 'Acme')).toBe(true)
+  }
   expect(saved()).toBe('in_conversation')
-  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1').map((c) => (c.body as { status: string }).status)).toEqual(['contacted', 'in_conversation'])
+  expect(calls.filter((c) => c.key === 'POST /api/orgs/1/move').map((c) => (c.body as { status: string }).status)).toEqual(['contacted', 'proposal_sent', 'in_conversation'])
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
 test('when the second of two quick moves fails, the card goes back to where the first left it', async () => {
   const { save, next, saved } = slowSaves(a, 'proposal_sent')
-  stubFetch({ ...routes, 'PATCH /api/orgs/1': save })
+  stubFetch({ ...routes, 'POST /api/orgs/1/move': save })
   await openColumns()
   drag('Acme', 'Contacted')
   drag('Acme', 'Proposal sent')
@@ -601,7 +666,7 @@ test('when the second of two quick moves fails, the card goes back to where the 
 })
 
 test('a failed save puts the card back and shows an alert', async () => {
-  stubFetch({ ...routes, 'PATCH /api/orgs/1': () => new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 }) })
+  stubFetch({ ...routes, 'POST /api/orgs/1/move': () => new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 }) })
   await openColumns()
   drag('Acme', 'Contacted')
   expect(await screen.findByRole('alert')).toHaveTextContent('Server on fire')
@@ -613,7 +678,7 @@ test('a 409 loads the current copy into the list and says so', async () => {
   const theirs = { ...a, status: 'in_conversation', updated_at: '2026-11-12T09:00:00.000000+00:00' }
   stubFetch({
     ...routes,
-    'PATCH /api/orgs/1': () => new Response(JSON.stringify({ detail: 'Changed', current: theirs }), { status: 409 }),
+    'POST /api/orgs/1/move': () => new Response(JSON.stringify({ detail: 'Changed', current: theirs }), { status: 409 }),
   })
   await openColumns()
   drag('Acme', 'Contacted')
@@ -629,7 +694,6 @@ test('on a phone the columns still render', async () => {
   expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(8)
 })
 
-const failing = () => new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 })
 const openAcme = {
   'GET /api/orgs/by-slug/acme': () => a,
   'GET /api/orgs/1/contacts': () => [],
@@ -645,7 +709,7 @@ const openAcme = {
 
 test('a failed move\'s alert goes when the view changes', async () => {
   const user = userEvent.setup()
-  stubFetch({ ...routes, 'PATCH /api/orgs/1': failing })
+  stubFetch({ ...routes, 'POST /api/orgs/1/move': failing })
   await openColumns()
   drag('Acme', 'Contacted')
   expect(await screen.findByRole('alert')).toHaveTextContent('Server on fire')
@@ -655,7 +719,7 @@ test('a failed move\'s alert goes when the view changes', async () => {
 
 test('a failed move\'s alert goes when the drawer opens', async () => {
   const user = userEvent.setup()
-  stubFetch({ ...routes, ...openAcme, 'PATCH /api/orgs/1': failing })
+  stubFetch({ ...routes, ...openAcme, 'POST /api/orgs/1/move': failing })
   await openColumns()
   drag('Acme', 'Contacted')
   await screen.findByText('Server on fire')
@@ -667,15 +731,11 @@ test('a failed move\'s alert goes when the drawer opens', async () => {
 test('a failed move keeps what the drawer saved meanwhile and puts only the status back', async () => {
   const user = userEvent.setup()
   let release: (r: Response) => void = () => {}
-  let calls = 0
   stubFetch({
     ...routes,
     ...openAcme,
-    'PATCH /api/orgs/1': () => {
-      calls++
-      if (calls === 1) return new Promise<Response>((res) => { release = res })
-      return { ...a, status: 'contacted', summary: 'Call Acme', updated_at: 'later' }
-    },
+    'POST /api/orgs/1/move': () => new Promise<Response>((res) => { release = res }),
+    'PATCH /api/orgs/1': () => ({ ...a, status: 'contacted', summary: 'Call Acme', updated_at: 'later' }),
   })
   await openColumns()
   drag('Acme', 'Contacted')
@@ -719,7 +779,7 @@ test('a column\'s add button opens the form with that status and the page\'s kin
   await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/orgs')).toBe(true))
   // One request carries the kind and the stage; there is no second save.
   expect(calls.find((c) => c.key === 'POST /api/orgs')!.body).toMatchObject({ name: 'Cobalt', kind: 'lead', status: 'contacted' })
-  expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
+  expect(calls.some((c) => c.key.endsWith('/move'))).toBe(false)
   // The new one opens in the drawer, which hides the page behind from the accessibility tree.
   await screen.findByRole('dialog', { name: 'Cobalt' })
   const column = screen.getByRole('heading', { name: 'Contacted', level: 2, hidden: true }).closest('[data-slot=board-column]') as HTMLElement
@@ -765,7 +825,7 @@ test('Board: Won is the last column, its cards open the drawer but cannot be dra
   expect(within(columnOf('Won')).getByRole('link', { name: 'Winner' })).toBeInTheDocument()
   // The board lifts the card, but Won takes no card out: the drop is refused and nothing is saved.
   drag('Winner', 'Lead')
-  expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
+  expect(calls.some((c) => c.key.endsWith('/move'))).toBe(false)
   expect(within(columnOf('Won')).getByRole('link', { name: 'Winner' })).toBeInTheDocument()
   expect(within(columnOf('Lead')).getByRole('link', { name: 'Acme' }).closest('[draggable="true"]')).not.toBeNull()
 })
@@ -779,18 +839,18 @@ test('Board: an empty Won column says so', async () => {
 test('dropping a lead on Won saves status won, and the card appears in Won as a client', async () => {
   const calls = stubFetch({
     ...segmentRoutes,
-    'PATCH /api/orgs/1': () => ({ ...a, kind: 'client', status: 'active', won_at: AT, updated_at: '2026-11-11T09:00:00.000000+00:00' }),
+    'POST /api/orgs/1/move': () => ({ ...a, kind: 'client', status: 'active', won_at: AT, updated_at: '2026-11-11T09:00:00.000000+00:00' }),
   })
   await openColumns()
   drag('Acme', 'Won')
   await waitFor(() => expect(within(columnOf('Won')).getByRole('link', { name: 'Acme' })).toBeInTheDocument())
   expect(within(columnOf('Lead')).queryByRole('link', { name: 'Acme' })).toBeNull()
-  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1')).toHaveLength(1))
-  expect(calls.find((c) => c.key === 'PATCH /api/orgs/1')!.body).toEqual({ status: 'won', updated_at: AT })
+  await waitFor(() => expect(calls.filter((c) => c.key === 'POST /api/orgs/1/move')).toHaveLength(1))
+  expect(calls.find((c) => c.key === 'POST /api/orgs/1/move')!.body).toEqual({ status: 'won', updated_at: AT, before: null, after: null })
 })
 
 test('a failed drop on Won puts the lead back where it was', async () => {
-  stubFetch({ ...segmentRoutes, 'PATCH /api/orgs/1': () => new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 }) })
+  stubFetch({ ...segmentRoutes, 'POST /api/orgs/1/move': () => new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 }) })
   await openColumns()
   drag('Acme', 'Won')
   await screen.findByText('Server on fire')

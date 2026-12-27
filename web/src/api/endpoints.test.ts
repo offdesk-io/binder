@@ -32,9 +32,10 @@ test('the won filter is sent as true or false, and left out when unset', async (
 test('writes go to the right place with the right method', async () => {
   const calls = capture()
   await api.patchOrg(3, { updated_at: 'x', status: 'contacted' })
+  await api.moveOrg(3, { updated_at: 'x', status: 'contacted', before: 4, after: null })
   await api.createInteraction(3, { type: 'call', summary: 'Hi' })
   await api.deleteContact(9)
-  expect(calls()).toEqual(['PATCH /api/orgs/3', 'POST /api/orgs/3/interactions', 'DELETE /api/contacts/9'])
+  expect(calls()).toEqual(['PATCH /api/orgs/3', 'POST /api/orgs/3/move', 'POST /api/orgs/3/interactions', 'DELETE /api/contacts/9'])
 })
 
 test('planned step routes', async () => {

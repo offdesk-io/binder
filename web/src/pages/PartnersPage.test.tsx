@@ -6,6 +6,7 @@ import { Layout } from '../app/Layout'
 import { ViewRoute } from '../app/ViewRoute'
 import { PARTNERS_KIND } from '../lib/views'
 import { AT, org } from '../test/fixtures'
+import { layOut, send } from '../test/board'
 import { renderApp, stubFetch } from '../test/render'
 import { PartnersPage } from './PartnersPage'
 
@@ -24,15 +25,15 @@ const detail = (o: ReturnType<typeof org>) => ({
   [`GET /api/orgs/${o.id}/work`]: () => ({ tasks: [], fetched_at: AT, error: null, refreshing: false }),
 })
 const routes = {
-  'GET /api/orgs?kind=partner': () => [pixel, nap],
-  'GET /api/orgs?kind=referrer': () => [rita],
+  'GET /api/orgs?kind=partner&sort=board': () => [pixel, nap],
+  'GET /api/orgs?kind=referrer&sort=board': () => [rita],
   'GET /api/orgs?kind=partner&sort=name': () => [],
   'GET /api/orgs?kind=referrer&sort=name': () => [],
 }
 
 // The board is the default, so most tests here, which are about the list, start with the list chosen.
 beforeEach(() => localStorage.setItem('binder.partners.layout', 'list'))
-afterEach(() => localStorage.clear())
+afterEach(() => { localStorage.clear(); vi.restoreAllMocks() })
 
 function inLayout(path = '/partners') {
   return renderApp(
@@ -152,7 +153,7 @@ test('the filter narrows the shown group, by where a referrer works too', async 
 
 test('an empty group says so and keeps Add new', async () => {
   asReferrers()
-  stubFetch({ ...routes, 'GET /api/orgs?kind=referrer': () => [] })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=referrer&sort=board': () => [] })
   renderApp(<PartnersPage />, '/partners')
   expect(await screen.findByText('No referrers yet.')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add new' })).toBeInTheDocument()
@@ -225,18 +226,18 @@ function drag(card: string, name: string, to: string) {
   fireEvent.drop(body, { dataTransfer: dt() })
 }
 
-test('Board: dragging between stages saves only the status', async () => {
-  const calls = await openBoards({ 'PATCH /api/orgs/11': () => ({ ...pixel, status: 'in_talks', updated_at: 'later' }) })
+test('Board: dragging between stages saves the stage and the place', async () => {
+  const calls = await openBoards({ 'POST /api/orgs/11/move': () => ({ ...pixel, status: 'in_talks', updated_at: 'later' }) })
   drag('Pixel Partners', 'Partners by stage', 'In talks')
-  await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/11')).toHaveLength(1))
-  expect(calls.find((c) => c.key === 'PATCH /api/orgs/11')!.body).toEqual({ status: 'in_talks', updated_at: AT })
+  await waitFor(() => expect(calls.filter((c) => c.key === 'POST /api/orgs/11/move')).toHaveLength(1))
+  expect(calls.find((c) => c.key === 'POST /api/orgs/11/move')!.body).toEqual({ status: 'in_talks', updated_at: AT, before: null, after: null })
   expect(within(columnOf('Partners by stage', 'In talks')).getByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument()
 })
 
 test('Board: a card moved again before its save is back is saved in the last stage', async () => {
   const waiting: (() => void)[] = []
   const calls = await openBoards({
-    'PATCH /api/orgs/11': (body: unknown) => new Promise((done) => {
+    'POST /api/orgs/11/move': (body: unknown) => new Promise((done) => {
       const { status, updated_at } = body as { status: string; updated_at: string }
       waiting.push(() => done({ ...pixel, status, updated_at: `${updated_at}+` }))
     }),
@@ -248,11 +249,45 @@ test('Board: a card moved again before its save is back is saved in the last sta
     await act(async () => { waiting.shift()!(); await new Promise((r) => setTimeout(r)) })
     expect(within(columnOf('Partners by stage', 'Active')).getByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument()
   }
-  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/11').map((c) => c.body)).toEqual([{ status: 'in_talks', updated_at: AT }, { status: 'active', updated_at: `${AT}+` }])
+  expect(calls.filter((c) => c.key === 'POST /api/orgs/11/move').map((c) => c.body))
+    .toMatchObject([{ status: 'in_talks', updated_at: AT }, { status: 'active', updated_at: `${AT}+` }])
+})
+
+test('Board: a card lands where it is dropped in its own stage, on both boards, and a failure puts it back', async () => {
+  layOut()
+  for (const kind of ['partner', 'referrer'] as const) {
+    const [title, tab] = kind === 'partner' ? ['Partners by stage', 'Partners'] : ['Referrers by stage', 'Referrers']
+    const [one, two] = ['One', 'Two'].map((name, i) => org({ id: 31 + i, name, slug: name.toLowerCase(), kind, status: 'identified' }))
+    let ok = true
+    const calls = stubFetch({
+      ...routes,
+      [`GET /api/orgs?kind=${kind}&sort=board`]: () => [one, two],
+      'POST /api/orgs/31/move': () => (ok ? one : new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 })),
+    })
+    localStorage.setItem('binder.partners.layout', 'board')
+    const page = inLayout(`/partners/${kind}s`)
+    const body = () => columnOf(title!, 'Identified').querySelector('[data-slot=board-column-body]') as HTMLElement
+    const names = () => [...body().querySelectorAll('[data-org-open]')].map((el) => el.textContent)
+    const drop = async (y: number) => {
+      fireEvent.dragStart(screen.getByRole('link', { name: 'One' }).closest('[data-board-item]')!, { dataTransfer: dt() })
+      send('drop', body(), y)
+      await act(async () => { await new Promise((r) => setTimeout(r)) })
+    }
+    await screen.findByRole('link', { name: 'One' })
+    expect(screen.getByRole('radio', { name: tab })).toBeChecked()
+    await drop(450)
+    expect(names()).toEqual(['Two', 'One'])
+    expect(calls.find((c) => c.key === 'POST /api/orgs/31/move')!.body).toEqual({ status: 'identified', updated_at: AT, before: null, after: 32 })
+    ok = false
+    await drop(105)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server on fire')
+    expect(names()).toEqual(['Two', 'One'])
+    page.unmount()
+  }
 })
 
 test('Board: a failed move puts the card back and says why', async () => {
-  await openBoards({ 'PATCH /api/orgs/11': () => new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 }) })
+  await openBoards({ 'POST /api/orgs/11/move': () => new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 }) })
   drag('Pixel Partners', 'Partners by stage', 'In talks')
   expect(await screen.findByRole('alert')).toHaveTextContent('Server on fire')
   expect(within(columnOf('Partners by stage', 'Identified')).getByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument()

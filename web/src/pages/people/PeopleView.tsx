@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { ItemCard } from '@/components/ui/item-card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'

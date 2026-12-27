@@ -1,7 +1,6 @@
 import { RiAddLine, RiMailLine, RiPhoneLine } from '@remixicon/react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Button, ToneBadge } from '@tiagopedras/tenon/react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, Button, ToneBadge } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'

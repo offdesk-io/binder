@@ -1,7 +1,7 @@
-import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
-import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
-import { Button, SegmentedControl, ToggleChip } from '@tiagopedras/tenon/react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  Alert, AlertDescription, Button, FormField, FormFieldGroup, FormFieldLabel, Modal, ModalBody, ModalContent,
+  ModalFooter, ModalHeader, SegmentedControl, ToggleChip,
+} from '@tiagopedras/tenon/react'
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'

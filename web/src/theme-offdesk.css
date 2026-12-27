@@ -40,8 +40,7 @@
 }
 
 /* Fields: panel fill, a 1px line darker than a panel's, square. */
-.theme-offdesk :is([data-slot="form-field-control"], [data-slot="step-slider-pick"] select,
-  [data-slot="dropdown"] > button) {
+.theme-offdesk :is([data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button) {
     background-color: var(--card);
     border: 1px solid var(--field-line);
     border-radius: 0;
@@ -135,8 +134,7 @@
     outline-offset: -2px;
 }
 /* Fields: the outline sits against the line. */
-.theme-offdesk :is([data-slot="form-field-control"], [data-slot="step-slider-pick"] select,
-  [data-slot="dropdown"] > button):focus-visible {
+.theme-offdesk :is([data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button):focus-visible {
     outline-offset: 0;
 }
 /* A card picked up from the keyboard. */

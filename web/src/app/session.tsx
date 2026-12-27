@@ -1,4 +1,4 @@
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@tiagopedras/tenon/react'
 import { createContext, useContext, type ReactNode } from 'react'
 import { api } from '../api/endpoints'
 import type { Meta, Who } from '../api/types'

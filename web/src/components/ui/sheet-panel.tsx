@@ -1,8 +1,7 @@
 import * as React from 'react'
 import { RiCloseLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
-import { Button, Sheet, SheetClose, SheetContent, SheetTitle } from '@tiagopedras/tenon/react'
-import { lastTabbable } from '@/components/ui/modal'
+import { Button, lastTabbable, Sheet, SheetClose, SheetContent, SheetTitle } from '@tiagopedras/tenon/react'
 import { clampWidth, endResize, gripHandlers, storedWidth } from '@/components/ui/sheet-resize'
 
 /* Binder's side panel, on the shadcn Sheet from the right: a head with the

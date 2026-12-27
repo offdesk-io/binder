@@ -1,6 +1,5 @@
-import { Button, ToneBadge } from '@tiagopedras/tenon/react'
+import { Alert, AlertDescription, Button, ToneBadge } from '@tiagopedras/tenon/react'
 import { Facts } from '@/components/ui/facts'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { cn } from '@/lib/utils'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'

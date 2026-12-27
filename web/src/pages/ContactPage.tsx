@@ -1,10 +1,9 @@
 import {
-  Button, buttonVariants, Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle, ToggleChip,
-  ToneBadge,
+  Alert, AlertDescription, AlertTitle, Button, buttonVariants, Panel, PanelAction, PanelContent, PanelCount,
+  PanelHeader, PanelTitle, ToggleChip, ToneBadge,
 } from '@tiagopedras/tenon/react'
 import { Facts } from '@/components/ui/facts'
 import { Rows } from '@/components/ui/rows'
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'

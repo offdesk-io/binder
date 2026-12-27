@@ -208,7 +208,7 @@ test('the handle moves the width from the keyboard, keeps it, and puts it back w
 
 test('a Modal opened from inside takes Escape first, and focus comes back into the sheet', async () => {
   const user = userEvent.setup()
-  const { Modal, ModalContent, ModalHeader } = await import('@/components/ui/modal')
+  const { Modal, ModalContent, ModalHeader } = await import('@tiagopedras/tenon/react')
   function Nested() {
     const [form, setForm] = useState(false)
     return (

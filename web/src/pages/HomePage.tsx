@@ -1,11 +1,10 @@
 import { ItemCard } from '@/components/ui/item-card'
 import { Rows } from '@/components/ui/rows'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { cn } from '@/lib/utils'
 import {
-  Checkbox, FilterBar, Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle, SegmentedControl, Stat,
-  ToneBadge,
+  Alert, AlertDescription, Checkbox, FilterBar, Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle,
+  SegmentedControl, Stat, ToneBadge,
 } from '@tiagopedras/tenon/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'

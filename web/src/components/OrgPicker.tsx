@@ -1,4 +1,4 @@
-import { Modal, ModalBody, ModalContent, ModalHeader } from '@/components/ui/modal'
+import { Modal, ModalBody, ModalContent, ModalHeader } from '@tiagopedras/tenon/react'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandItemMeta, CommandItemTitle, CommandList } from '@/components/ui/command'
 import { useEffect, useState } from 'react'
 import type { Org } from '../api/types'

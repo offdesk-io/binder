@@ -1,4 +1,4 @@
-import { FormField } from '@/components/ui/form-field'
+import { FormField } from '@tiagopedras/tenon/react'
 import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { api } from '../api/endpoints'
 import type { SearchHit } from '../api/types'

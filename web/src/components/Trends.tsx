@@ -1,6 +1,6 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
-  Panel, PanelContent, PanelHeader, PanelTitle, SeriesToggles, TrendChart, type TrendHit, type TrendSeries,
+  Alert, AlertDescription, Panel, PanelContent, PanelHeader, PanelTitle, SeriesToggles, TrendChart, type TrendHit,
+  type TrendSeries,
 } from '@tiagopedras/tenon/react'
 import { useState } from 'react'
 import type { TrendBy, Trends as TrendsData } from '../api/types'

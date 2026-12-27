@@ -1,6 +1,5 @@
 import { RiAddLine } from '@remixicon/react'
-import { Button } from '@tiagopedras/tenon/react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, Button } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { Rows } from '@/components/ui/rows'
 import { useState } from 'react'

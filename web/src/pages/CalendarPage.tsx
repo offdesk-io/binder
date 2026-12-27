@@ -1,6 +1,5 @@
 import { CalendarView } from '@/components/ui/calendar-view'
-import { Button, SegmentedControl } from '@tiagopedras/tenon/react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, Button, SegmentedControl } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { cn } from '@/lib/utils'
 import { useEffect, useRef, useState, type DragEvent } from 'react'

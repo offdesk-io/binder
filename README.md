@@ -65,6 +65,12 @@ back to the last page seen, or stays on the Overview if that record has gone.
 The shared code is `useUrlState`, `useUrlText` and `usePathChoice` in
 `web/src/lib/useUrlState.ts`.
 
+The cards of a board stay where people put them, in one order that everyone
+shares. A card that is new to its stage, by any other way than a drag, goes on top, and Won is
+always newest first. The list view of the same records runs by due date, then
+name. The order is `board_position` on the record, which only `binder/repo/orgs.py`
+reads and writes: the API gives the order (`sort=board`), never the number.
+
 ## The Offdesk core
 
 Binder is a module of the Offdesk core: the core's PA and agents read and

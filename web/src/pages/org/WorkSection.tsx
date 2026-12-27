@@ -1,5 +1,5 @@
 import { Spinner } from '@/components/ui/spinner'
-import { ToneBadge } from '@/components/ui/tone-badge'
+import { ToneBadge } from '@tiagopedras/tenon/react'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { useEffect } from 'react'

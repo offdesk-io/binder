@@ -1,7 +1,6 @@
 import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal'
 import { FormField, FormFieldGroup, FormFieldLabel } from '@/components/ui/form-field'
-import { Button, SegmentedControl } from '@tiagopedras/tenon/react'
-import { Checkbox } from '@/components/ui/checkbox'
+import { Button, Checkbox, SegmentedControl } from '@tiagopedras/tenon/react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { ApiError } from '../api/client'

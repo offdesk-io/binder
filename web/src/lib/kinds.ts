@@ -1,4 +1,4 @@
-import type { BadgeTone } from '@/components/ui/tone-badge'
+import type { BadgeTone } from '@tiagopedras/tenon/react'
 import type { Kind, Meta } from '../api/types'
 
 /** The statuses a kind moves between, from `/api/meta`. */

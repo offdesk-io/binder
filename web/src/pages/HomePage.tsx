@@ -1,12 +1,12 @@
-import { Checkbox } from '@/components/ui/checkbox'
-import { ToneBadge } from '@/components/ui/tone-badge'
-import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
 import { ItemCard } from '@/components/ui/item-card'
 import { Rows } from '@/components/ui/rows'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { cn } from '@/lib/utils'
-import { FilterBar, SegmentedControl, Stat } from '@tiagopedras/tenon/react'
+import {
+  Checkbox, FilterBar, Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle, SegmentedControl, Stat,
+  ToneBadge,
+} from '@tiagopedras/tenon/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'

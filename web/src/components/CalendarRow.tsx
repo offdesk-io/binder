@@ -1,4 +1,4 @@
-import { Checkbox } from '@/components/ui/checkbox'
+import { Checkbox } from '@tiagopedras/tenon/react'
 import { cn } from '@/lib/utils'
 import { typeColour } from '../lib/colour'
 import { ColourDot } from './ColourTag'

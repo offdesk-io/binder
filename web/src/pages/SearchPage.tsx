@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Rows } from '@/components/ui/rows'
-import { Panel, PanelContent, PanelHeader, PanelTitle } from '@/components/ui/panel'
+import { Panel, PanelContent, PanelHeader, PanelTitle } from '@tiagopedras/tenon/react'
 import { EmptyNote } from '@/components/ui/empty-note'
 import { api } from '../api/endpoints'
 import type { SearchHit } from '../api/types'

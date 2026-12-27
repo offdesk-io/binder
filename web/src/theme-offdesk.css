@@ -19,8 +19,8 @@
     color: var(--muted-foreground);
 }
 
-/* Surfaces: a panel with a 1px line edge. */
-.theme-offdesk :is([data-slot="item-card"], [data-slot="panel"]) {
+/* Surfaces: a card with a 1px line edge. */
+.theme-offdesk [data-slot="item-card"] {
     box-shadow: 0 0 0 1px var(--border);
 }
 

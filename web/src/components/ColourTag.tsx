@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ToneBadge, badgeVariant } from '@/components/ui/tone-badge'
+import { badgeVariant, ToneBadge } from '@tiagopedras/tenon/react'
 import { dueTone, type Colour } from '../lib/colour'
 import { day } from '../lib/format'
 

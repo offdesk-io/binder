@@ -1,8 +1,7 @@
 import * as React from 'react'
 import { RiArrowDownSLine } from '@remixicon/react'
 import { cn } from '@/lib/utils'
-import { Input } from '@tiagopedras/tenon/react'
-import { Textarea } from '@/components/ui/textarea'
+import { Input, Textarea } from '@tiagopedras/tenon/react'
 
 /* A labelled control in the theme's Field look: a label, the control, and a
  * note under it that is the hint, or the error when there is one. Give it

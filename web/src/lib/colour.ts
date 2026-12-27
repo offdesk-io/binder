@@ -1,4 +1,4 @@
-import type { BadgeChart, BadgeTone } from '@/components/ui/tone-badge'
+import type { BadgeChart, BadgeTone } from '@tiagopedras/tenon/react'
 import { todayIso } from './format'
 
 /**

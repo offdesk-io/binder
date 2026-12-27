@@ -1,6 +1,6 @@
 import { SheetSection } from '@/components/ui/sheet-section'
 import { createContext, useContext, type ReactNode } from 'react'
-import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@/components/ui/panel'
+import { Panel, PanelAction, PanelContent, PanelCount, PanelHeader, PanelTitle } from '@tiagopedras/tenon/react'
 import { readChoice, writeChoice } from '../../lib/remembered'
 
 /** Where an organisation's sections are drawn: on its own page, or in the drawer over a list. */

@@ -80,7 +80,7 @@ export function Layout() {
             theme={theme} themes={APPEARANCES} onTheme={setTheme} />
         }
       />
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-24 p-4 pb-24 md:scroll-mt-16 md:pb-12 max-md:has-[[data-slot=page-bar]]:pb-40">
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-[calc(6rem+env(safe-area-inset-top,0px))] p-4 pb-24 md:scroll-mt-[calc(4rem+env(safe-area-inset-top,0px))] md:pb-12 max-md:has-[[data-slot=page-bar]]:pb-40">
         <Outlet context={context} />
       </main>
       {phone && <Nav />}

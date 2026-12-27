@@ -8,7 +8,7 @@ from ..bench import task_url
 from ..db import get_db
 from ..errors import NotFound
 from ..repo import bench_links, interactions, orgs
-from ..schemas import NextStepDone, OrgCreate, OrgPatch
+from ..schemas import NextStepDone, OrgCreate, OrgMove, OrgPatch
 
 router = APIRouter(prefix="/orgs")
 
@@ -21,7 +21,7 @@ def _owners(request: Request):
 @router.get("")
 def list_orgs(kind: str = None, status: str = None, owner: str = None, tag: str = None,
               q: str = None, won: Optional[bool] = None,
-              sort: Optional[Literal["updated", "name", "last_contact", "value", "won"]] = None,
+              sort: Optional[Literal["updated", "name", "last_contact", "value", "won", "board"]] = None,
               db: sqlite3.Connection = Depends(get_db)):
     return orgs.list_(db, kind=kind, status=status, owner=owner, tag=tag, q=q, won=won, sort=sort)
 
@@ -48,6 +48,17 @@ def patch_org(org_id: int, body: OrgPatch, request: Request, db: sqlite3.Connect
     hooks = request.app.state.hooks
     out = orgs.update(db, org_id, body.model_dump(exclude_unset=True), who.by, owners=_owners(request),
                       events=hooks is not None)
+    if hooks is not None:
+        hooks.wake()
+    return out
+
+
+@router.post("/{org_id}/move")
+def move_org(org_id: int, body: OrgMove, request: Request, db: sqlite3.Connection = Depends(get_db),
+             who: Identity = Depends(guard)):
+    hooks = request.app.state.hooks
+    out = orgs.move(db, org_id, body.status, body.updated_at, who.by, owners=_owners(request),
+                    before=body.before, after=body.after, events=hooks is not None)
     if hooks is not None:
         hooks.wake()
     return out

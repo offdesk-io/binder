@@ -41,6 +41,8 @@ STEPS = ("(SELECT json_group_array(json_object('id', s.id, 'org_id', s.org_id, '
 COLUMNS = ("o.*, %s AS last_contact, %s AS won_at, %s AS introduced_by, %s AS introduced, %s AS person, "
            "%s AS steps" % (LAST_CONTACT, WON_AT, INTRODUCED_BY, INTRODUCED, PERSON, STEPS))
 
+BOARD_ORDER = "board_position, id"
+
 
 def slugify(text: str) -> str:
     ascii_ = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
@@ -64,12 +66,40 @@ def _out(r: Optional[sqlite3.Row]) -> Optional[Dict[str, Any]]:
         d["person"] = json.loads(d["person"]) if d["person"] else None
         d["steps"] = sorted(json.loads(d["steps"]), key=lambda x: (x["due"] is None, x["due"] or "", x["id"]))
         d.pop("person_contact_id", None)  # bookkeeping for renames, not part of the record
+        d.pop("board_position", None)  # a move renumbers its column, so only the order means anything (sort=board)
     return d
 
 
 def _history(conn, org_id: int, frm: Optional[str], to: str, by: str, at: str) -> None:
     conn.execute("INSERT INTO status_history(org_id, from_status, to_status, at, by_email) VALUES (?,?,?,?,?)",
                  (org_id, frm, to, at, by))
+
+
+def _top(conn, kind: str, status: str) -> int:
+    """The board position above every card in a column."""
+    return conn.execute("SELECT coalesce(min(board_position), 1) - 1 FROM organisations WHERE kind = ? AND status = ?",
+                        (kind, status)).fetchone()[0]
+
+
+def _put_beside(conn, org_id: int, before: Optional[int], after: Optional[int]) -> None:
+    """Puts a card just above `before`, or just under `after` when `before` is not in its column. With neither there
+    it stays where it is. Only board positions are written: the records themselves have not changed."""
+    kind, status = conn.execute("SELECT kind, status FROM organisations WHERE id = ?", (org_id,)).fetchone()
+    if kind == "client":  # Won runs newest first
+        return
+    column = [r["id"] for r in conn.execute(
+        "SELECT id FROM organisations WHERE kind = ? AND status = ? ORDER BY %s" % BOARD_ORDER, (kind, status))]
+    cards = [i for i in column if i != org_id]
+    if before in cards:
+        at = cards.index(before)
+    elif after in cards:
+        at = cards.index(after) + 1
+    else:
+        return
+    cards.insert(at, org_id)
+    if cards != column:
+        conn.executemany("UPDATE organisations SET board_position = ? WHERE id = ? AND board_position <> ?",
+                         [(n, i, n) for n, i in enumerate(cards, 1)])
 
 
 def _check_introducer(conn, kind: str, introducer_id: Optional[int], org_id: Optional[int] = None) -> None:
@@ -180,9 +210,9 @@ def create(conn: sqlite3.Connection, data: Dict[str, Any], by: str,
         _check_introducer(conn, kind, data.get("introduced_by_id"))
         slug = _unique_slug(conn, slugify(requested_slug or data["name"]))
         cur = conn.execute(
-            "INSERT INTO organisations(slug, kind, status, created_at, updated_at, updated_by, %s) "
-            "VALUES (?,?,?,?,?,?,%s)" % (", ".join(cols), ", ".join("?" * len(cols))),
-            [slug, kind, status, at, at, by] + [data[c] for c in cols])
+            "INSERT INTO organisations(slug, kind, status, board_position, created_at, updated_at, updated_by, %s) "
+            "VALUES (?,?,?,?,?,?,?,%s)" % (", ".join(cols), ", ".join("?" * len(cols))),
+            [slug, kind, status, _top(conn, kind, status), at, at, by] + [data[c] for c in cols])
         _history(conn, cur.lastrowid, None, status, by, at)
         if kind == "referrer":
             _person(conn, cur.lastrowid, data["name"], person, False, by, at)
@@ -194,6 +224,58 @@ def create(conn: sqlite3.Connection, data: Dict[str, Any], by: str,
         conn.execute("ROLLBACK")
         raise
     return get(conn, cur.lastrowid)
+
+
+def _change(conn: sqlite3.Connection, current: Dict[str, Any], patch: Dict[str, Any], by: str,
+            owners: Sequence[str], events: bool) -> None:
+    """The writes of `update`, inside the caller's transaction."""
+    org_id = current["id"]
+    expected = patch.pop("updated_at")
+    person = patch.pop("person", None) or {}
+    if current["updated_at"] != expected:
+        raise Conflict(current)
+    at = now()
+    sets: Dict[str, Any] = {k: v for k, v in patch.items() if k in FIELDS and k not in STEP_FIELDS}
+    step = {k: v for k, v in patch.items() if k in STEP_FIELDS}
+    if "tags" in sets:
+        sets["tags"] = json.dumps(sets["tags"] or [])
+    kind, status = current["kind"], current["status"]
+    new_kind = patch.get("kind")
+    kind_changed = bool(new_kind) and new_kind != kind
+    if kind_changed and (new_kind == "referrer") != (kind == "referrer"):
+        raise Invalid(_ACROSS % (kind, new_kind))
+    if kind_changed:
+        kind, status = new_kind, initial_status(new_kind)
+    new_status = patch.get("status")
+    if new_status and (kind_changed or new_status != current["status"]):
+        kind, status = check_transition(kind, new_status)
+    if kind_changed or status != current["status"]:
+        sets["kind"], sets["status"] = kind, status
+        sets["board_position"] = _top(conn, kind, status)
+        _history(conn, org_id, current["status"], new_status or status, by, at)
+    if kind in INTRODUCER_KINDS and "introduced_by_id" not in sets and current["introduced_by_id"] is not None:
+        sets["introduced_by_id"] = None
+    if "introduced_by_id" in sets or kind_changed:
+        _check_introducer(conn, kind, sets.get("introduced_by_id", current["introduced_by_id"]), org_id)
+    _check_fields(kind, sets, person, owners)
+    if kind == "referrer":
+        name = sets.get("name", current["name"])
+        _person(conn, org_id, name, person, name != current["name"], by, at)
+    if kind_changed and current["kind"] in INTRODUCER_KINDS and kind not in INTRODUCER_KINDS:
+        conn.execute("UPDATE organisations SET introduced_by_id = NULL, updated_at = ?, updated_by = ? "
+                     "WHERE introduced_by_id = ?", (at, by, org_id))
+    sets["updated_at"], sets["updated_by"] = at, by
+    conn.execute("UPDATE organisations SET %s WHERE id = ?" % ", ".join("%s = ?" % k for k in sets),
+                 list(sets.values()) + [org_id])
+    if step:
+        step_rows.set_first(conn, org_id, step, by, at)
+        step_rows.sync(conn, org_id, by, at)
+    if events and (kind_changed or status != current["status"]):
+        to = new_status or status
+        hook_queue.queue(conn, "org.won" if to == "won" else "org.moved", {
+            "org": {"id": org_id, "slug": current["slug"], "name": sets.get("name", current["name"]),
+                    "kind": kind, "status": status},
+            "from": current["status"], "to": to, "by": by}, at)
 
 
 def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str,
@@ -210,57 +292,33 @@ def update(conn: sqlite3.Connection, org_id: int, patch: Dict[str, Any], by: str
     A referrer keeps one primary contact: made, named after it, if it has none,
     renamed with it, and holding the `person` fields.
 
+    A record that changes column on the board, by status or kind, goes to the top of the new one.
+
     With `events` (the core's webhook is set), a change of status queues an
     event for the core in the same transaction: `org.won` for a lead won,
     `org.moved` for any other move (binder/hooks.py)."""
-    expected = patch.pop("updated_at")
-    person = patch.pop("person", None) or {}
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        _change(conn, get(conn, org_id), patch, by, owners, events)
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    return get(conn, org_id)
+
+
+def move(conn: sqlite3.Connection, org_id: int, status: str, updated_at: str, by: str, owners: Sequence[str],
+         before: Optional[int] = None, after: Optional[int] = None, events: bool = False) -> Dict[str, Any]:
+    """A card put down on the board: its stage and its place in one transaction. A new stage is a change like any
+    other (`update`), with the conflict check, the history and the event. A new place in the same stage is not a change
+    to the record, so it checks and writes none of those. `before` and `after` are the cards it was put between: see
+    `_put_beside` for when one has gone. With neither left, a card in a new stage is at the top."""
     conn.execute("BEGIN IMMEDIATE")
     try:
         current = get(conn, org_id)
-        if current["updated_at"] != expected:
-            raise Conflict(current)
-        at = now()
-        sets: Dict[str, Any] = {k: v for k, v in patch.items() if k in FIELDS and k not in STEP_FIELDS}
-        step = {k: v for k, v in patch.items() if k in STEP_FIELDS}
-        if "tags" in sets:
-            sets["tags"] = json.dumps(sets["tags"] or [])
-        kind, status = current["kind"], current["status"]
-        new_kind = patch.get("kind")
-        kind_changed = bool(new_kind) and new_kind != kind
-        if kind_changed and (new_kind == "referrer") != (kind == "referrer"):
-            raise Invalid(_ACROSS % (kind, new_kind))
-        if kind_changed:
-            kind, status = new_kind, initial_status(new_kind)
-        new_status = patch.get("status")
-        if new_status and (kind_changed or new_status != current["status"]):
-            kind, status = check_transition(kind, new_status)
-        if kind_changed or status != current["status"]:
-            sets["kind"], sets["status"] = kind, status
-            _history(conn, org_id, current["status"], new_status or status, by, at)
-        if kind in INTRODUCER_KINDS and "introduced_by_id" not in sets and current["introduced_by_id"] is not None:
-            sets["introduced_by_id"] = None
-        if "introduced_by_id" in sets or kind_changed:
-            _check_introducer(conn, kind, sets.get("introduced_by_id", current["introduced_by_id"]), org_id)
-        _check_fields(kind, sets, person, owners)
-        if kind == "referrer":
-            name = sets.get("name", current["name"])
-            _person(conn, org_id, name, person, name != current["name"], by, at)
-        if kind_changed and current["kind"] in INTRODUCER_KINDS and kind not in INTRODUCER_KINDS:
-            conn.execute("UPDATE organisations SET introduced_by_id = NULL, updated_at = ?, updated_by = ? "
-                         "WHERE introduced_by_id = ?", (at, by, org_id))
-        sets["updated_at"], sets["updated_by"] = at, by
-        conn.execute("UPDATE organisations SET %s WHERE id = ?" % ", ".join("%s = ?" % k for k in sets),
-                     list(sets.values()) + [org_id])
-        if step:
-            step_rows.set_first(conn, org_id, step, by, at)
-            step_rows.sync(conn, org_id, by, at)
-        if events and (kind_changed or status != current["status"]):
-            to = new_status or status
-            hook_queue.queue(conn, "org.won" if to == "won" else "org.moved", {
-                "org": {"id": org_id, "slug": current["slug"], "name": sets.get("name", current["name"]),
-                        "kind": kind, "status": status},
-                "from": current["status"], "to": to, "by": by}, at)
+        if status != current["status"]:
+            _change(conn, current, {"updated_at": updated_at, "status": status}, by, owners, events)
+        _put_beside(conn, org_id, before, after)
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
@@ -277,7 +335,8 @@ def list_(conn: sqlite3.Connection, kind: Optional[str] = None, status: Optional
           owner: Optional[str] = None, tag: Optional[str] = None, q: Optional[str] = None,
           won: Optional[bool] = None, sort: Optional[str] = None) -> List[Dict[str, Any]]:
     """`won` keeps only records that were ever moved to `won` (true) or never were
-    (false). The default order is newest won first with `won`, else last updated."""
+    (false). The default order is newest won first with `won`, else last updated. `board` is the order people gave
+    the cards of a column by hand, so it means something only among records of one kind and status."""
     where, args = [], []  # type: List[str], List[Any]
     if kind:
         where.append("o.kind = ?"); args.append(kind)
@@ -295,6 +354,7 @@ def list_(conn: sqlite3.Connection, kind: Optional[str] = None, status: Optional
     order = {"updated": "o.updated_at DESC", "name": "o.name COLLATE NOCASE",
              "last_contact": "last_contact IS NULL, last_contact DESC",
              "value": "o.value_estimate IS NULL, o.value_estimate DESC",
+             "board": BOARD_ORDER,
              "won": "won_at IS NULL, won_at DESC, o.name COLLATE NOCASE"}.get(sort, "o.updated_at DESC")
     sql = "SELECT %s FROM organisations o %s ORDER BY %s" % (
         COLUMNS, ("WHERE " + " AND ".join(where)) if where else "", order)

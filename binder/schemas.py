@@ -119,6 +119,14 @@ class OrgCreate(_Body):
     _phone = field_validator("phone", "works_at")(blank_to_none)
 
 
+class OrgMove(_Body):
+    """A card put down on the board: its stage, and the cards it was put between, by id."""
+    updated_at: str
+    status: str
+    before: Optional[int] = None  # the card just under it
+    after: Optional[int] = None   # the card just above it
+
+
 class OrgPatch(_Body):
     updated_at: str
     name: Optional[str] = Field(default=None, min_length=1, max_length=200)

@@ -206,6 +206,18 @@ def test_the_move_wakes_the_sender(setup):
     assert hooks.woken.is_set()
 
 
+def test_a_card_moved_on_the_board_is_an_event_only_when_its_stage_changes(setup):
+    c, hooks, clock, sender, db = setup()
+    a, b = [c.post("/api/orgs", json={"name": n}).json() for n in ("Acme Studio", "Bolt")]
+    put = lambda o, status, **beside: c.post("/api/orgs/%d/move" % o["id"], json=dict(beside, updated_at=o["updated_at"], status=status))
+    assert put(a, "lead", before=b["id"]).status_code == 200
+    assert rows(db) == []
+    a = put(a, "contacted").json()
+    assert put(a, "won").status_code == 200
+    assert [r["event"] for r in rows(db)] == ["org.moved", "org.won"]
+    assert hooks.woken.is_set()
+
+
 # The same vector is in the core's tests, checked by its webhook handler.
 VECTOR_SECRET, VECTOR_STAMP = "vector-secret", "1764000000"
 VECTOR_BODY = b'{"event":"org.moved","id":1}'

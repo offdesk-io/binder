@@ -277,9 +277,22 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   `GET /api/orgs` filters by `kind`, `status`, `owner`, `tag`, `q` (part of
   the name) and `won` (`true` keeps records ever moved to `won`, `false`
   those never were), and sorts by `sort`: `updated` (the default), `name`,
-  `last_contact`, `value` or `won` (newest won first, the default when
-  `won=true`). The Pipeline's Won column asks for `kind=client&won=true`, which
-  has no time limit.
+  `last_contact`, `value`, `won` (newest won first, the default when
+  `won=true`) or `board` (the order people gave the cards of a stage by hand, top
+  first; ask with one `kind`). The Pipeline's Won column asks for
+  `kind=client&won=true`, which has no time limit.
+- **Move on the board** (`POST /api/orgs/{id}/move`, `{updated_at, status, before, after}`):
+  puts a card down in a stage, between two others, in one write, and answers with
+  the organisation. `status` is always sent. `before` is the id of the card just
+  under it and `after` of the one just above, each optional or null. It goes just above
+  `before`; if that one is no longer in the stage, just under `after`; and with
+  neither left, on top of a new stage, or where it was in its own. A new
+  `status` is the same as a PATCH of it: `updated_at` is checked (409 with
+  `current`), history records it and the core gets its event. A new place in
+  the same stage changes no record: `updated_at` is neither checked nor moved
+  on, and nothing goes in the history. A new record, and one whose stage or kind changed
+  by a PATCH, goes on top of its column. Won is never ordered by hand, so a place there
+  is ignored.
 - **Contact** (`/api/orgs/{id}/contacts`, `/api/contacts/{id}`): `id`,
   `org_id`, `org_name`, `org_slug`, `name`, `role`, `email`, `phone`,
   `linkedin_url`, `notes`, `is_primary` (bool), `relationship` (or null),

@@ -70,3 +70,35 @@ test('Escape puts a dragged card back, and a flick on to the head or the foot of
     await expect.poll(async () => (await (await request.get(`/api/orgs/${org.id}`)).json()).status).toBe(stage)
   }
 })
+
+test('quick moves with their saves still on the way each stay in their own stage, the same card moved twice too', async ({ page, request }) => {
+  const word = unique('Several').split(' ')[1]
+  const stages = ['contacted', 'in_conversation', 'proposal_sent', 'contacted']
+  const orgs: Awaited<ReturnType<typeof newOrg>>[] = []
+  for (const n of ['One', 'Two', 'Three', 'Four']) orgs.push(await newOrg(request, `${n} ${word}`))
+  await page.route('**/api/orgs/*', async (route) => {
+    if (route.request().method() === 'PATCH') await new Promise((r) => setTimeout(r, 700))
+    await route.continue()
+  })
+  await page.goto(`/leads?q=${word}`)
+  await expect(card(page, `One ${word}`)).toBeVisible()
+  const flick = async (name: string, stage: string) => {
+    await lift(page, name)
+    const over = (await column(page, stage).boundingBox())!
+    await page.mouse.move(over.x + 100, over.y + 150)
+    await page.mouse.up()
+  }
+  for (const [i, stage] of stages.entries()) await flick(orgs[i]!.name, stage)
+  // Again, before its first save is back.
+  await flick(orgs[3]!.name, 'proposal_sent')
+  stages[3] = 'proposal_sent'
+  const shown = async () => {
+    for (const [i, stage] of stages.entries()) await expect(column(page, stage).getByRole('link', { name: orgs[i]!.name })).toBeVisible()
+  }
+  await shown()
+  for (const [i, stage] of stages.entries()) {
+    await expect.poll(async () => (await (await request.get(`/api/orgs/${orgs[i]!.id}`)).json()).status).toBe(stage)
+  }
+  await page.reload()
+  await shown()
+})

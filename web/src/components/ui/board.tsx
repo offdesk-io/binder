@@ -8,9 +8,12 @@ import { Button, useCardDrag } from '@tiagopedras/tenon/react'
  * stage's colour as a thick line down its left edge, a head with the name, a
  * count and a figure, and a button that folds it to a narrow rail. The pointer
  * drag and its ghost are Tenon's useCardDrag, and the keyboard is Binder's own.
- * The board never reorders inside a column: the app's sort places a card, and
- * `landsAt` says where that will be, so the ghost shows it before the drop. A
- * drop back into its own column does nothing.
+ *
+ * `order` says who places a card. Sorted, the app's sort does: `landsAt` says
+ * where that will be, so the ghost shows it before the drop, and a drop back
+ * into its own column does nothing. By hand, it lands where it is dropped, in
+ * another column or its own, and `onMove` says where: `index`, `before` and
+ * `after`. One column of a board ordered by hand can still be `sorted`.
  *
  * The app answers every drop. `canDrop` is asked while the card is still in
  * the air, so a column that will refuse it says so before it lands. `onMove`
@@ -19,14 +22,15 @@ import { Button, useCardDrag } from '@tiagopedras/tenon/react'
  * The board never moves an item itself. It draws the app's `items`, plus the
  * cards it is holding: one waiting for an answer, or one the app has said yes
  * to and not yet moved in its items, which would otherwise snap back for a
- * render and then jump. A hold lets go once the items show the move.
+ * render and then jump. A hold lets go once the items show the move: the card
+ * in another column, or its own column in a new order.
  *
  * A card can be dropped anywhere on a column: its head, its cards, its foot
  * or, folded, its rail.
  *
- * Space picks a focused card up, Left and Right carry it between columns,
- * Space or Enter puts it down through the same `onMove`, and Escape puts it
- * back. A live region says each step aloud. Tab goes to the card, then to
+ * Space picks a focused card up, Left and Right carry it between columns, Up
+ * and Down along one that is ordered by hand, Space or Enter puts it down
+ * through the same `onMove`, and Escape puts it back. A live region says each step aloud. Tab goes to the card, then to
  * each link or button inside it. A card whose own root is focusable leaves
  * the tab order, since the wrapper already is that card; Enter on the wrapper
  * calls onOpen.
@@ -48,6 +52,8 @@ interface BoardColumnConfig {
   footer?: React.ReactNode
   /** What the column says when nothing is in it. */
   empty?: React.ReactNode
+  /** The app sorts this column even when the rest are ordered by hand. */
+  sorted?: boolean
 }
 
 interface BoardMove<T> {
@@ -57,6 +63,8 @@ interface BoardMove<T> {
   to: string
   /** The key of the card it now sits just before in `to`, or null for last. */
   before: string | null
+  /** The key of the card it now sits just after in `to`, or null for first. */
+  after: string | null
   /** Its position in `to` once moved, counting from 0. */
   index: number
   via: 'drag' | 'keyboard'
@@ -83,7 +91,10 @@ interface BoardProps<T> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'chil
   getKey: (item: T) => string
   getColumn: (item: T) => string
   onMove: (move: BoardMove<T>) => BoardMoveAnswer
-  /** Where the app's sort will put the card in another column, counting its other cards from 0. Without it, last. */
+  /** Whether the app sorts the cards, or each lands where it is put. A card put down by hand can also stay in its own
+   * column, so `onMove` can be called with the same `from` and `to`. */
+  order?: 'sorted' | 'hand'
+  /** Sorted: where the app's sort will put the card in another column, counting its other cards from 0. Without it, last. */
   landsAt?: (item: T, to: string) => number
   /** Asked while a card is over a column. False draws the deny state and the drop does nothing. */
   canDrop?: (item: T, to: string, from: string) => boolean
@@ -108,39 +119,56 @@ interface BoardProps<T> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'chil
 interface BoardHold {
   to: string
   index: number
+  /** The cards it was put between, which find its place again when others come and go. */
+  before: string | null
+  after: string | null
   settled: boolean
   via: 'drag' | 'keyboard'
-  /** The card's column in the app's items when it was dropped. */
+  /** The card's column in the app's items when it was dropped, and that column's order. */
   was: string
+  order: string
 }
 
+/** The keys of a column's cards in the app's items, as one string to compare. */
+const orderOf = <T,>(col: string, items: T[], getKey: (i: T) => string, getColumn: (i: T) => string) =>
+  items.filter((i) => getColumn(i) === col).map(getKey).join('\u0000')
+
 /** Whether a hold still has work to do: an unsettled one always has, a settled one until the items move the card
- * out of the column it was in. It compares columns, never the array, so a caller that builds a new array of the same
- * items every render does not let the card go early. A card that has left the items takes its hold with it. */
+ * out of the column it was in, or, put down in that same column, until they show it in another order. It never compares
+ * the array itself, so a caller that builds a new array of the same items every render does not let the card go early. A
+ * card that has left the items takes its hold with it. */
 function holdStands<T>(key: string, hold: BoardHold, items: T[], getKey: (i: T) => string, getColumn: (i: T) => string) {
   if (!hold.settled) return true
   const item = items.find((i) => getKey(i) === key)
-  return item !== undefined && getColumn(item) === hold.was
+  if (item === undefined || getColumn(item) !== hold.was) return false
+  return hold.to !== hold.was || orderOf(hold.was, items, getKey, getColumn) === hold.order
 }
 
-type Place = { to: string; index: number }
-type Held = Place & { key: string; from: string }
+type Place = { to: string; index: number; before?: string | null; after?: string | null }
+/** `own` is its place in the column it was picked up from. */
+type Held = Place & { key: string; from: string; own: number }
 
-/** Lay the items into their columns, then put each card the board is holding where it is held. */
+/** Lay the items into their columns, then put each card the board is holding where it is held, in the order they were
+ * put down, since one can stand beside another. */
 function lay<T>(
   columns: BoardColumnConfig[], items: T[], getKey: (i: T) => string, getColumn: (i: T) => string, holds: Map<string, Place>,
 ): Map<string, T[]> {
   const out = new Map<string, T[]>(columns.map((c) => [c.key, []]))
-  const moved: [T, Place][] = []
+  const moved = new Map<string, T>()
   for (const item of items) {
     const h = holds.get(getKey(item))
-    if (h && out.has(h.to)) moved.push([item, h])
+    if (h && out.has(h.to)) moved.set(getKey(item), item)
     else out.get(getColumn(item))?.push(item)
   }
-  for (const [item, h] of moved) {
+  holds.forEach((h, key) => {
+    const item = moved.get(key)
+    if (item === undefined) return
     const list = out.get(h.to)!
-    list.splice(Math.max(0, Math.min(h.index, list.length)), 0, item)
-  }
+    const at = (k: string | null | undefined) => (k == null ? -1 : list.findIndex((i) => getKey(i) === k))
+    const [before, after] = [at(h.before), at(h.after)]
+    const index = before >= 0 ? before : after >= 0 ? after + 1 : h.index
+    list.splice(Math.max(0, Math.min(index, list.length)), 0, item)
+  })
   return out
 }
 
@@ -150,9 +178,10 @@ const FOCUSABLE =
 const isPromise = (v: unknown): v is Promise<boolean | void> => !!v && typeof (v as Promise<unknown>).then === 'function'
 
 function Board<T>({
-  columns, items, getKey, getColumn, onMove, landsAt, canDrop, renderCard, getTitle, onOpen, columnTitleAs = 'h2', foldable = false, foldKey, className, ...rest
+  columns, items, getKey, getColumn, onMove, order = 'sorted', landsAt, canDrop, renderCard, getTitle, onOpen, columnTitleAs = 'h2', foldable = false, foldKey, className, ...rest
 }: BoardProps<T>) {
   const hintId = React.useId()
+  const byHand = (col: string) => order === 'hand' && !columns.find((c) => c.key === col)?.sorted
   const [holdState, setHolds] = React.useState<Map<string, BoardHold>>(() => new Map())
   const [held, setHeld] = React.useState<Held | null>(null)
   const [said, setSaid] = React.useState('')
@@ -175,7 +204,10 @@ function Board<T>({
   })
   const waiting = (key: string) => pending.get(key)?.settled === false
   const holds = new Map<string, Place>(pending)
-  if (held) holds.set(held.key, held)
+  if (held) {
+    holds.delete(held.key)
+    holds.set(held.key, held)
+  }
   const placed = lay(columns, items, getKey, getColumn, holds)
   const byKey = new Map(items.map((i) => [getKey(i), i]))
 
@@ -189,10 +221,11 @@ function Board<T>({
   }
   /** The column's cards, without `skip`. */
   const others = (col: string, skip: string) => (placed.get(col) ?? []).filter((i) => getKey(i) !== skip)
-  /** Where the card would sit in the column: its own place in its own, and the app's sort says for another. */
-  const landing = (key: string, from: string, to: string) => {
+  const placeIn = (col: string, key: string) => Math.max(0, (placed.get(col) ?? []).findIndex((i) => getKey(i) === key))
+  /** Sorted: where the card would sit in the column. Its own place in its own, and the app's sort says for another. */
+  const sortedPlace = (key: string, from: string, to: string, own: number) => {
     const item = byKey.get(key)
-    if (to === from) return Math.max(0, (placed.get(from) ?? []).findIndex((i) => getKey(i) === key))
+    if (to === from) return own
     const last = others(to, key).length
     return item && landsAt ? Math.max(0, Math.min(landsAt(item, to), last)) : last
   }
@@ -251,20 +284,21 @@ function Board<T>({
     foldFocus.current = key
   }
 
-  const commit = (key: string, from: string, to: string, index: number, via: BoardMove<T>['via']) => {
+  /** `own` is the card's place in `from`, where a drop changes nothing. */
+  const commit = (key: string, from: string, to: string, index: number, own: number, via: BoardMove<T>['via']) => {
     const item = byKey.get(key)
     if (!item) return
     const list = others(to, key)
     const at = Math.max(0, Math.min(index, list.length))
-    const now = (placed.get(from) ?? []).findIndex((i) => getKey(i) === key)
-    if (to === from && at === now) {
+    if (to === from && at === own) {
       if (via === 'keyboard') setSaid(`${nameOf(key)} stayed in ${labelOf(from)}.`)
       return
     }
     const before = list[at] ? getKey(list[at]) : null
+    const after = at > 0 ? getKey(list[at - 1]) : null
     let answer: BoardMoveAnswer
     try {
-      answer = onMove({ item, key, from, to, before, index: at, via })
+      answer = onMove({ item, key, from, to, before, after, index: at, via })
     } catch {
       answer = false
     }
@@ -274,11 +308,20 @@ function Board<T>({
       return
     }
     // What the app's items said before the move, which is what a hold waits to see change.
-    const hold: BoardHold = { to, index: at, settled: !isPromise(answer), via, was: getColumn(item) }
-    setHolds((prev) => new Map(prev).set(key, hold))
+    const was = getColumn(item)
+    const hold: BoardHold = {
+      to, index: at, before, after, settled: !isPromise(answer), via, was,
+      order: orderOf(was, items, getKey, getColumn),
+    }
+    setHolds((prev) => {
+      const next = new Map(prev)
+      next.delete(key) // so the last one put down is laid last
+      return next.set(key, hold)
+    })
     if (via === 'keyboard') refocus.current = { key }
+    const moved = `${nameOf(key)} moved to ${byHand(to) ? position(key, to, at) : labelOf(to)}.`
     if (!isPromise(answer)) {
-      setSaid(`${nameOf(key)} moved to ${labelOf(to)}.`)
+      setSaid(moved)
       return
     }
     setSaid(`${nameOf(key)} dropped on ${labelOf(to)}, waiting.`)
@@ -291,20 +334,28 @@ function Board<T>({
         return next
       })
       if (via === 'keyboard') refocus.current = { key }
-      setSaid(ok ? `${nameOf(key)} moved to ${labelOf(to)}.` : `${nameOf(key)} went back to ${labelOf(from)}.`)
+      setSaid(ok ? moved : `${nameOf(key)} went back to ${labelOf(from)}.`)
     }
     answer.then((ok) => done(ok !== false), () => done(false))
   }
 
   /* ---- pointer drag ---- */
 
+  /** Where a dragged card lands, given the card it is under: '' for the top. A folded column has no places, so there it
+   * goes last. */
+  const dropPlace = (m: { card: string; from: string; to: string; after: string | null }) => {
+    if (!byHand(m.to)) return sortedPlace(m.card, m.from, m.to, placeIn(m.from, m.card))
+    const list = others(m.to, m.card)
+    if (foldable && folded.has(m.to)) return m.to === m.from ? placeIn(m.from, m.card) : list.length
+    return list.findIndex((i) => getKey(i) === m.after) + 1
+  }
   const drag = useCardDrag({
     canDrop: (m) => allowed(m.card, m.from, m.to),
     place: (m) => {
-      const at = landing(m.card, m.from, m.to)
+      const at = dropPlace(m)
       return at > 0 ? getKey(others(m.to, m.card)[at - 1]) : ''
     },
-    onDrop: (m) => { if (m.to !== m.from) commit(m.card, m.from, m.to, landing(m.card, m.from, m.to), 'drag') },
+    onDrop: (m) => { if (byHand(m.to) || m.to !== m.from) commit(m.card, m.from, m.to, dropPlace(m), placeIn(m.from, m.card), 'drag') },
     cardAttribute: 'data-board-item',
   })
 
@@ -323,8 +374,8 @@ function Board<T>({
       }
       if (ev.key !== ' ' || waiting(key)) return
       ev.preventDefault()
-      const index = (placed.get(col) ?? []).findIndex((i) => getKey(i) === key)
-      setHeld({ key, from: col, to: col, index })
+      const index = placeIn(col, key)
+      setHeld({ key, from: col, to: col, index, own: index })
       setSaid(`Picked up ${nameOf(key)}. ${position(key, col, index)}. Arrow keys move it, Space puts it down, Escape puts it back.`)
       return
     }
@@ -335,17 +386,24 @@ function Board<T>({
         ev.preventDefault()
         const to = keys[keys.indexOf(held.to) + (ev.key === 'ArrowLeft' ? -1 : 1)]
         if (!to) return
-        const index = landing(key, held.from, to)
+        // By hand it keeps its height as it crosses, as far as the next column goes.
+        const index = byHand(to) ? Math.min(held.index, others(to, key).length) : sortedPlace(key, held.from, to, held.own)
         refocus.current = { key }
         setHeld({ ...held, to, index })
         setSaid(!allowed(key, held.from, to) ? `${labelOf(to)} does not take ${nameOf(key)}.` : position(key, to, index))
         return
       }
       case 'ArrowUp':
-      case 'ArrowDown':
-        // Nothing reorders inside a column; the keys are only kept from scrolling the page under a held card.
+      case 'ArrowDown': {
+        // In a sorted column nothing moves, and the keys are only kept from scrolling the page under a held card.
         ev.preventDefault()
+        const index = held.index + (ev.key === 'ArrowUp' ? -1 : 1)
+        if (!byHand(held.to) || index < 0 || index > others(held.to, key).length) return
+        refocus.current = { key }
+        setHeld({ ...held, index })
+        setSaid(position(key, held.to, index))
         return
+      }
       case ' ':
       case 'Enter': {
         ev.preventDefault()
@@ -353,8 +411,7 @@ function Board<T>({
         const h = held
         setHeld(null)
         refocus.current = { key }
-        if (h.to === h.from) { setSaid(`${nameOf(key)} stayed in ${labelOf(h.from)}.`); return }
-        commit(key, h.from, h.to, h.index, 'keyboard')
+        commit(key, h.from, h.to, h.index, h.own, 'keyboard')
         return
       }
       case 'Escape':

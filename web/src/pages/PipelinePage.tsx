@@ -13,7 +13,7 @@ import { ViewSwitch } from '../components/ViewSwitch'
 import { saveErrorText } from '../lib/forms'
 import { matchesText } from '../lib/matchesText'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
-import { stages, undoMove, undoWon, wonStage, type Stage } from '../lib/pipeline'
+import { saveMoves, stages, undoMove, undoWon, wonStage, type Moves, type Stage } from '../lib/pipeline'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
@@ -47,7 +47,7 @@ export function PipelinePage() {
   const [find, setFind] = useUrlText()
   const [view, setView] = usePathChoice(LEADS_VIEW)
   const [moveError, setMoveError] = useState<string>()
-  const moving = useRef(new Set<number>())
+  const moving = useRef<Moves>(new Map())
   const drawer = useOrgDrawer()
 
   function chooseView(v: View) {
@@ -59,27 +59,27 @@ export function PipelinePage() {
   useEffect(() => { if (drawer.slug) setMoveError(undefined) }, [drawer.slug])
 
   /** A card dropped on another stage: shown there at once, then saved with only the status. A failed save puts it
-   * back; a stale one (409) takes the server's current copy. Dropped on Won, a lead is shown as the client it becomes. */
+   * back; a stale one (409) takes the server's current copy. Dropped on Won, a lead is shown as the client it becomes.
+   * Moved again before its save is back, it is saved again after it. */
   async function moveTo(org: Org, status: string) {
-    if (status === org.status || org.kind === 'client' || moving.current.has(org.id)) return
-    moving.current.add(org.id)
+    if (status === org.status || org.kind === 'client') return
     setNotice(undefined)
     setMoveError(undefined)
-    const won = status === 'won'
-    const shown: Org = won
+    const shown: Org = status === 'won'
       ? { ...org, kind: 'client', status: meta.client_statuses[0] ?? 'active', won_at: new Date().toISOString() }
       : { ...org, status }
     orgs.setData((prev) => place(prev, shown))
-    try {
-      const saved = await api.patchOrg(org.id, { updated_at: org.updated_at, status })
-      orgs.setData((prev) => place(prev, saved))
-    } catch (e) {
-      setMoveError(saveErrorText(e))
-      const current = e instanceof ApiError && e.status === 409 ? (e.current as Org | undefined) : undefined
-      orgs.setData((prev) => (current ? place(prev, current) : won ? undoWon(prev, org, shown) : undoMove(prev, org, status)))
-    } finally {
-      moving.current.delete(org.id)
+    const done = await saveMoves(moving.current, org, { status, shown })
+    if (!done) return
+    if ('saved' in done) {
+      orgs.setData((prev) => place(prev, done.saved))
+      return
     }
+    const { error: e, was, move } = done
+    setMoveError(saveErrorText(e))
+    const current = e instanceof ApiError && e.status === 409 ? (e.current as Org | undefined) : undefined
+    orgs.setData((prev) => (
+      current ? place(prev, current) : move.status === 'won' ? undoWon(prev, was, move.shown) : undoMove(prev, was, move.status)))
   }
 
   /** A record saved in the drawer goes to its stage. A lead that has just become a client moves to Won, or leaves with

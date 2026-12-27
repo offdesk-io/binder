@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -546,6 +546,58 @@ test('dropping a card on its own stage sends nothing', async () => {
   drag('Acme', 'Lead')
   expect(calls.some((c) => c.key.startsWith('PATCH'))).toBe(false)
   expect(within(columnOf('Lead')).getByRole('link', { name: 'Acme' })).toBeInTheDocument()
+})
+
+const inColumn = (stage: string, name: string) => within(columnOf(stage)).queryByRole('link', { name }) !== null
+
+/** Saves that wait to be let through, one at a time. Each gives the record a later updated_at, and refuses a stale one. */
+function slowSaves(start: ReturnType<typeof org>, no?: string) {
+  let now = start
+  const waiting: (() => void)[] = []
+  const save = (body: unknown) => new Promise<unknown>((done) => {
+    const { status, updated_at } = body as { status: string; updated_at: string }
+    waiting.push(() => {
+      if (status === no) { done(new Response(JSON.stringify({ detail: 'Server on fire' }), { status: 500 })); return }
+      if (updated_at !== now.updated_at) { done(new Response(JSON.stringify({ detail: 'Changed', current: now }), { status: 409 })); return }
+      now = { ...now, status, updated_at: `${now.updated_at}+` }
+      done(now)
+    })
+  })
+  const next = async () => {
+    await waitFor(() => expect(waiting.length).toBeGreaterThan(0))
+    await act(async () => { waiting.shift()!(); await new Promise((r) => setTimeout(r)) })
+  }
+  return { save, next, saved: () => now.status }
+}
+
+test('a card moved again before its save is back is saved in the last stage, not the first', async () => {
+  const { save, next, saved } = slowSaves(a)
+  const calls = stubFetch({ ...routes, 'PATCH /api/orgs/1': save })
+  await openColumns()
+  drag('Acme', 'Contacted')
+  drag('Acme', 'Proposal sent')
+  drag('Acme', 'In conversation')
+  expect(inColumn('In conversation', 'Acme')).toBe(true)
+  await next()
+  expect(inColumn('In conversation', 'Acme')).toBe(true)
+  await next()
+  expect(inColumn('In conversation', 'Acme')).toBe(true)
+  expect(saved()).toBe('in_conversation')
+  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/1').map((c) => (c.body as { status: string }).status)).toEqual(['contacted', 'in_conversation'])
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('when the second of two quick moves fails, the card goes back to where the first left it', async () => {
+  const { save, next, saved } = slowSaves(a, 'proposal_sent')
+  stubFetch({ ...routes, 'PATCH /api/orgs/1': save })
+  await openColumns()
+  drag('Acme', 'Contacted')
+  drag('Acme', 'Proposal sent')
+  await next()
+  await next()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Server on fire')
+  expect(inColumn('Contacted', 'Acme')).toBe(true)
+  expect(saved()).toBe('contacted')
 })
 
 test('a failed save puts the card back and shows an alert', async () => {

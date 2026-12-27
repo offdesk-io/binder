@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -231,6 +231,24 @@ test('Board: dragging between stages saves only the status', async () => {
   await waitFor(() => expect(calls.filter((c) => c.key === 'PATCH /api/orgs/11')).toHaveLength(1))
   expect(calls.find((c) => c.key === 'PATCH /api/orgs/11')!.body).toEqual({ status: 'in_talks', updated_at: AT })
   expect(within(columnOf('Partners by stage', 'In talks')).getByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument()
+})
+
+test('Board: a card moved again before its save is back is saved in the last stage', async () => {
+  const waiting: (() => void)[] = []
+  const calls = await openBoards({
+    'PATCH /api/orgs/11': (body: unknown) => new Promise((done) => {
+      const { status, updated_at } = body as { status: string; updated_at: string }
+      waiting.push(() => done({ ...pixel, status, updated_at: `${updated_at}+` }))
+    }),
+  })
+  drag('Pixel Partners', 'Partners by stage', 'In talks')
+  drag('Pixel Partners', 'Partners by stage', 'Active')
+  for (let i = 0; i < 2; i++) {
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    await act(async () => { waiting.shift()!(); await new Promise((r) => setTimeout(r)) })
+    expect(within(columnOf('Partners by stage', 'Active')).getByRole('link', { name: 'Pixel Partners' })).toBeInTheDocument()
+  }
+  expect(calls.filter((c) => c.key === 'PATCH /api/orgs/11').map((c) => c.body)).toEqual([{ status: 'in_talks', updated_at: AT }, { status: 'active', updated_at: `${AT}+` }])
 })
 
 test('Board: a failed move puts the card back and says why', async () => {

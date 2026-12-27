@@ -14,7 +14,7 @@ import { saveErrorText } from '../lib/forms'
 import { statusesOf } from '../lib/kinds'
 import { matchesText } from '../lib/matchesText'
 import { byOwner, ownerOptions, useOwnerFilter } from '../lib/ownerFilter'
-import { stages, undoMove } from '../lib/pipeline'
+import { saveMoves, stages, undoMove, type Moves } from '../lib/pipeline'
 import { useApi } from '../lib/useApi'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useOrgDrawer } from '../lib/useOrgDrawer'
@@ -36,27 +36,29 @@ function place(prev: Org[] | undefined, org: Org, kind: IntroducerKind): Org[] {
 }
 
 /** One group's records, and the move of a card between its stages: shown at once, then saved with only the status. A
- * failed save puts it back; a stale one (409) takes the server's current copy. */
+ * failed save puts it back; a stale one (409) takes the server's current copy. Moved again before its save is back, it
+ * is saved again after it. */
 function useGroup(kind: IntroducerKind) {
   const orgs = useApi(() => api.orgs({ kind }), [kind])
   const [moveError, setMoveError] = useState<string>()
-  const moving = useRef(new Set<number>())
+  const moving = useRef<Moves>(new Map())
   const put = (org: Org) => orgs.setData((prev) => place(prev, org, kind))
   async function move(org: Org, status: string) {
-    if (status === org.status || moving.current.has(org.id)) return
-    moving.current.add(org.id)
+    if (status === org.status) return
     setMoveError(undefined)
-    put({ ...org, status })
-    try {
-      put(await api.patchOrg(org.id, { updated_at: org.updated_at, status }))
-    } catch (e) {
-      setMoveError(saveErrorText(e))
-      const current = e instanceof ApiError && e.status === 409 ? (e.current as Org | undefined) : undefined
-      if (current) put(current)
-      else orgs.setData((prev) => undoMove(prev, org, status))
-    } finally {
-      moving.current.delete(org.id)
+    const shown = { ...org, status }
+    put(shown)
+    const done = await saveMoves(moving.current, org, { status, shown })
+    if (!done) return
+    if ('saved' in done) {
+      put(done.saved)
+      return
     }
+    const { error: e, was, move } = done
+    setMoveError(saveErrorText(e))
+    const current = e instanceof ApiError && e.status === 409 ? (e.current as Org | undefined) : undefined
+    if (current) put(current)
+    else orgs.setData((prev) => undoMove(prev, was, move.status))
   }
   return { kind, orgs, put, move, moveError, clearError: () => setMoveError(undefined) }
 }

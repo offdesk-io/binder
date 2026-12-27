@@ -1,3 +1,4 @@
+import { api } from '../api/endpoints'
 import type { Org } from '../api/types'
 
 export interface Stage {
@@ -57,4 +58,33 @@ export function undoMove(list: Org[] | undefined, was: Org, movedTo: string): Or
   const now = rest.find((o) => o.id === was.id)
   if (!now || now.status !== movedTo) return rest
   return rest.map((o) => (o.id === was.id ? { ...now, status: was.status } : o))
+}
+
+/** A card's move to another stage, and the record as it is shown there. */
+export interface Move { status: string; shown: Org }
+
+/** The last move of each card whose save is on its way, by its id. */
+export type Moves = Map<number, Move>
+
+/** Saves a card's move with only the status, then the last one it made meanwhile, on top of the copy the server gave
+ * back. A move made while another is being saved answers nothing, since the first call saves it. On a failure, `was` is
+ * the record as last saved and `move` the one on screen. */
+export async function saveMoves(moves: Moves, org: Org, move: Move): Promise<{ saved: Org } | { error: unknown; was: Org; move: Move } | undefined> {
+  const first = !moves.has(org.id)
+  moves.set(org.id, move)
+  if (!first) return
+  let was = org
+  try {
+    for (;;) {
+      const now = moves.get(org.id)!
+      const saved = await api.patchOrg(org.id, { updated_at: was.updated_at, status: now.status })
+      const last = moves.get(org.id)!
+      if (last === now || last.status === saved.status) return { saved }
+      was = saved
+    }
+  } catch (error) {
+    return { error, was, move: moves.get(org.id)! }
+  } finally {
+    moves.delete(org.id)
+  }
 }

@@ -10,6 +10,8 @@
 import { expect, test } from '@playwright/test'
 import { newOrg, unique } from './helpers'
 
+declare const process: { env: Record<string, string | undefined> }
+
 test('reference screens', async ({ page, request }) => {
   const set = process.env.SHOT_SET ?? 'reference'
   const out = `screenshots/${set}`

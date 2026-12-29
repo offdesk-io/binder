@@ -2,17 +2,17 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 /* A record as a small card, the preview board's card: an optional eyebrow, a
- * title, a summary, tags, a meta line and a footer, with a stripe down the left
- * edge in the `accent` colour. `interactive` makes the whole card a click
- * target. The stripe's colour travels as --card-accent, so a test or a
- * stylesheet can read it. */
+ * title, a summary, tags, a meta line and a footer. `interactive` makes the
+ * whole card a click target. `accent` sets --card-accent, which the OFFDESK
+ * theme reads as the status dot's colour on the tags; the card itself has no
+ * stripe down its edge. */
 
 interface ItemCardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
   eyebrow?: React.ReactNode
   title?: React.ReactNode
   /** The title's element: h2 for a card that heads a section, h3 inside a list. */
   titleAs?: React.ElementType
-  /** The stripe's colour, as a CSS value. */
+  /** The accent colour, as a CSS value; travels as --card-accent for the status dot. */
   accent?: string
   summary?: React.ReactNode
   tags?: React.ReactNode
@@ -45,8 +45,6 @@ function ItemCard({
       style={accent ? ({ '--card-accent': accent, ...style } as React.CSSProperties) : style}
       className={cn(
         'relative flex flex-col gap-1.5 overflow-hidden rounded-md bg-card p-4 text-sm text-card-foreground shadow-sm ring-1 ring-foreground/5 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 dark:ring-foreground/10',
-        accent &&
-          "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-[var(--card-accent)] before:content-['']",
         interactive && 'cursor-pointer transition-shadow hover:ring-foreground/15',
         className,
       )}

@@ -121,6 +121,7 @@ services and never run in CI.
 
 ## Rules for the frontend
 
+- **Design docs.** Any UI work opens Tenon's `DESIGN.md` first; it ships with the package at `node_modules/@tiagopedras/tenon/DESIGN.md`, with the rules in `docs/ui-rules.md` and the recipe screenshots in `docs/screenshots/` beside it. `DESIGN.md` gives the OFFDESK look in words and one recipe per screen. The reference screens to copy: list page `web/src/pages/PartnersPage.tsx` and `web/src/components/FilterBar.tsx`; board `web/src/components/ui/board.tsx` and `web/src/pages/pipeline/PipelineColumns.tsx`; record drawer `web/src/components/OrgDrawer.tsx` with `web/src/components/ui/sheet-panel.tsx`, `sheet-section.tsx` and `sheet-fields.tsx`; forms `web/src/components/OrgForm.tsx` and `web/src/components/StepModal.tsx`; overview `web/src/pages/HomePage.tsx` and `web/src/components/Trends.tsx`.
 - The app lives in `web/`. FastAPI serves its build (`binder/web.py`), with
   `index.html` for any path not under `/api`, so `/o/<slug>` links work.
 - Build from the shadcn components in `web/src/components/ui` (Base UI

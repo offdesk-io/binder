@@ -129,7 +129,7 @@ def test_migration_026_refills_the_index_with_plain_words(tmp_path, monkeypatch)
 
     monkeypatch.undo()
     migrate(conn, path)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 26
+    assert conn.execute("PRAGMA user_version").fetchone()[0] >= 26
     body = conn.execute("SELECT body FROM search WHERE kind = 'org' AND ref_id = 1").fetchone()[0]
     assert "Retail and e-commerce" in body and "web audit" in body
     assert "[" not in body and "retail_ecommerce" not in body

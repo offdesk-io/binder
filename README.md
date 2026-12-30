@@ -330,7 +330,8 @@ with microseconds; dates (`next_step_due`) are `YYYY-MM-DD`.
   person is 422. A person who stops being key keeps their rows and leaves the
   list; deleting them deletes their rows.
 - **Interaction** (`/api/orgs/{id}/interactions`, `/api/interactions/{id}`):
-  `id`, `org_id`, `type`, `happened_at`, `summary`, `next_step`,
+  `id`, `org_id`, `type` (one of meta's `interaction_types`: call, email, meeting, message or note),
+  `happened_at`, `summary`, `next_step`,
   `next_step_due`, `contact_ids`, `author_email`, `created_at`, `updated_at`,
   `updated_by`, and `channel` (how it happened, or null; below).
 - **Channel**: how a step or logged interaction happens, optional on POST and

@@ -136,3 +136,66 @@ def test_naive_date_only_and_space_separated_times_are_422(client, org):
 
 def test_interactions_of_missing_contact_is_404(client):
     assert client.get("/api/contacts/999/interactions").status_code == 404
+
+
+def test_message_is_a_loggable_interaction_type(client, org):
+    assert "message" in client.get("/api/meta").json()["interaction_types"]
+    i = log(client, org, type="message", summary="Sent the proposal on WhatsApp",
+            happened_at="2026-11-01T10:00:00+00:00")
+    assert i["type"] == "message"
+    assert i["channel"] is None  # a message does not record its channel; the summary says it
+    j = client.patch("/api/interactions/%d" % i["id"],
+                     json={"updated_at": i["updated_at"], "summary": "Sent it again"}).json()
+    assert j["type"] == "message" and j["summary"] == "Sent it again"
+    hit = client.get("/api/search?q=again").json()[0]
+    assert hit["kind"] == "interaction" and hit["title"] == "message 2026-11-01"
+
+
+def test_summarise_keeps_a_message_type():
+    from binder.api.summarise import clean
+    out = clean({"type": "message", "summary": " Sent it ", "contact_ids": []}, set())
+    assert out["type"] == "message" and out["summary"] == "Sent it"
+
+
+def test_migration_027_names_message_in_the_check_and_keeps_the_triggers(tmp_path, monkeypatch):
+    import sqlite3
+
+    import pytest
+
+    from binder.db import MIGRATIONS as REAL_MIGRATIONS, connect, migrate
+    mig = tmp_path / "migs26"
+    mig.mkdir()
+    for f in REAL_MIGRATIONS.glob("*.sql"):
+        if int(f.name[:3]) <= 26:
+            (mig / f.name).write_text(f.read_text())
+    monkeypatch.setattr("binder.db.MIGRATIONS", mig)
+    path = str(tmp_path / "v26.db")
+    conn = connect(path)
+    migrate(conn, path)
+    t = "2026-11-01T10:00:00.000000+00:00"
+    conn.execute("INSERT INTO organisations(slug,name,kind,status,tags,created_at,updated_at,updated_by) "
+                 "VALUES ('acme','Acme','lead','lead','[]',?,?,'bo@example.com')", (t, t))
+    conn.execute("INSERT INTO interactions(org_id,type,happened_at,summary,author_email,created_at,updated_at,"
+                 "updated_by,channel) VALUES (1,'call',?,'Talked','bo@example.com',?,?,'bo@example.com','video')", (t, t, t))
+    before = [tuple(r) for r in conn.execute("SELECT * FROM interactions ORDER BY id")]
+
+    monkeypatch.undo()
+    migrate(conn, path)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 27
+    assert "'message'" in conn.execute("SELECT sql FROM sqlite_master WHERE name = 'interactions'").fetchone()[0]
+    assert [tuple(r) for r in conn.execute("SELECT * FROM interactions ORDER BY id")] == before
+    assert {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")} >= {
+        "interaction_ai", "interaction_au", "interaction_ad"}
+    # the rebuilt CHECK takes a message and still refuses anything else
+    conn.execute("INSERT INTO interactions(org_id,type,happened_at,summary,author_email,created_at,updated_at,"
+                 "updated_by) VALUES (1,'message',?,'Texted','bo@example.com',?,?,'bo@example.com')", (t, t, t))
+    assert conn.execute("SELECT title FROM search WHERE kind = 'interaction' AND ref_id = 2").fetchone()[0] == \
+        "message 2026-11-01"
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO interactions(org_id,type,happened_at,summary,author_email,created_at,updated_at,"
+                     "updated_by) VALUES (1,'fax',?,'x','bo@example.com',?,?,'bo@example.com')", (t, t, t))
+    conn.execute("UPDATE interactions SET summary = 'Texted twice' WHERE id = 2")
+    assert conn.execute("SELECT body FROM search WHERE kind = 'interaction' AND ref_id = 2").fetchone()[0] == \
+        "Texted twice "
+    conn.execute("DELETE FROM interactions WHERE id = 2")
+    assert conn.execute("SELECT count(*) FROM search WHERE kind = 'interaction' AND ref_id = 2").fetchone()[0] == 0

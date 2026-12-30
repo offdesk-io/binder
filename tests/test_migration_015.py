@@ -11,6 +11,12 @@ T = "2026-11-01T10:00:00.000000+00:00"
 TABLES = ("organisations", "contacts", "interactions", "status_history")
 
 
+def _plain(body):
+    """026 rewrites an org's search body with its tags as plain words instead of the stored JSON (no sector in
+    these fixtures, whose key would become its label), so bodies are compared by their words, JSON punctuation stripped."""
+    return tuple(w for w in (x.strip('[]",') for x in body.split()) if w)
+
+
 def _v14(tmp_path, monkeypatch):
     mig = tmp_path / "migs14"
     mig.mkdir()
@@ -31,7 +37,8 @@ def _v14(tmp_path, monkeypatch):
 
 def _snapshot(conn):
     out = {t: [tuple(r) for r in conn.execute("SELECT * FROM %s ORDER BY 1" % t)] for t in TABLES}
-    out["search"] = [tuple(r) for r in conn.execute("SELECT kind, ref_id, org_id, title, body FROM search ORDER BY 1, 2")]
+    out["search"] = [(r[0], r[1], r[2], r[3], _plain(r[4])) for r in conn.execute(
+        "SELECT kind, ref_id, org_id, title, body FROM search ORDER BY 1, 2")]
     return out
 
 

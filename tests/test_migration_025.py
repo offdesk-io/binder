@@ -1,5 +1,6 @@
 """Migration 025 gives every record a place on the board. Each column keeps the order it showed before, and nothing else
-in the database changes, the search index included. UNDO takes it back to version 24."""
+in the database changes; 026, which follows it, rewrites the org_* triggers and refills the index with the org
+bodies as plain words, so those are compared by their words. UNDO takes it back to version 24."""
 
 import sqlite3
 
@@ -33,14 +34,25 @@ LEADS = ["Overdue", "Yard", "Atlas", "Bolt", "3M", "acme two", "Acmé Two", "Acm
 
 UNDO = """\
 BEGIN IMMEDIATE;
+DROP TRIGGER org_ai;
 DROP TRIGGER org_au;
+DROP TRIGGER org_ad;
 ALTER TABLE organisations DROP COLUMN board_position;
+CREATE TRIGGER org_ai AFTER INSERT ON organisations BEGIN
+  INSERT INTO search(kind, ref_id, org_id, title, body) VALUES ('org', new.id, new.id, new.name,
+    coalesce(new.summary,'') || ' ' || coalesce(new.works_at,'') || ' ' || coalesce(new.sector,'') || ' ' ||
+    new.tags || ' ' || coalesce(new.next_step,'') || ' ' || coalesce(new.website,'') || ' ' ||
+    coalesce(new.location,'') || ' ' || coalesce(new.phone,''));
+END;
 CREATE TRIGGER org_au AFTER UPDATE ON organisations BEGIN
   DELETE FROM search WHERE kind = 'org' AND ref_id = old.id;
   INSERT INTO search(kind, ref_id, org_id, title, body) VALUES ('org', new.id, new.id, new.name,
     coalesce(new.summary,'') || ' ' || coalesce(new.works_at,'') || ' ' || coalesce(new.sector,'') || ' ' ||
     new.tags || ' ' || coalesce(new.next_step,'') || ' ' || coalesce(new.website,'') || ' ' ||
     coalesce(new.location,'') || ' ' || coalesce(new.phone,''));
+END;
+CREATE TRIGGER org_ad AFTER DELETE ON organisations BEGIN
+  DELETE FROM search WHERE org_id = old.id;
 END;
 PRAGMA user_version = 24;
 COMMIT;
@@ -77,8 +89,13 @@ def _all(conn):
     """The schema and every row of every table, the ones under the search index too, by rowid."""
     out = {"schema": [tuple(r) for r in conn.execute("SELECT type, name, sql FROM sqlite_master ORDER BY 1, 2")]}
     for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
+        if t == "search" or t.startswith("search_"):
+            continue  # the index's own tables: 026 refills it, so its logical rows are compared below, by words
         out[t] = [dict(r) for r in conn.execute("SELECT * FROM %s ORDER BY 1" % t)]
-    out["search"] = [dict(r) for r in conn.execute("SELECT rowid, * FROM search ORDER BY rowid")]
+    # 026 rewrites an org's body with its tags as plain words instead of the stored JSON (no sector in these
+    # fixtures, whose key would become its label), so the bodies are compared by their words, JSON punctuation stripped
+    out["search"] = [(r[0], r[1], r[2], r[3], tuple(w for w in (x.strip('[]",') for x in r[4].split()) if w))
+                    for r in conn.execute("SELECT kind, ref_id, org_id, title, body FROM search ORDER BY 1, 2")]
     return out
 
 
@@ -110,7 +127,8 @@ def test_nothing_but_the_place_changes(migrated):
     places = [r.pop("board_position") for r in after["organisations"]]
     assert min(places) == 1
     changed = {s[1] for s in set(after.pop("schema")) ^ set(before.pop("schema"))}
-    assert changed == {"organisations", "org_au"}
+    # 026 rewrites the org_ai and org_au triggers as well (org_ad comes back identical), and refills the index
+    assert changed == {"organisations", "org_ai", "org_au"}
     assert after == before
 
 

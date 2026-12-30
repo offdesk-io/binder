@@ -271,6 +271,18 @@ test('on a phone, rows are two-line items under the same stages, with no stage s
   expect(screen.queryByRole('radiogroup', { name: 'Stage' })).toBeNull()
 })
 
+test('on a phone the list table keeps to the screen, so a long summary truncates with dots', async () => {
+  phone()
+  const long = org({ ...a, summary: 'A very long summary that would widen an automatic-layout table past the phone screen edge' })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=lead&sort=board': () => [long, b] })
+  renderApp(<PipelinePage />)
+  await screen.findByRole('link', { name: 'Acme' })
+  // A phone's table has no column heads and one column, so it is fixed to its container's width; the summary's
+  // own truncate then has a width to cut at, and the dots show.
+  expect(document.querySelector('[data-slot="table"]')!.className).toContain('table-fixed')
+  expect(screen.getByText(/A very long summary/).className).toContain('truncate')
+})
+
 test('on a phone, a row also opens in the drawer', async () => {
   phone()
   const user = userEvent.setup()

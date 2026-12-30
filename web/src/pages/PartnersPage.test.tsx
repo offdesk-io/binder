@@ -52,6 +52,18 @@ const table = (name: string) => screen.getByRole('table', { name, hidden: true }
 const stageNames = (name: string) =>
   within(table(name)).getAllByRole('rowheader').map((h) => h.querySelector('[data-slot="stage-name"]')?.textContent)
 
+test('on a phone the Partners list table keeps to the screen, so a long summary truncates with dots', async () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }))
+  const long = org({ ...pixel, summary: 'A very long summary that would widen an automatic-layout table past the phone screen edge' })
+  stubFetch({ ...routes, 'GET /api/orgs?kind=partner&sort=board': () => [long, nap] })
+  renderApp(<PartnersPage />, '/partners')
+  await screen.findByRole('link', { name: 'Pixel Partners' })
+  // A phone's table has no column heads and one column, so it is fixed to its container's width; the summary's
+  // own truncate then has a width to cut at, and the dots show.
+  expect(document.querySelector('[data-slot="table"]')!.className).toContain('table-fixed')
+  expect(screen.getByText(/A very long summary/).className).toContain('truncate')
+})
+
 test('a Partners and Referrers switch shows one group at a time, Partners first, each over its own statuses from meta', async () => {
   const user = userEvent.setup()
   stubFetch(routes)

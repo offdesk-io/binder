@@ -1,42 +1,20 @@
-/* The OFFDESK depth appearance: lines, not boxes. These are the rules for Binder's own parts; the variables, the fonts
- * and the rules for shadcn's parts are Tenon's, which index.css imports and main.tsx loads first. Stage colours stay
- * Binder's. Nothing here is layered, so it beats Tailwind's utilities.
- * --card-accent, --column-colour and --stage-mark are set on their element by Binder's components, so they are not
- * tokens. */
+/* The OFFDESK depth appearance: lines, not boxes. These are the rules for Binder's own parts; the variables, the fonts,
+ * the rules for shadcn's parts and the rules for Tenon's parts (the board, the item card, the sheet's sections and
+ * fields) are Tenon's, which index.css imports and main.tsx loads first. Stage colours stay Binder's. Nothing here
+ * is layered, so it beats Tailwind's utilities.
+ * --column-colour and --stage-mark are set on their element by Binder's components, so they are not tokens. */
 
 /* Small printed labels, in the type Tenon gives a table's head. `data-mono` puts any other label in it. Never for
  * sentences or names. */
-.theme-offdesk :is([data-day-head], [data-slot="item-card-eyebrow"], [data-slot="sheet-section-title"],
-  [data-slot="board-column-head"] > div > span, [data-slot="column-add"], [data-slot="calendar-table"] thead th) {
+.theme-offdesk :is([data-day-head], [data-slot="calendar-table"] thead th) {
     font-family: var(--mono-font);
     font-size: 10.5px;
     font-weight: 500;
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
-.theme-offdesk :is([data-day-head], [data-slot="item-card-eyebrow"], [data-slot="sheet-section-title"],
-  [data-slot="board-column-head"] > div > span, [data-slot="calendar-table"] thead th) {
+.theme-offdesk :is([data-day-head], [data-slot="calendar-table"] thead th) {
     color: var(--muted-foreground);
-}
-
-/* Surfaces: a card with a 1px line edge. */
-.theme-offdesk [data-slot="item-card"] {
-    box-shadow: 0 0 0 1px var(--border);
-}
-
-/* Cards. A card inside a panel takes these type sizes and keeps the panel's padding. */
-.theme-offdesk [data-slot="item-card"] { padding: 12px; }
-.theme-offdesk [data-slot="item-card"].cursor-pointer:hover { box-shadow: 0 0 0 1px var(--muted-foreground); }
-.theme-offdesk [data-slot="item-card-title"] { font-size: 14px; font-weight: 600; line-height: 1.3; }
-.theme-offdesk [data-slot="item-card-summary"] { font-size: 12.5px; line-height: 1.45; }
-.theme-offdesk :is([data-slot="item-card-meta"], [data-slot="item-card-footer"]) { font-size: 13px; }
-.theme-offdesk [data-slot="item-card-footer"] { margin-top: 0; }
-/* A card's eyebrow is a size under the other small labels. */
-.theme-offdesk [data-slot="item-card"] [data-slot="item-card-eyebrow"] { font-size: 10px; }
-.theme-offdesk [data-slot="item-card"] [data-slot="badge"] { font-size: 11px; font-weight: 500; }
-.theme-offdesk [data-slot="item-card"] [data-slot="avatar"] {
-    background-color: var(--background);
-    border: 1px solid var(--border);
 }
 
 /* Fields: panel fill, a 1px line darker than a panel's, square. */
@@ -55,94 +33,14 @@
 }
 .theme-offdesk [data-slot="button"][data-page-add]:hover { background-color: var(--hover); }
 
-/* A label holding a figure keeps its case: "7d", "€13k". Tenon has the rule for its own labels; the ones above weigh
- * more, so it is said again here. */
-.theme-offdesk :is([data-figure], [data-slot="board-column-head"] [data-slot="board-total"]) { text-transform: none; }
-.theme-offdesk [data-slot="board-count"][data-count-unit]::after { content: " " attr(data-count-unit); }
-/* The folded rail is narrow, so its count runs up it like its title. */
-.theme-offdesk [data-slot="board-column"][data-folded] [data-slot="board-count"] {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-}
-
-/* The board: no column boxes. A rule on each column along the top, a hairline below the set and one between columns. The
- * side padding keeps a card's edge and focus outline from being cut by the sideways scroll. */
-.theme-offdesk [data-slot="board"] {
-    gap: 0;
-    padding: 0 4px;
-    scroll-padding-inline: 4px;
-    border-width: 0 0 1px;
-    border-style: solid;
-    border-color: var(--border);
-}
-.theme-offdesk [data-slot="board-column"] {
-    background-color: transparent;
-    border: 0;
-    border-inline-start: 1px solid var(--border) !important;
-    padding: 16px 12px;
-}
-.theme-offdesk [data-slot="board-column"]:first-of-type {
-    border-inline-start: 0 !important;
-    padding-inline-start: 0;
-}
-.theme-offdesk [data-slot="board-column"]:last-of-type { padding-inline-end: 0; }
-.theme-offdesk [data-slot="board-column"][data-folded] { width: 56px; padding-inline: 8px; }
-.theme-offdesk [data-slot="board-column"][data-folded]:first-of-type { padding-inline-start: 0; }
-
-/* Head: the title, then a mono row with the count and the total. */
-/* The fold button sits in the title's corner, so the row under it runs the column's full width. */
-.theme-offdesk [data-slot="board-column-head"] { position: relative; padding: 0 0 16px; }
-.theme-offdesk [data-slot="board-column-head"] > [data-slot="board-fold"] { position: absolute; top: 0; right: 0; }
-.theme-offdesk [data-slot="board-column-head"] > div { flex-wrap: wrap; justify-content: space-between; row-gap: 4px; }
-.theme-offdesk [data-slot="board-column-head"] h2,
-.theme-offdesk [data-slot="board-column-head"] h3 { flex-basis: 100%; font-size: 15px; line-height: 24px; }
-.theme-offdesk [data-slot="board-column-head"] > div > span {
-    background: none;
-    padding: 0;
-    line-height: 1.3;
-}
-.theme-offdesk [data-slot="board-column"][data-folded] [data-slot="board-column-body"] > span {
-    font-family: var(--mono-font);
-}
-
-/* Status: a rule on top of the column, in the stage's colour. */
-.theme-offdesk [data-slot="board-column"] {
-    border-top: 3px solid var(--column-colour, var(--faint)) !important;
-}
-
-/* Body: the cards sit straight in the column. A column being dropped on is filled, a little past its cards, and the ghost
- * marks the place. Folded, it has no ghost, so it is outlined. */
-.theme-offdesk [data-slot="board-column"]:not([data-folded]) [data-slot="board-column-body"] { margin: 0; padding: 0; }
-.theme-offdesk [data-slot="board-column"][data-drop="accept"] [data-slot="board-column-body"] {
-    background-color: var(--hover);
-    box-shadow: 0 0 0 4px var(--hover);
-}
-.theme-offdesk [data-slot="board-column"][data-folded][data-drop="accept"] [data-slot="board-column-body"] {
-    box-shadow: none;
-    outline: 2px dashed var(--orange);
-    outline-offset: 2px;
-}
-.theme-offdesk [data-slot="board-empty"] { border: 0; justify-content: flex-start; }
-
-/* "Add organisation": a line of text under a hairline. */
-.theme-offdesk [data-slot="board-column-footer"] { margin-top: 24px; padding: 12px 0 0; border-color: var(--border); }
-/* The foot of a column is the ghost Button. Its fill takes the 4px the board keeps clear of its clipping edge, so the
- * text stays level with the cards and the fill is never cut. There is no room outside it for a focus ring, so the ring
- * is drawn inside. */
-.theme-offdesk [data-slot="column-add"] { width: calc(100% + 8px); margin-inline: -4px; padding-inline: 3px; }
-
 /* Focus is Tenon's 2px orange outline. Flush against a neighbour or a clipping edge, it is drawn inside. */
-.theme-offdesk :is([data-org-stage], [data-slot="column-add"], [data-slot="tab-bar"] a):focus-visible {
+.theme-offdesk :is([data-org-stage], [data-slot="tab-bar"] a):focus-visible {
     outline-offset: -2px;
 }
 /* Fields: the outline sits against the line. */
 .theme-offdesk :is([data-slot="step-slider-pick"] select, [data-slot="dropdown"] > button):focus-visible {
     outline-offset: 0;
 }
-/* A card picked up from the keyboard. */
-.theme-offdesk [data-slot="board-item"][data-held] { outline: 2px solid var(--foreground); outline-offset: 2px; }
 
 /* One continuous panel in place of cards on the ground. `data-sheet` is the panel, `data-sheet-row` sets cells side by
  * side (or stacked, when they wrap) with a hairline between them, and `data-sheet-stack` puts one under another with a
@@ -252,17 +150,6 @@
     border-radius: 50%;
     background-color: var(--stage-mark);
 }
-.theme-offdesk [data-slot="item-card"][style*="--card-accent"]::before { display: none; }
-.theme-offdesk [data-slot="item-card"][style*="--card-accent"] [data-slot="item-card-tags"] [data-variant] { color: var(--foreground); }
-.theme-offdesk [data-slot="item-card"][style*="--card-accent"] [data-slot="item-card-tags"] [data-variant] > span[aria-hidden] {
-    width: 9px;
-    height: 9px;
-    background-color: var(--card-accent);
-}
-
-/* In a form box a section's label starts at the fields' edge, without the room kept for a fold's chevron. */
-.theme-offdesk [data-slot="dialog-content"] [data-slot="sheet-section-head"] > svg.invisible { display: none; }
-
 /* The line at the foot of a list cut short, for the rest of it. */
 .theme-offdesk [data-show-all] {
     display: block;

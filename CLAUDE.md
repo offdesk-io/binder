@@ -1,6 +1,6 @@
 # Binder
 
-The Offdesk leads and clients manager, at `https://binder.offdesk.io`. It is a
+The Offdesk leads and clients manager, at `https://os.offdesk.io/binder`. It is a
 sibling to Bench, the team's to-do board: the two share the Offdesk sign-in and
 run on the same Hetzner server. Binder owns the
 record for each lead and client. Bench owns the work.
@@ -27,7 +27,7 @@ The plans, each one spec → plan → build → review:
 4. Bench link and import: merged to `main`. Bench's side (`feature/lead-tag`)
    is a PR for the owner's review.
 5. Deploy: nginx, systemd, CI and deploy scripts on Hetzner: merged to
-   `main` and live at binder.offdesk.io. The ruleset on `main` waits for the
+   `main` and live at os.offdesk.io/binder. The ruleset on `main` waits for the
    organisation's Team plan. Sign-in links landing on Bench is issue #10.
 6. UI consistency with Bench (header bar, cards, the organisation
    drawer), plus its follow-up after the owner's first try (Pipeline as a
@@ -58,7 +58,7 @@ BINDER_AI=fake BINDER_DB=binder.db .venv/bin/python -m binder   # canned AI answ
 ```
 
 The local `binder.db` is test data only. Real records are read and changed on
-`https://binder.offdesk.io`, never by writing to the local database.
+`https://os.offdesk.io/binder`, never by writing to the local database.
 
 Run both suites before every commit. `pytest -m online` tests hit real
 services and never run in CI.

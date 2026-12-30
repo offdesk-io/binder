@@ -143,7 +143,7 @@ On the server (the owner runs these):
 
 ## Deploy
 
-Offdesk's own install is `https://binder.offdesk.io`, on the same server as
+Offdesk's own install is `https://os.offdesk.io/binder`, on the same server as
 Bench. Every merge to `main` that passes CI deploys itself:
 `.github/workflows/deploy.yml` sshes to the server with a key that can only
 run `deploy/deploy-forced-command.sh`, which hands the commit id to
@@ -224,7 +224,7 @@ for that minute a page can miss an asset; a reload fixes it.
 To check from outside that sign-in is required and forged headers do nothing:
 
 ```
-deploy/check-live.sh https://binder.offdesk.io
+deploy/check-live.sh https://os.offdesk.io/binder
 ```
 
 Set `BINDER_COOKIE` to a signed-in session cookie to check the signed-in

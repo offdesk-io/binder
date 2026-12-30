@@ -3,6 +3,8 @@
 // made up here, never the live site.
 //
 //   SHOT_SET=reference npx playwright test reference-screens   # the five screens
+//
+// Without SHOT_SET it is skipped, so the browser suite in CI never runs it.
 //   SHOT_SET=changed CHANGED_URL=/people npx playwright test reference-screens
 //
 // Shots land in web/screenshots/<SHOT_SET>/<screen>-<project>.png (projects are
@@ -12,8 +14,11 @@ import { newOrg, unique } from './helpers'
 
 declare const process: { env: Record<string, string | undefined> }
 
+// A capture tool run by hand, not a check: it runs only when SHOT_SET says which set to capture.
+test.skip(!process.env.SHOT_SET, 'capture tool: set SHOT_SET to run it')
+
 test('reference screens', async ({ page, request }) => {
-  const set = process.env.SHOT_SET ?? 'reference'
+  const set = process.env.SHOT_SET!
   const out = `screenshots/${set}`
   const dark = process.env.DARK === '1'
   if (dark) await page.addInitScript(() => document.documentElement.classList.add('dark'))

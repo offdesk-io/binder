@@ -12,3 +12,12 @@ test('the page links a manifest whose icons exist', async ({ page, request }) =>
     expect(r.ok(), icon.src).toBeTruthy()
   }
 })
+
+test('the viewport tag blocks zoom and the body takes touch-action manipulation', async ({ page }) => {
+  await page.goto('/')
+  // The same words Bench's tag uses, so the two apps zoom the same way.
+  expect(await page.locator('meta[name="viewport"]').getAttribute('content'))
+    .toBe('width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover')
+  // The double-tap zoom is stopped by the body's own rule.
+  expect(await page.evaluate(() => getComputedStyle(document.body).touchAction)).toBe('manipulation')
+})

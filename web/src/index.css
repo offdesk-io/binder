@@ -36,6 +36,13 @@
     --line-10: #8a6d4b;
 }
 
+/* The plain light theme's destructive red, darker than Tenon's base value: destructive text on its own 10%
+ * tint (the destructive button and badge) needs 4.5:1 there, and the base oklch(0.577 0.245 27.325) gave
+ * 4.17:1. The OFFDESK and 1984 themes set their own --destructive, and dark keeps the lighter one for its ground. */
+:root.light:not(.theme-offdesk):not(.theme-1984) {
+    --destructive: oklch(0.52 0.245 27.325);
+}
+
 .dark {
     --stage-lead: #9ba2ad;
     --stage-contacted: #ef5c53;

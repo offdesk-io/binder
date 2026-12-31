@@ -121,7 +121,7 @@ interface Props {
   open: boolean
   /** Left out for a new organisation. */
   org?: Org
-  /** For a new organisation: the kind and stage it starts with. The stage is set right after it is created. */
+  /** For a new organisation: the kind and stage it starts with. The stage goes in the create request itself. */
   preset?: NewOrgPreset
   onClose: () => void
   onSaved: (org: Org) => void

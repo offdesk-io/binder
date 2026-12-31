@@ -11,6 +11,12 @@ T = "2026-11-01T10:00:00.000000+00:00"
 TABLES = ("organisations", "contacts", "interactions", "interaction_contacts", "status_history")
 
 
+def _plain(body):
+    """026 rewrites an org's search body with its tags as plain words instead of the stored JSON (no sector in
+    these fixtures, whose key would become its label), so bodies are compared by their words, JSON punctuation stripped."""
+    return tuple(w for w in (x.strip('[]",') for x in body.split()) if w)
+
+
 def _v8(tmp_path, monkeypatch):
     mig = tmp_path / "migs8"
     mig.mkdir()
@@ -69,7 +75,7 @@ def test_a_v8_database_keeps_every_row(tmp_path, monkeypatch):
     assert all(r[c] is None for r in was for c in before["org_columns"] if c not in kept)
     # 025 gives each a place on the board, the only new column that is not empty
     assert all(r[c] is None for r in now for c in after["org_columns"] if c not in kept + ["board_position"])
-    words = lambda rows: [r[:4] + (r[4].split(),) for r in rows]
+    words = lambda rows: [r[:4] + (_plain(r[4]),) for r in rows]
     assert words(after["search"]) == words(before["search"])
     assert [r[:-1] for r in after.pop("interactions")] == before["interactions"]  # 024 adds channel
     for t in ("interaction_contacts", "status_history"):

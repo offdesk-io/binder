@@ -3,6 +3,8 @@
 # reachable signed in, and forged sign-in headers do nothing.
 #
 #   deploy/check-live.sh https://binder.example.com
+#   deploy/check-live.sh https://os.offdesk.io/binder   # an address with a base path works too: the
+#                                                       # sign-in is at the host's root, not under it
 #   BINDER_COOKIE='<name>=<value>' deploy/check-live.sh https://binder.example.com
 #
 # With BINDER_COOKIE (copied from a signed-in browser; it is a secret, so
@@ -25,9 +27,13 @@ expect "signed out, the app sends you to sign in" 302 "$(code "$URL/")"
 expect "signed out, the API sends you to sign in" 302 "$(code "$URL/api/whoami")"
 expect "signed out, forged sign-in headers are ignored" 302 "$(code "${forge[@]}" "$URL/api/whoami")"
 where="$(curl -s --max-time 10 -o /dev/null -w '%{redirect_url}' "$URL/api/whoami")"
+# Compare the host only, leaving any base path out: Binder may live under one (os.offdesk.io/binder), and the
+# sign-in does not (os.offdesk.io/auth/login).
+host="${URL#*://}"
+host="${host%%/*}"
 case "$where" in
-  "$URL/auth/login"*) ok "the redirect is to this site's own sign-in" ;;
-  *) bad "the redirect goes to '$where'" ;;
+  *"://$host/auth/login"*) ok "the redirect is to the sign-in at this host's root" ;;
+  *) bad "the redirect goes to '$where', want the sign-in at ://$host/auth/login" ;;
 esac
 
 if [ -n "${BINDER_COOKIE:-}" ]; then

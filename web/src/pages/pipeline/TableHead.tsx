@@ -36,7 +36,9 @@ export function TableHead({ heads }: { heads: Head[] }) {
  * organisation is one cell on two lines. */
 export function StageTable({ label, heads, children }: { label: string; heads?: Head[]; children: ReactNode }) {
   return (
-    <Table aria-label={label} >
+    // A phone's table has no heads and a single column, so a fixed layout keeps it to the screen's width: a long
+    // summary in a row then truncates with dots instead of widening the table past the edge.
+    <Table aria-label={label} className={heads ? undefined : 'table-fixed'}>
       {heads && <TableHead heads={heads} />}
       {children}
     </Table>

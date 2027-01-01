@@ -1,3 +1,6 @@
+import datetime
+from datetime import timedelta
+
 from binder.db import connect
 from binder.repo import feeds
 
@@ -150,8 +153,12 @@ def test_a_next_step_carries_the_updated_at_that_the_steps_own_routes_take(clien
     fresh = feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["items"][0]
     done = client.post("/api/steps/%d/done" % step["id"], json={"updated_at": fresh["updated_at"]})
     assert done.status_code == 200, done.text
-    after = feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["items"]
-    assert [i["kind"] for i in after] == ["interaction"]
+    december = feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["items"]
+    assert "next_step" not in [i["kind"] for i in december]
+    today = datetime.date.fromisoformat(feeds.calendar(_db(client), "2026-12-01", "2026-12-31")["today"])
+    around = feeds.calendar(_db(client), (today - timedelta(days=1)).isoformat(),
+                            (today + timedelta(days=1)).isoformat())["items"]
+    assert [i["kind"] for i in around] == ["interaction"]
 
 
 def test_an_interactions_updated_at_moves_it_to_another_day_and_keeps_its_time(client):
